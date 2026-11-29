@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { previewRevisionHeaders } from 'agentic-os/dev-release';
 
+const revisionHeaders = previewRevisionHeaders(fileURLToPath(new URL('..', import.meta.url)));
 const dist = new URL('../sheets/dist/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('artifact-manifest.json', dist), 'utf8'));
 const prefix = '/agentic-sheets/';
@@ -26,7 +29,7 @@ const server = createServer(async (req, res) => {
   if (!file) { res.writeHead(404).end(); return; }
   try {
     const body = await readFile(file);
-    const headers = { 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'content-length':body.length,
+    const headers = { ...revisionHeaders, 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'content-length':body.length,
       'content-type':(mime[extname(file.pathname)] ?? 'text/plain') + '; charset=utf-8' };
     if (file.pathname.endsWith('/index.html')) {
       // Loopback annotation tools insert a <style> element in their own shadow root.
