@@ -120,6 +120,11 @@
 .agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: 600 var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
 .agentic-panel-body,
 .agentic-floating-panel-body { flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--agentic-control-padding-inline); }
+.agentic-panel-disclosure > summary.agentic-panel-header { cursor: pointer; list-style: none; }
+.agentic-panel-disclosure > summary.agentic-panel-header::-webkit-details-marker { display: none; }
+.agentic-panel-disclosure > summary.agentic-panel-header::marker { content: ""; }
+.agentic-panel-disclosure-chevron { flex: none; transform: rotate(-90deg); }
+.agentic-panel-disclosure[open] .agentic-panel-disclosure-chevron { transform: none; }
 .agentic-base-floating-panel-inner {
   box-sizing: border-box; display: flex; min-width: 0; min-height: 0; flex-direction: column;
 }
@@ -131,6 +136,9 @@
 .agentic-base-floating-panel[data-agentic-base-panel-minimized="true"] {
   block-size: var(--agentic-toolbar-height); min-block-size: var(--agentic-toolbar-height); max-block-size: var(--agentic-toolbar-height);
 }
+.agentic-panel-disclosure:not([open]) {
+  block-size: var(--agentic-toolbar-height); min-block-size: var(--agentic-toolbar-height); max-block-size: var(--agentic-toolbar-height);
+}
 .agentic-panel-main--collapsed > .agentic-base-floating-panel-inner,
 .agentic-panel-bottom--collapsed > .agentic-base-floating-panel-inner,
 .agentic-base-floating-panel[data-agentic-base-panel-minimized="true"] > .agentic-base-floating-panel-inner {
@@ -139,6 +147,11 @@
 .agentic-panel-main--collapsed :is(.agentic-panel-header, .agentic-base-floating-panel-header),
 .agentic-panel-bottom--collapsed :is(.agentic-panel-header, .agentic-base-floating-panel-header),
 .agentic-base-floating-panel[data-agentic-base-panel-minimized="true"] .agentic-base-floating-panel-header {
+  block-size: calc(var(--agentic-toolbar-height) - var(--agentic-panel-frame-stroke-width) - var(--agentic-panel-frame-stroke-width));
+  min-block-size: calc(var(--agentic-toolbar-height) - var(--agentic-panel-frame-stroke-width) - var(--agentic-panel-frame-stroke-width));
+  border-block-end: 0;
+}
+.agentic-panel-disclosure:not([open]) > .agentic-panel-header {
   block-size: calc(var(--agentic-toolbar-height) - var(--agentic-panel-frame-stroke-width) - var(--agentic-panel-frame-stroke-width));
   min-block-size: calc(var(--agentic-toolbar-height) - var(--agentic-panel-frame-stroke-width) - var(--agentic-panel-frame-stroke-width));
   border-block-end: 0;
