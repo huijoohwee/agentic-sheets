@@ -135,6 +135,7 @@
 .agentic-toggle-group > button:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus, Highlight); outline-offset: calc(-1 * var(--agentic-control-focus-width)); }
 .agentic-toggle-group > button:disabled { opacity: .5; cursor: not-allowed; }
 @media (forced-colors: active) {
+  :root, :host { --agentic-control-active-border-color: Highlight; }
   :is(.agentic-control-selected, .agentic-toggle-group > button[aria-pressed="true"]) { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .agentic-selection-outline { outline-color: Highlight; border-inline-start-color: Highlight; }
   .agentic-grid-cell[role="gridcell"][aria-selected="true"][tabindex="0"]::after { border-color: currentColor; }
@@ -205,9 +206,6 @@
 textarea.agentic-form-control, .agentic-form-controls :where(textarea) {
   block-size: auto; padding-block: var(--agentic-control-padding-block); resize: vertical;
 }
-.agentic-form-control:focus-visible, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)):focus-visible {
-  outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus, Highlight); outline-offset: var(--agentic-control-focus-offset);
-}
 .agentic-form-control:disabled, .agentic-form-control[aria-disabled="true"], :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)):disabled {
   opacity: .5; cursor: not-allowed;
 }
@@ -247,16 +245,10 @@ select:not([multiple]):not([size]:not([size="1"])) option {
 .agentic-menu-option:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"], .agentic-menu-selected),
 .agentic-menu button[aria-pressed="true"],
 .agentic-control-edge:is([aria-current="page"], .agentic-control-selected),
-:is(input, textarea).agentic-form-control:focus-visible,
-.agentic-control-edge:focus-visible,
-.agentic-menu button[aria-pressed]:focus-visible,
-.agentic-menu-option:focus-visible {
+:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
   border-color: var(--agentic-control-active-border-color);
 }
-:is(input, textarea).agentic-form-control:focus-visible,
-.agentic-control-edge:focus-visible,
-.agentic-menu button[aria-pressed]:focus-visible,
-.agentic-menu-option:focus-visible {
+:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
   outline: var(--agentic-control-border-width) solid var(--agentic-control-active-border-color);
   outline-offset: calc(-1 * var(--agentic-control-border-width)); box-shadow: none;
 }

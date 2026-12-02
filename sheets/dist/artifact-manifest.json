@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "6691c416e7c31d0ebd1dda6b6caba7c397f10c495af47f98d05b08c90575bc85",
+  "sourceDigest": "28f1d7ab01bcce520d0178341e0b733f59cd9c2005fdef39166596b3ac95c206",
   "designSystem": {
-    "revision": "39f96d616b32afef5fc042df4f2376f5baac30d9",
+    "revision": "e37e76f469147daa27822850c2babb06dc2640bd",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
-    "profileSha256": "bbc9c9631a261cb73a77679630be6ee65f5cfdf73a1379517801409a8e5d460f",
+    "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "9767f2bdb1c376fa5651e1623d885863b7d561253fe1662ddd5924aa51bb4fe6"
   },
-  "artifactDigest": "b847f73f7fefaf373fad34de5f97d0bbd96cd4e15eaa5146b8e4631b027e601f",
-  "totalBytes": 765063,
-  "installAssetBytes": 316814,
+  "artifactDigest": "2735a43447b62ef70da9afe3e0e98d23fff9dd62357f6a8a8d6c3e815173f7a3",
+  "totalBytes": 765396,
+  "installAssetBytes": 317147,
   "baseRevision": "1d1299d0f717023f677b1d48414463dd101185f7",
   "inputs": [
     {
@@ -80,13 +80,13 @@
     },
     {
       "path": "design/shared-ui-profile.css",
-      "bytes": 27380,
-      "sha256": "bbc9c9631a261cb73a77679630be6ee65f5cfdf73a1379517801409a8e5d460f"
+      "bytes": 27713,
+      "sha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
     },
     {
       "path": "design/shared-ui-profile.pin.json",
       "bytes": 4189,
-      "sha256": "c78923243de41eaa6acb1374c3c18803f32e919171092caee5db9da25640cefb"
+      "sha256": "593f647659dc47f5cdb4335672976d197248b7e851e7a406361f8b3b38de4436"
     },
     {
       "path": "design/skills-commands.css",
@@ -297,8 +297,8 @@
     },
     {
       "path": "shared-ui-profile.css",
-      "bytes": 27380,
-      "sha256": "bbc9c9631a261cb73a77679630be6ee65f5cfdf73a1379517801409a8e5d460f"
+      "bytes": 27713,
+      "sha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
     },
     {
       "path": "skills-commands.js",
@@ -318,7 +318,7 @@
     {
       "path": "sw.js",
       "bytes": 2492,
-      "sha256": "dd322b3ed51a93a220820b5546cd8d5464b95e5528500740b2464991ba46e1c9"
+      "sha256": "dc6ab51f689308c530682eec76e7be221f873453f1846b9d38907f6706c2251a"
     },
     {
       "path": "toolbar-icons.js",
