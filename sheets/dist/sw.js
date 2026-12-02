@@ -1,4 +1,4 @@
-const CACHE = 'agentic-sheets-static-5c0e32722765ce4c88077ca5';
+const CACHE = 'agentic-sheets-static-48cdaf55dd40c2c74988ccd3';
 const ASSETS = ["./index.html","./app.mjs","./styles.css","./record-views.mjs","./core.mjs","./schema.mjs","./formula.mjs","./storage.mjs","./manifest.webmanifest","./shared-ui-profile.css","./floating-panel.js","./panel-section.js","./collection-layout.js","./skills-commands.js","./toolbar-icons.js","./icons.json","./floating-panel.mjs","./LICENSE","./LICENSE.design-system","./LICENSE.base","./artifact-manifest.json"];
 const PACKED = {"browser-data-view.js":"db3b1693d55dbd70ce56f6d9879dcbe7f5c6182c2854a780cebd6fc62316383b","browser-data-view.css":"cb9ccd327e5216db615ed8956a22802914400f030ded63226d8bbb1e2ebe9cbe"};
 const scope = new URL(self.registration.scope);
