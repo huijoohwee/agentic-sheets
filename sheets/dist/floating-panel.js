@@ -79,35 +79,65 @@ export function createTabList(root, { label, activeKey, onChange }) {
 /** Mount the native shell around product-owned tab contents. Build its chrome on first open. */
 export function mountFloatingPanel(trigger, root, {
   label, tablistLabel = label, activeKey, placement = 'viewport-overlay', selectionTarget, returnFocus = () => trigger.focus(), onChange,
+  minimized = false, onMinimizedChange,
 }) {
   const doc = root.ownerDocument;
   const pages = [...root.children];
   const keys = tabKeys(root, pages, tablistLabel);
-  if (!label || !['flow', 'dock', 'viewport-overlay'].includes(placement)) throw new TypeError('Invalid FloatingPanel binding');
-  let selected = activeKey ?? keys[0], list;
+  if (!label || !['flow', 'dock', 'viewport-overlay'].includes(placement) || typeof minimized !== 'boolean' ||
+      onMinimizedChange !== undefined && typeof onMinimizedChange !== 'function') throw new TypeError('Invalid FloatingPanel binding');
+  let selected = activeKey ?? keys[0], list, dialog, inner, controls, currentMinimized = minimized;
   if (!keys.includes(selected)) throw new RangeError('Unknown initial FloatingPanel tab');
+  function updateControls() {
+    if (controls) updatePanelControlGroup(controls, { actions: { close, minimize, restore }, minimized: currentMinimized });
+  }
+  function setMinimized(next, { focusControl = true } = {}) {
+    if (typeof next !== 'boolean') throw new TypeError('FloatingPanel minimized state must be boolean');
+    const changed = next !== currentMinimized;
+    currentMinimized = next;
+    if (dialog) {
+      if (currentMinimized) dialog.dataset.agenticBasePanelMinimized = 'true';
+      else delete dialog.dataset.agenticBasePanelMinimized;
+      inner.classList.toggle('agentic-base-floating-panel-expanded', !currentMinimized);
+      if (currentMinimized) pages.forEach(page => { page.hidden = true; });
+      else list?.select(selected);
+      updateControls();
+      if (focusControl && !root.hidden) {
+        const role = currentMinimized ? 'restore' : 'minimize';
+        [...controls.children].find(button => button.dataset.agenticPanelControl === role)?.focus?.({ preventScroll: true });
+      }
+    }
+    if (changed) onMinimizedChange?.(currentMinimized);
+    return currentMinimized;
+  }
+  function minimize() { return setMinimized(true); }
+  function restore() { return setMinimized(false); }
   function select(key, focus = false) {
     if (!keys.includes(key)) throw new RangeError('Unknown FloatingPanel tab');
     const changed = key !== selected;
     selected = key;
     list?.select(key, focus);
+    if (currentMinimized) pages.forEach(page => { page.hidden = true; });
     if (changed && !root.hidden) onChange?.({ open: true, key });
   }
   function build() {
-    const dialog = element(doc, 'aside', 'agentic-base-floating-panel agentic-form-controls');
+    dialog = element(doc, 'aside', 'agentic-base-floating-panel agentic-form-controls');
     if (selectionTarget) dialog.dataset.selectionTarget = selectionTarget;
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'false');
     dialog.setAttribute('aria-label', label);
-    const inner = element(doc, 'section', 'agentic-base-floating-panel-inner agentic-base-floating-panel-expanded');
+    if (currentMinimized) dialog.dataset.agenticBasePanelMinimized = 'true';
+    inner = element(doc, 'section', `agentic-base-floating-panel-inner${currentMinimized ? '' : ' agentic-base-floating-panel-expanded'}`);
     const header = element(doc, 'header', 'agentic-panel-header agentic-base-floating-panel-header');
     list = createTabList(root, { label: tablistLabel, activeKey: selected, onChange: key => select(key) });
     for (const page of pages) page.classList.add('agentic-floating-panel-body');
-    const controls = element(doc, 'section', 'agentic-panel-control-group');
+    controls = element(doc, 'section', 'agentic-panel-control-group');
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', 'Panel controls');
     updatePanelControlGroup(controls, { actions: { close } });
+    updateControls();
     header.append(list.rail, controls);
+    if (currentMinimized) pages.forEach(page => { page.hidden = true; });
     inner.append(header, ...pages);
     dialog.append(inner);
     root.replaceChildren(dialog);
@@ -145,5 +175,6 @@ export function mountFloatingPanel(trigger, root, {
   trigger.addEventListener('click', () => root.hidden ? open() : close());
   root.addEventListener('keydown', escape);
   trigger.addEventListener('keydown', escape);
-  return { open, close, select, get activeKey() { return selected; }, get isOpen() { return !root.hidden; } };
+  return { open, close, select, setMinimized, minimize, restore,
+    get activeKey() { return selected; }, get isOpen() { return !root.hidden; }, get isMinimized() { return currentMinimized; } };
 }
