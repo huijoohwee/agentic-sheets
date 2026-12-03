@@ -196,6 +196,22 @@ export function hydratePanelControls(root = globalThis.document) {
   return buttons.length
 }
 
+/** Fill a dashboard disclosure permalink and chevron from the shared icon registry. */
+export function mountDisclosureChevron(root) {
+  if (!root?.querySelectorAll) return 0
+  const slots = [
+    ...root.querySelectorAll('[data-agentic-heading-permalink]'),
+    ...root.querySelectorAll('[data-agentic-disclosure-chevron]'),
+  ]
+  for (const slot of slots) {
+    if (slot.querySelector('.agentic-icon') || !slot.ownerDocument?.createElementNS) continue
+    const icon = createDesignIcon(slot.hasAttribute('data-agentic-heading-permalink') ? 'Link2' : 'ChevronDown', slot.ownerDocument)
+    if (slot.hasAttribute('data-agentic-disclosure-chevron')) icon.classList.add('agentic-panel-disclosure-chevron')
+    slot.append(icon)
+  }
+  return slots.length
+}
+
 /** Hydrate declarative icon placeholders without copying SVG paths into consumers. */
 export function hydrateDesignIcons(root = globalThis.document) {
   if (!root?.querySelectorAll) throw new TypeError('An icon hydration root is required')

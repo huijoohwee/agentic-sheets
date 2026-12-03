@@ -117,10 +117,12 @@
   padding-inline: var(--agentic-control-padding-inline); border-block-end: var(--agentic-panel-border);
 }
 .agentic-panel-title,
-.agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: 600 var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
+.agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: var(--agentic-heading-weight, 600) var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
 .agentic-panel-body,
 .agentic-floating-panel-body { flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--agentic-control-padding-inline); }
-.agentic-panel-disclosure > summary.agentic-panel-header { cursor: pointer; list-style: none; }
+.agentic-panel-disclosure > summary.agentic-panel-header { cursor: pointer; list-style: none; justify-content: space-between; }
+.agentic-panel-disclosure > summary.agentic-panel-header > .agentic-panel-title { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agentic-panel-disclosure > summary.agentic-panel-header > .agentic-heading-actions { margin-inline-start: auto; }
 .agentic-panel-disclosure > summary.agentic-panel-header::-webkit-details-marker { display: none; }
 .agentic-panel-disclosure > summary.agentic-panel-header::marker { content: ""; }
 .agentic-panel-disclosure-chevron { flex: none; transform: rotate(-90deg); }
@@ -128,13 +130,16 @@
 .agentic-base-floating-panel-inner {
   box-sizing: border-box; display: flex; min-width: 0; min-height: 0; flex-direction: column;
 }
-.agentic-base-floating-panel-inner > .agentic-panel-body {
+:is(.agentic-base-floating-panel-inner, .agentic-panel-disclosure) > .agentic-panel-body {
   display: flex; flex-direction: column; gap: var(--agentic-control-padding-block);
 }
 .agentic-panel-main--collapsed.agentic-panel-main,
 .agentic-panel-bottom--collapsed,
 .agentic-base-floating-panel[data-agentic-base-panel-minimized="true"] {
   block-size: var(--agentic-toolbar-height); min-block-size: var(--agentic-toolbar-height); max-block-size: var(--agentic-toolbar-height);
+}
+.agentic-panel-surface.agentic-panel-disclosure {
+  padding: 0;
 }
 .agentic-panel-disclosure:not([open]) {
   block-size: var(--agentic-toolbar-height); min-block-size: var(--agentic-toolbar-height); max-block-size: var(--agentic-toolbar-height);
@@ -156,6 +161,15 @@
   min-block-size: calc(var(--agentic-toolbar-height) - var(--agentic-panel-frame-stroke-width) - var(--agentic-panel-frame-stroke-width));
   border-block-end: 0;
 }
+.agentic-panel-card {
+  position: relative; box-sizing: border-box; min-inline-size: 0;
+  border: var(--agentic-panel-border); border-radius: var(--agentic-panel-radius);
+  background: var(--agentic-panel-background); color: var(--agentic-panel-foreground);
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
+  padding: var(--agentic-control-padding-inline);
+}
+.agentic-selection-toolbar { display: none; }
+[data-agentic-selected="true"] > .agentic-selection-toolbar { display: flex; }
 .agentic-base-floating-panel-expanded { width: 100%; height: 100%; }
 .agentic-base-floating-panel-draggable { cursor: move; }
 .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="viewport-overlay"] {
@@ -280,7 +294,7 @@
 .agentic-base-floating-panel .agentic-base-floating-panel-close:hover { background: var(--agentic-control-hover-background); }
 .agentic-base-floating-panel-close .agentic-icon,
 .agentic-floating-panel-tab .agentic-icon { pointer-events: none; }
-.agentic-base-floating-panel :where(main, header, footer, nav, search, hgroup, section, article, aside, figure, figcaption, ul, ol, p, span, small, label, output, dl, dt, dd, summary, button, input, select, textarea, li, a):not(:where(h1 *, h2 *, h3 *, h4 *, h5 *, h6 *)) {
+:is(.agentic-base-floating-panel, .agentic-panel-disclosure) :where(main, header, footer, nav, search, hgroup, section, article, aside, figure, figcaption, ul, ol, p, span, small, label, output, dl, dt, dd, summary, button, input, select, textarea, li, a):not(:where(h1 *, h2 *, h3 *, h4 *, h5 *, h6 *)) {
   font-size: var(--agentic-font-size-body); line-height: var(--agentic-line-height-body);
 }
 /* Optional fixed placement. A host may reserve space below it for persistent controls. */
@@ -349,12 +363,45 @@
 .agentic-panel-section-toggle .agentic-icon { flex-shrink: 0; }
 :is(.agentic-panel-section-toggle, .agentic-heading-action)[aria-expanded="true"] .agentic-disclosure-chevron,
 details[open] > .agentic-panel-disclosure-summary .agentic-disclosure-chevron { transform: rotate(180deg); }
-.agentic-action-heading { display: flex; align-items: center; gap: var(--agentic-control-padding-block); }
-.agentic-action-heading > bdi { flex: 1; min-inline-size: 0; }
+:root {
+  --agentic-heading-weight: 600;
+  --agentic-heading-action-size: var(--agentic-control-height);
+  --agentic-heading-1-size: var(--kg-text-4xl, 2.25rem); --agentic-heading-1-line: var(--kg-text-4xl-line, 2.5rem);
+  --agentic-heading-2-size: var(--kg-text-3xl, 1.875rem); --agentic-heading-2-line: var(--kg-text-3xl-line, 2.25rem);
+  --agentic-heading-3-size: var(--kg-text-2xl, 1.5rem); --agentic-heading-3-line: var(--kg-text-2xl-line, 2rem);
+  --agentic-heading-4-size: var(--kg-text-xl, 1.25rem); --agentic-heading-4-line: var(--kg-text-xl-line, 1.75rem);
+  --agentic-heading-5-size: var(--kg-text-lg, 1.125rem); --agentic-heading-5-line: var(--kg-text-lg-line, 1.75rem);
+  --agentic-heading-6-size: var(--kg-text-base, 1rem); --agentic-heading-6-line: var(--kg-text-base-line, 1.5rem);
+  --agentic-heading-1-presentation-size: var(--kg-text-5xl, 3rem); --agentic-heading-1-presentation-line: var(--kg-text-5xl-line, 3rem);
+  --agentic-heading-2-presentation-size: var(--agentic-heading-1-size); --agentic-heading-2-presentation-line: var(--agentic-heading-1-line);
+  --agentic-heading-3-presentation-size: var(--agentic-heading-2-size); --agentic-heading-3-presentation-line: var(--agentic-heading-2-line);
+  --agentic-heading-4-presentation-size: var(--agentic-heading-3-size); --agentic-heading-4-presentation-line: var(--agentic-heading-3-line);
+  --agentic-heading-5-presentation-size: var(--agentic-heading-4-size); --agentic-heading-5-presentation-line: var(--agentic-heading-4-line);
+  --agentic-heading-6-presentation-size: var(--agentic-heading-5-size); --agentic-heading-6-presentation-line: var(--agentic-heading-5-line);
+}
+.agentic-action-heading {
+  display: flex; align-items: center; gap: var(--agentic-control-padding-block);
+  margin: 0; min-block-size: var(--agentic-heading-action-size);
+  font-family: var(--agentic-font-sans); font-weight: var(--agentic-heading-weight);
+  color: var(--agentic-panel-foreground, CanvasText);
+}
+h1.agentic-action-heading { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
+h2.agentic-action-heading { font-size: var(--agentic-heading-2-size); line-height: var(--agentic-heading-2-line); }
+h3.agentic-action-heading { font-size: var(--agentic-heading-3-size); line-height: var(--agentic-heading-3-line); }
+h4.agentic-action-heading { font-size: var(--agentic-heading-4-size); line-height: var(--agentic-heading-4-line); }
+h5.agentic-action-heading { font-size: var(--agentic-heading-5-size); line-height: var(--agentic-heading-5-line); }
+h6.agentic-action-heading { font-size: var(--agentic-heading-6-size); line-height: var(--agentic-heading-6-line); }
+h1.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-1-presentation-size); line-height: var(--agentic-heading-1-presentation-line); }
+h2.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-2-presentation-size); line-height: var(--agentic-heading-2-presentation-line); }
+h3.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-3-presentation-size); line-height: var(--agentic-heading-3-presentation-line); }
+h4.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-4-presentation-size); line-height: var(--agentic-heading-4-presentation-line); }
+h5.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-5-presentation-size); line-height: var(--agentic-heading-5-presentation-line); }
+h6.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-6-presentation-size); line-height: var(--agentic-heading-6-presentation-line); }
+.agentic-action-heading > bdi { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agentic-heading-actions { display: inline-flex; flex: none; align-self: stretch; align-items: center; gap: var(--agentic-control-padding-block); }
 .agentic-heading-actions > .agentic-heading-action {
   box-sizing: border-box; display: inline-grid; place-items: center; cursor: pointer;
-  inline-size: var(--agentic-control-height); block-size: var(--agentic-control-height); max-block-size: 100%;
+  inline-size: var(--agentic-heading-action-size); block-size: var(--agentic-heading-action-size); max-block-size: 100%;
   padding: 0; border: 0; border-radius: var(--agentic-control-radius); background: transparent;
   color: var(--agentic-base-muted, currentColor); text-decoration: none;
 }

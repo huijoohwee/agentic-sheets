@@ -15,12 +15,45 @@
 .agentic-panel-section-toggle .agentic-icon { flex-shrink: 0; }
 :is(.agentic-panel-section-toggle, .agentic-heading-action)[aria-expanded="true"] .agentic-disclosure-chevron,
 details[open] > .agentic-panel-disclosure-summary .agentic-disclosure-chevron { transform: rotate(180deg); }
-.agentic-action-heading { display: flex; align-items: center; gap: var(--agentic-control-padding-block); }
-.agentic-action-heading > bdi { flex: 1; min-inline-size: 0; }
+:root {
+  --agentic-heading-weight: 600;
+  --agentic-heading-action-size: var(--agentic-control-height);
+  --agentic-heading-1-size: var(--kg-text-4xl, 2.25rem); --agentic-heading-1-line: var(--kg-text-4xl-line, 2.5rem);
+  --agentic-heading-2-size: var(--kg-text-3xl, 1.875rem); --agentic-heading-2-line: var(--kg-text-3xl-line, 2.25rem);
+  --agentic-heading-3-size: var(--kg-text-2xl, 1.5rem); --agentic-heading-3-line: var(--kg-text-2xl-line, 2rem);
+  --agentic-heading-4-size: var(--kg-text-xl, 1.25rem); --agentic-heading-4-line: var(--kg-text-xl-line, 1.75rem);
+  --agentic-heading-5-size: var(--kg-text-lg, 1.125rem); --agentic-heading-5-line: var(--kg-text-lg-line, 1.75rem);
+  --agentic-heading-6-size: var(--kg-text-base, 1rem); --agentic-heading-6-line: var(--kg-text-base-line, 1.5rem);
+  --agentic-heading-1-presentation-size: var(--kg-text-5xl, 3rem); --agentic-heading-1-presentation-line: var(--kg-text-5xl-line, 3rem);
+  --agentic-heading-2-presentation-size: var(--agentic-heading-1-size); --agentic-heading-2-presentation-line: var(--agentic-heading-1-line);
+  --agentic-heading-3-presentation-size: var(--agentic-heading-2-size); --agentic-heading-3-presentation-line: var(--agentic-heading-2-line);
+  --agentic-heading-4-presentation-size: var(--agentic-heading-3-size); --agentic-heading-4-presentation-line: var(--agentic-heading-3-line);
+  --agentic-heading-5-presentation-size: var(--agentic-heading-4-size); --agentic-heading-5-presentation-line: var(--agentic-heading-4-line);
+  --agentic-heading-6-presentation-size: var(--agentic-heading-5-size); --agentic-heading-6-presentation-line: var(--agentic-heading-5-line);
+}
+.agentic-action-heading {
+  display: flex; align-items: center; gap: var(--agentic-control-padding-block);
+  margin: 0; min-block-size: var(--agentic-heading-action-size);
+  font-family: var(--agentic-font-sans); font-weight: var(--agentic-heading-weight);
+  color: var(--agentic-panel-foreground, CanvasText);
+}
+h1.agentic-action-heading { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
+h2.agentic-action-heading { font-size: var(--agentic-heading-2-size); line-height: var(--agentic-heading-2-line); }
+h3.agentic-action-heading { font-size: var(--agentic-heading-3-size); line-height: var(--agentic-heading-3-line); }
+h4.agentic-action-heading { font-size: var(--agentic-heading-4-size); line-height: var(--agentic-heading-4-line); }
+h5.agentic-action-heading { font-size: var(--agentic-heading-5-size); line-height: var(--agentic-heading-5-line); }
+h6.agentic-action-heading { font-size: var(--agentic-heading-6-size); line-height: var(--agentic-heading-6-line); }
+h1.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-1-presentation-size); line-height: var(--agentic-heading-1-presentation-line); }
+h2.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-2-presentation-size); line-height: var(--agentic-heading-2-presentation-line); }
+h3.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-3-presentation-size); line-height: var(--agentic-heading-3-presentation-line); }
+h4.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-4-presentation-size); line-height: var(--agentic-heading-4-presentation-line); }
+h5.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-5-presentation-size); line-height: var(--agentic-heading-5-presentation-line); }
+h6.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size: var(--agentic-heading-6-presentation-size); line-height: var(--agentic-heading-6-presentation-line); }
+.agentic-action-heading > bdi { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agentic-heading-actions { display: inline-flex; flex: none; align-self: stretch; align-items: center; gap: var(--agentic-control-padding-block); }
 .agentic-heading-actions > .agentic-heading-action {
   box-sizing: border-box; display: inline-grid; place-items: center; cursor: pointer;
-  inline-size: var(--agentic-control-height); block-size: var(--agentic-control-height); max-block-size: 100%;
+  inline-size: var(--agentic-heading-action-size); block-size: var(--agentic-heading-action-size); max-block-size: 100%;
   padding: 0; border: 0; border-radius: var(--agentic-control-radius); background: transparent;
   color: var(--agentic-base-muted, currentColor); text-decoration: none;
 }
