@@ -101,6 +101,9 @@ export async function buildSheetsArtifact() {
     const compressed = await input('design/base-views/' + name + '.gz');
     const raw = gunzipSync(compressed, { maxOutputLength: 500000 });
     if (digest(raw) !== basePin.files[name]) throw new Error('Base record view digest mismatch: ' + name);
+    if (name === 'browser-data-view.css' && !raw.subarray(0, profile.length).equals(profile)) {
+      throw new Error('The Base record view must embed the same Design System profile as Sheets');
+    }
     files.set(name, raw); files.set(name + '.gz', compressed);
   }
   const worker = await input('sheets/sw.js');

@@ -1,6 +1,6 @@
-const CACHE = 'agentic-sheets-static-8a037901b2e102a60d669556';
+const CACHE = 'agentic-sheets-static-60e9b57d36c506c618fa9c99';
 const ASSETS = ["./index.html","./app.mjs","./styles.css","./record-views.mjs","./core.mjs","./schema.mjs","./formula.mjs","./storage.mjs","./manifest.webmanifest","./shared-ui-profile.css","./floating-panel.js","./panel-section.js","./collection-layout.js","./skills-commands.js","./toolbar-icons.js","./icons.json","./floating-panel.mjs","./LICENSE","./LICENSE.design-system","./LICENSE.base","./artifact-manifest.json"];
-const PACKED = {"browser-data-view.js":"f0c90cd00f262b9ea72ccf15beda01fe1ff63ca8d8d41f98c9eb4d581ccace0b","browser-data-view.css":"57218f6fd311491d4a8614716542825689f373932fa69b89dbcc8a7f9c607f85"};
+const PACKED = {"browser-data-view.js":"4f8c7cfefbde38e5cf8570a2e1b99aac9252c67d5b1fd98226ded12c95c877ad","browser-data-view.css":"cb9ccd327e5216db615ed8956a22802914400f030ded63226d8bbb1e2ebe9cbe"};
 const scope = new URL(self.registration.scope);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
