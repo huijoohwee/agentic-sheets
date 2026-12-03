@@ -49,6 +49,7 @@ export async function mountCellRecords(host, activate) {
   }
   const theme = matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
+    host.dataset.theme = theme.matches ? 'dark' : 'light';
     if (theme.matches) host.dataset.darkVariant = 'black'; else delete host.dataset.darkVariant;
   }
   applyTheme(); theme.addEventListener('change', applyTheme);
