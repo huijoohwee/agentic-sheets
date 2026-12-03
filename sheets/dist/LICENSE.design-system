@@ -76,6 +76,8 @@ Transferred sources: grph-shared/src/ui/intentTokens.ts; grph-shared/src/ui/them
 User approval 2026-11-22 of the design-token consolidation proposal (lane A): transfer Graph's generic intent palettes, focus/ring/status presentation, surface washes and selected-row paint values verbatim from agentic-graph@d7e505f02aad482d3ee98fd2040d9b7c7d3f5ff4 (grph-shared/src/ui/intentTokens.ts, grph-shared/src/ui/themeTokens.ts) into central Design System ownership; appearance unchanged; no broader Graph source grant.
 Central artifact: site/ui-intent-palette.json (agentic-design-system/ui-intent-palette/v1). Consumers derive from the pinned central bytes and do not re-author these values.
 
+Native and React dropdown code comes from agentic-base@6f0d040c52a36c84aea6bbec97202ae0b10b19cf under the Base MIT license below.
+
 Base shared data-view values
 ---------------------------
 Source: agentic-base@a5d0f2d87d8c6871e9639f8224f5eaee056c5b6e
