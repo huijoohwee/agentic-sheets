@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "ac634e773528afcd081c53887d7d42a969d65d971287b6c0eff2041905c49e8c",
+  "sourceDigest": "5072056331085a91a57292aa9d15a5c886c48de83ed6b3f3fa74c744330403db",
   "designSystem": {
     "revision": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
     "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "63e75097d832dd33c54b2836677fcd635245106d07bf43aab7925e7354657810",
+  "artifactDigest": "329f9ec689f48f925eefd69a96b1b99122fee86bd4f6e9d73c0db4f610c21af4",
   "totalBytes": 776194,
   "installAssetBytes": 325352,
   "baseRevision": "482e07261160736c6ffa44c9ca54e0da3ed7fe7b",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4046,
-      "sha256": "e90bedf9a6e0375a78dffc31fc349b4f8aa59daf4ff38c20cbfc5d12da1f0085"
+      "sha256": "f56aaec30fd8e7cd0338e32372d0f8b9964f050617dda1954810fcd2efaf5a62"
     },
     {
       "path": "package.json",
       "bytes": 1346,
-      "sha256": "e139756a6db9ea7a738fce64b5ad12403374700a0f34d4823beb51086e7273be"
+      "sha256": "09fe5c0635db32069549db9abfd5ca9cc43ba62fa3da1dd0c884ff2b2ea3f033"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -156,7 +156,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8008,
-      "sha256": "dce430569d65580155a71f9fc95ec175f6ba39de3794d800143e2084787bb8c4"
+      "sha256": "e27186e2a49fa34c8d00cd7fb92f183742af5b2451d94c03eedaadd844079c98"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -318,7 +318,7 @@
     {
       "path": "sw.js",
       "bytes": 2492,
-      "sha256": "829f9f6524de366141709b5fda7d4ff6f7e6bc6103963fc738e55e6ffc2ac4d2"
+      "sha256": "8a28ddf374b099a69663b8f6fce912e28271d5af8e2d743ced04650c269acfd9"
     },
     {
       "path": "toolbar-icons.js",
