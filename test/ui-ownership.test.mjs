@@ -10,9 +10,11 @@ test('the editor uses the sealed owner styles and native named targets', async (
   const [html, toolbar, panel, sheet, sealed] = await Promise.all([
     read('sheets/index.html'), read('design/toolbar.css'), read('design/floating-panel.css'), read('sheets/styles.css'), read('sheets/dist/styles.css'),
   ]);
-  const collection = (await read('design/collection-layout.css')).replace(/^@import "\.\/toolbar\.css";\s*/u, '');
+  const styles = [toolbar, panel, await read('design/panel-section.css'),
+    await read('design/collection-layout.css'), await read('design/skills-commands.css')];
+  const ownerImports = /^@import "\.\/[\w/-]+\.css";\s*/gmu;
   assert.doesNotMatch(sealed, /@import\b/u);
-  assert.equal(sealed, [toolbar, panel, await read('design/panel-section.css'), collection, await read('design/skills-commands.css'), sheet].join('\n'));
+  assert.equal(sealed, [...styles.map(css => css.replace(ownerImports, '')), sheet].join('\n'));
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
     ['./shared-ui-profile.css', './styles.css']);
   assert.doesNotMatch(html, /<style\b|\sstyle\s*=/i);
@@ -41,12 +43,12 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   const hosts = new Set(['#editor-fieldset', '#snapshots', '#cell-input', '#snapshot-title', '#workbook-details']);
   const grid = new Set([
     '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section tbody th',
-    '#grid-section tr > th:first-child', '#grid-section thead th:first-child',
+    '#grid-section [data-agentic-table-frozen]',
     '#grid-section td', '#grid-section td:is([data-kind="number"], [data-kind="formula"])', '#grid-section td[data-error]',
   ]);
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   assert.equal(rules.map(([rule]) => rule).join('').trim(), css);
-  assert.doesNotMatch(css, /@|!important|--[\w-]+\s*:|pointer-events\s*:|(?:^|[\s;{])(?:all|outline|opacity)\s*:/m);
+  assert.doesNotMatch(css, /@|!important|pointer-events\s*:|(?:^|[\s;{])(?:all|outline|opacity)\s*:/m);
   for (const [, rawSelector, declarations] of rules) {
     const selector = rawSelector.trim();
     if (selector === 'body') {
@@ -56,10 +58,15 @@ test('workbook CSS reserves shared control styling and target geometry for the d
       ]);
     } else if (grid.has(selector)) {
       for (const [, property, value] of declarations.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) {
+        if (property.startsWith('--')) {
+          assert.equal(selector, '#grid-section');
+          assert.equal(property, '--agentic-table-frame-max-block-size');
+        }
         if (/^(?:background|border(?:-(?:inline|block)-end)?|font-family)$/.test(property)) {
           assert.match(value, /^var\(--agentic-[\w-]+\)$/, property + ' must use a shared token');
         }
-        assert.ok(!['color', 'background-color', 'box-shadow', 'border-radius'].includes(property), property);
+        assert.ok(!['color', 'background-color', 'box-shadow', 'border-radius', 'position', 'z-index'].includes(property)
+          && !/^(?:inset|top|right|bottom|left)/.test(property), property);
       }
     } else {
       for (const host of selector.split(/,\s*/)) assert.ok(hosts.has(host), 'Unowned UI selector: ' + host);
