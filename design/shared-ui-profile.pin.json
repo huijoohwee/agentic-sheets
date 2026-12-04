@@ -74,8 +74,8 @@
   },
   "collectionLayoutStyles": {
     "sourcePath": "site/collection-layout.css",
-    "sha256": "sha256:4829dcff17a6700935ed0eb9445a5ae9e8cffaffb97e87a4cf0002b3c5285123",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:425c67ffb1b0b09286512d5998ee791f75b3e355f00cdd7a8c77dd7d1633a36a",
+    "registryRevision": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
   },
   "panelSection": {
     "sourcePath": "site/panel-section.js",
@@ -89,8 +89,8 @@
   },
   "collectionLayout": {
     "sourcePath": "site/collection-layout.js",
-    "sha256": "sha256:a45cfab4e1884cd84007db9f55659375d88c26c23409e67513384fcb3ea90d85",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:c86df211a3415cdc386f9340741c70cf460413f27388ba5c1a064119daa30abb",
+    "registryRevision": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
   },
   "panelStyles": {
     "sourcePath": "site/panels.css",
