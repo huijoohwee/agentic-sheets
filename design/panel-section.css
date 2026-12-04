@@ -1,9 +1,12 @@
+@import "./toolbar.css";
+
 /* Shared section mechanics; consumers supply only content, state and host geometry. */
 .agentic-panel-section { scroll-margin-block-start: var(--agentic-section-offset, 0px); }
 .agentic-panel-section-header > :is(h1,h2,h3,h4,h5,h6).agentic-panel-section-title { margin: 0; font-size: inherit; }
 .agentic-panel-section-header[data-agentic-sticky="true"] {
-  position: sticky; inset-block-start: var(--agentic-section-offset, 0px); z-index: 1;
-  background: var(--agentic-panel-background);
+  position: sticky;
+  inset-block-start: calc(var(--agentic-control-sticky-header-inset) + var(--agentic-section-offset, 0px));
+  z-index: 1;
 }
 .agentic-panel-section-toggle {
   display: flex; align-items: center; justify-content: space-between; gap: var(--agentic-control-padding-inline);

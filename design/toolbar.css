@@ -3,10 +3,21 @@
   --agentic-toolbar-inset: var(--kg-canvas-viewport-edge-gap, .5rem);
   --agentic-toolbar-height: var(--agentic-row-height);
   --agentic-toolbar-dock-height: calc(var(--agentic-toolbar-height) + 2 * var(--agentic-toolbar-inset) + env(safe-area-inset-top));
+  --agentic-control-sticky-header-inset: 0px;
+}
+.agentic-sticky-block-start,
+.agentic-sticky-header {
+  position: sticky;
+  inset-block-start: var(--agentic-control-sticky-header-inset);
+}
+.agentic-sticky-header,
+.agentic-table-head,
+.agentic-panel-section-header[data-agentic-sticky="true"] {
+  background: linear-gradient(var(--agentic-panel-background), var(--agentic-panel-background)) Canvas;
 }
 .agentic-toolbar-dock {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--agentic-control-sticky-header-inset);
   z-index: var(--agentic-toolbar-overlay-layer);
   display: grid;
   justify-items: center;
