@@ -104,14 +104,15 @@ async function discoverOffline() {
   await panel.locator('.agentic-collection-term').first().waitFor({ state: 'visible' });
   const terms = await panel.locator('.agentic-collection-term').allTextContents();
   assert.ok(terms.includes(entry.signature));
-  assert.ok(terms.length >= 60);
+  assert.equal(terms.length, 81);
+  assert.equal(new Set(terms).size, 81);
   await panel.locator('#function-category').selectOption('Financial');
   const finTerms = await panel.locator('.agentic-collection-term').allTextContents();
   assert.ok(finTerms.some(sig => sig.startsWith('NPV(')));
   await panel.locator('#function-category').selectOption('all');
   await tab.focus();
   const accessible = await panel.ariaSnapshot();
-  for (const value of [entry.signature, entry.arguments[0].description, entry.example.formula, 'returns 5']) {
+  for (const value of [entry.signature, entry.arguments[0].description, entry.example.formula, `returns ${entry.example.result}`]) {
     assert.ok(accessible.includes(value), accessible);
   }
   await tab.press('Escape');

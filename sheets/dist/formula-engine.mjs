@@ -1,6 +1,8 @@
 import { SheetsError, addressOf, byteLength, columnLabel, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, CATALOG_BY_NAME, listOfficeFunctions } from './formula-catalog.mjs';
 import { OFFICE_ERRORS, OFFICE_LIMITS, parseA1Range, parseA1Ref, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
+import { summarizeSelectionRange } from './formula-stats.mjs';
+export { summarizeSelectionRange };
 export { OFFICE_CONTRACT, OFFICE_ERRORS, OFFICE_LIMITS, listOfficeFunctions, parseA1Range, parseA1Ref };
 
 export function parseOfficeCell(raw) {
@@ -31,6 +33,7 @@ function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null, sca
   requireValue(typeof source === 'string' && source.startsWith('='), 'INVALID_CELL', 'Formula must begin with =');
   if (byteLength(source) > OFFICE_LIMITS.formulaBytes) fail('PARSE');
   const tokens = tokenizeOfficeFormula(source, false), references = [];
+  let maxDepth = 0;
   let pos = 0;
   const peek = () => tokens[pos], next = () => tokens[pos++];
   const expectOp = op => { const t = next(); if (!t || t.kind !== 'op' || t.value !== op) fail('PARSE'); return t; };
@@ -38,6 +41,7 @@ function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null, sca
   const expand = (a, b) => { const out = []; for (let r = a.row; r <= b.row; r++) for (let c = a.column; c <= b.column; c++) out.push(addressOf(r, c)); return out; };
 
   function atom(depth) {
+    maxDepth = Math.max(maxDepth, depth);
     if (depth > 32) fail('PARSE');
     const t = next(); if (!t) fail('PARSE');
     if (t.kind === 'num') { if (!Number.isFinite(t.value)) fail('NUMBER'); return { kind: 'num', value: t.value }; }
@@ -93,8 +97,11 @@ function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null, sca
   const cmp = d => { let l = cat(d); while (peek()?.kind === 'op' && ['=', '<>', '<', '<=', '>', '>='].includes(peek().value)) l = { kind: 'bin', op: next().value, left: l, right: cat(d) }; return l; };
   const ast = cmp(0);
   if (pos !== tokens.length) fail('PARSE');
-  return { ast, references };
+  return { ast, references, tokenCount: tokens.length, maxDepth };
 }
+
+export const compileOfficeFormula = (source, bounds = OFFICE_LIMITS, namedRanges = null, scalars = null) =>
+  parseFormulaAst(source, bounds, namedRanges, scalars);
 
 export const extractOfficeReferences = (formula, bounds = OFFICE_LIMITS, namedRanges = null, scalars = null) => parseFormulaAst(formula, bounds, namedRanges, scalars).references;
 
@@ -117,11 +124,15 @@ export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds
       for (const k of Object.keys(sc)) extraScalarSet.add(cleanIdent(k).toLowerCase());
     }
   }
-  const calls = [], refs = new Map();
+  const calls = [], refs = new Map(); let knownCall = false, unknownCall = false;
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i], prev = tokens[i - 1];
     if (t.end <= caret) {
-      if (t.kind === 'op' && t.value === '(') calls.push(prev?.kind === 'id' ? prev.value.toUpperCase() : null);
+      if (t.kind === 'op' && t.value === '(') {
+        const name = prev?.kind === 'id' ? prev.value.toUpperCase() : null;
+        if (name) { if (CATALOG_BY_NAME.has(name)) knownCall = true; else unknownCall = true; }
+        calls.push(name);
+      }
       if (t.kind === 'op' && t.value === ')') calls.pop();
     }
     if (t.kind === 'sheet' && tokens[i + 1]?.kind === 'id') {
@@ -144,7 +155,8 @@ export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds
     }
   }
   const fnName = [...calls].reverse().find(n => n && CATALOG_BY_NAME.has(n)) || null;
-  return { references: [...refs.values()], functionName: fnName, functionMeta: fnName ? CATALOG_BY_NAME.get(fnName) : null };
+  const tail = tokens.at(-1), invalidTail = tail?.kind === 'op' && ['+', '-', '*', '/', '^', '&', '=', '<>', '<', '<=', '>', '>='].includes(tail.value);
+  return { references: [...refs.values()], functionName: fnName, functionMeta: fnName ? CATALOG_BY_NAME.get(fnName) : null, knownCall, unknownCall, invalidTail, tokenCount: tokens.length };
 }
 
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
@@ -244,13 +256,14 @@ function solveIrr(cfs, guess, step) {
   return Math.abs(mid) < 1e-12 ? 0 : mid;
 }
 
-function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentColumn = officeBook?.currentColumn } = {}) {
-  const sheetsOut = {}, allLinks = [], compiled = new Map(), visiting = new Set(), sheetMap = officeBook?.sheets || {};
+function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentColumn = officeBook?.currentColumn,
+  compiled: initialCompiled = null, maxSteps = OFFICE_LIMITS.steps } = {}) {
+  const sheetsOut = {}, allLinks = [], compiled = initialCompiled ?? new Map(), visiting = new Set(), sheetMap = officeBook?.sheets || {};
   const rangeMap = buildCiMap(officeBook?.namedRanges), scalarMap = buildCiMap(scalars);
   const evalContext = { currentColumn: currentColumn !== undefined && currentColumn !== null ? Math.trunc(currentColumn) : undefined };
   for (const sheetId of Object.keys(sheetMap)) sheetsOut[sheetId] = {};
   let steps = 0;
-  const step = () => { if (++steps > OFFICE_LIMITS.steps) throw new SheetsError('LIMIT', 'Calculation operation limit exceeded'); };
+  const step = () => { if (++steps > maxSteps) throw new SheetsError('LIMIT', 'Calculation operation limit exceeded'); };
   function getCellState(sheetId, address) {
     const sheet = sheetMap[sheetId]; if (!sheet) fail('REFERENCE');
     const outSheet = (sheetsOut[sheetId] ??= {});
@@ -287,9 +300,11 @@ function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentCo
       values() { const out = []; for (let r = 0; r <= r2 - r1; r++) for (let c = 0; c <= c2 - c1; c++) out.push(this.cell(r, c)); return out; },
     };
   }
-  function resolveRefOrName(node, currentSheetId, deps) {
+  function resolveRefOrName(node, currentSheetId, deps, cur) {
     if (node.kind === 'name') {
       const ck = cleanIdent(node.name).toLowerCase(), rHit = rangeMap.get(ck);
+      if (ck === 'period_index' && !scalarMap.has(ck)) return evalContext.currentColumn !== undefined
+        ? evalContext.currentColumn + 1 : cur ? cur.column + 1 : fail('PARSE');
       if (rHit) {
         const entry = rHit.value;
         let ts = sheetMap[currentSheetId], rt = typeof entry === 'string' ? entry : entry?.range;
@@ -485,7 +500,7 @@ function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentCo
     step();
     if (node.kind === 'num' || node.kind === 'str' || node.kind === 'bool') return node.value;
     if (node.kind === 'err') fail(node.code);
-    if (node.kind === 'range' || node.kind === 'name') return resolveRefOrName(node, sheetId, deps);
+    if (node.kind === 'range' || node.kind === 'name') return resolveRefOrName(node, sheetId, deps, cur);
     if (node.kind === 'pct') return toNum(unwrapScalar(evalNode(node.node, sheetId, cur, deps))) / 100;
     if (node.kind === 'unary') { const v = toNum(unwrapScalar(evalNode(node.node, sheetId, cur, deps))); return node.op === '-' ? -v : v; }
     if (node.kind === 'call') return evalCall(node.name, node.args, sheetId, cur, deps);
@@ -540,17 +555,6 @@ export function evaluateFormulaExpression(source, { cells = {}, rows = 64, colum
     const identifiers = [...new Set(references.filter(r => r.kind === 'name').map(r => cleanIdent(r.text)))];
     return { value: null, error: e.code, display: OFFICE_ERRORS[e.code] || '#VALUE!', links: [...deps], references, identifiers };
   }
-}
-
-export function summarizeSelectionRange(values) {
-  const flat = [], push = x => Array.isArray(x) ? x.forEach(push) : (x && typeof x === 'object' && ('value' in x || 'error' in x)) ? (!x.error && flat.push(x.value)) : flat.push(x);
-  push(values ?? []);
-  let count = 0, numericCount = 0, sum = 0, min = Infinity, max = -Infinity;
-  for (const v of flat) {
-    if (v !== null && v !== undefined && v !== '') count++;
-    if (typeof v === 'number' && Number.isFinite(v)) { numericCount++; sum += v; if (v < min) min = v; if (v > max) max = v; }
-  }
-  return { count, numericCount, sum, average: numericCount ? sum / numericCount : null, min: numericCount ? min : null, max: numericCount ? max : null };
 }
 
 export function shiftFormulaTokens(formula, { sheetName = null, currentSheet = null, axis, index, delta }) {

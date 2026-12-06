@@ -23,7 +23,9 @@ test('grammar, precedence, unary signs, empty cells and explicit errors are dete
     A8: cell('=globalThis.fetch()'), A9: cell('=1e308*10'), A10: cell('=TRUE'), A11: cell('=1+'), A12: cell('=A4+1') });
   const result = calculate(workbook);
   assert.equal(result.A1.value, 14); assert.equal(result.A2.value, -2.5); assert.equal(result.A3.value, 0);
-  for (const [address, error] of [['A4','DIV_ZERO'],['A5','REFERENCE'],['A6','VALUE'],['A7','VALUE'],['A8','PARSE'],['A9','NUMBER'],['A10','PARSE'],['A11','PARSE'],['A12','DIV_ZERO']]) assert.equal(result[address].error, error);
+  for (const [address, error] of [['A4','DIV_ZERO'],['A5','REFERENCE'],['A6','VALUE'],['A8','NAME'],['A9','NUMBER'],['A11','PARSE'],['A12','DIV_ZERO']]) assert.equal(result[address].error, error);
+  assert.equal(result.A7.value, 0);
+  assert.deepEqual(result.A10, { value: true });
 });
 test('cycles and their dependents expose errors without recursion failure', async () => {
   const { workbook } = await create({ A1: cell('=A2'), A2: cell('=A1'), A3: cell('=A1+2') });

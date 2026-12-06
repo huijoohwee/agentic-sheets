@@ -148,14 +148,16 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     } catch (err) { onError(err); return false; }
   }
 
-  // 1. Functions catalog (Core v1 + 60+ Office functions)
+  // 1. Functions catalog (one canonical list, with Office evaluator metadata)
   const v1Fns = listFunctions(), officeFns = listOfficeFunctions(), officeByName = new Map(officeFns.map(f => [f.name, f]));
+  const v1Names = new Set(v1Fns.map(fn => fn.name));
   const catSelect = $('function-category'), fnSearch = $('function-search'), fnList = $('function-list');
   for (const cat of new Set(officeFns.map(f => f.category))) { const o = el('option', '', cat); o.value = cat; catSelect.append(o); }
   function renderFunctionCatalog() {
     const cat = catSelect.value, q = fnSearch.value.trim().toLowerCase();
     fnList.replaceChildren();
-    const entries = [...(cat === 'all' ? v1Fns.map(f => ({ ...f, category: 'Core' })) : []), ...officeFns.filter(f => cat === 'all' || f.category === cat)];
+    const entries = cat === 'all' ? [...v1Fns, ...officeFns.filter(fn => !v1Names.has(fn.name))]
+      : officeFns.filter(fn => fn.category === cat);
     for (const fn of entries) {
       if (q && !`${fn.name} ${fn.signature} ${fn.summary} ${fn.category}`.toLowerCase().includes(q)) continue;
       const item = document.createElement('li'); item.className = 'agentic-collection-item'; item.dataset.layout = 'list';

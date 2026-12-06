@@ -1,8 +1,8 @@
 import { CONTRACT, LIMITS, STARTER_GRID, SheetsError, requireValue, keys, identifier, coordinate, canonical, validateCell, validateWorkbook, decodeSnapshot } from './schema.mjs';
 import { calculate as calculateCells } from './formula.mjs';
-export { extractFormulaReferences, inspectFormulaDraft, listFunctions } from './formula.mjs';
+export { compileFormula, extractFormulaReferences, inspectFormulaDraft, listFunctions } from './formula.mjs';
 export { CONTRACT, LIMITS, SheetsError, validateWorkbook, decodeSnapshot };
-export function calculate(input) { return calculateCells(validateWorkbook(input)); }
+export function calculate(input, visitDependencies, context) { return calculateCells(validateWorkbook(input), visitDependencies, context); }
 /** The formula compiler supplies each unique direct reference in the accepted workbook. */
 export function calculateWithReferences(input) {
   const links = [];
