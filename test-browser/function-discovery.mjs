@@ -66,9 +66,9 @@ async function discoverOffline() {
   await trigger.press('Enter');
   await dialog.waitFor({ state: 'visible' });
   assert.equal(await dialog.count(), 1);
-  assert.equal(await dialog.getByRole('tab').count(), 2);
+  assert.equal(await dialog.getByRole('tab').count(), 6);
   assert.ok(await tab.evaluate(e => e === document.activeElement));
-  await tab.press('ArrowRight');
+  await tab.press('End');
   const skills = dialog.getByRole('tabpanel', { name: 'Skills & Commands' });
   const skillsTab = dialog.getByRole('tab', { name: 'Skills & Commands', selected: true });
   await skills.waitFor();
@@ -101,8 +101,15 @@ async function discoverOffline() {
     return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth
       && rect.top >= 0 && rect.bottom <= innerHeight;
   }));
-  await panel.locator('.agentic-collection-term').waitFor({ state: 'visible' });
-  assert.deepEqual(await panel.locator('.agentic-collection-term').allTextContents(), [entry.signature]);
+  await panel.locator('.agentic-collection-term').first().waitFor({ state: 'visible' });
+  const terms = await panel.locator('.agentic-collection-term').allTextContents();
+  assert.ok(terms.includes(entry.signature));
+  assert.ok(terms.length >= 60);
+  await panel.locator('#function-category').selectOption('Financial');
+  const finTerms = await panel.locator('.agentic-collection-term').allTextContents();
+  assert.ok(finTerms.some(sig => sig.startsWith('NPV(')));
+  await panel.locator('#function-category').selectOption('all');
+  await tab.focus();
   const accessible = await panel.ariaSnapshot();
   for (const value of [entry.signature, entry.arguments[0].description, entry.example.formula, 'returns 5']) {
     assert.ok(accessible.includes(value), accessible);
@@ -140,7 +147,6 @@ async function discoverOffline() {
   await context.close();
 }
 async function rehearseRollback() {
-  // Keep the origin and IndexedDB constant while switching the static files served at that origin.
   const context = await browser.newContext({ ...mobile, serviceWorkers: 'block' });
   let serving = predecessor;
   await context.route(predecessor.origin + '/**', async route => {

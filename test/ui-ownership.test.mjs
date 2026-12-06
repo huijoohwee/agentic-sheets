@@ -7,9 +7,11 @@ import { verifyUpstreamAssets } from '../scripts/check-design-upstream.mjs';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('the editor uses the sealed owner styles and native named targets', async () => {
-  const [html, toolbar, panel, sheet, sealed] = await Promise.all([
-    read('sheets/index.html'), read('design/toolbar.css'), read('design/floating-panel.css'), read('sheets/styles.css'), read('sheets/dist/styles.css'),
+  const [html, toolbar, panel, sheet, sealed, iconsJson] = await Promise.all([
+    read('sheets/index.html'), read('design/toolbar.css'), read('design/floating-panel.css'),
+    read('sheets/styles.css'), read('sheets/dist/styles.css'), read('design/icons.json'),
   ]);
+  const validIcons = new Set(Object.keys(JSON.parse(iconsJson).icons));
   const styles = [toolbar, panel, await read('design/panel-section.css'),
     await read('design/collection-layout.css'), await read('design/skills-commands.css')];
   const ownerImports = /^@import "\.\/[\w/-]+\.css";\s*/gmu;
@@ -28,6 +30,12 @@ test('the editor uses the sealed owner styles and native named targets', async (
     assert.ok(tag.includes('class="' + owner + '"'), tag);
     assert.match(tag, /\bid="[^"]+"/);
   }
+  for (const id of ['sample', 'office-demo', 'blank', 'undo-action', 'redo-action', 'open-office', 'browse-cells', 'mark-worksheet', 'download', 'reload']) {
+    assert.match(actions, new RegExp(`id="${id}"`));
+  }
+  for (const [, icon] of html.matchAll(/data-panel-icon="([^"]+)"/g)) {
+    assert.ok(validIcons.has(icon), 'Unknown Design System icon: ' + icon);
+  }
   assert.match(actions, /<button(?=[^>]*id="mark-worksheet")(?=[^>]*aria-controls="grid-section")(?=[^>]*aria-pressed="false")[^>]*>Mark worksheet<\/button>/);
   assert.doesNotMatch(html, /data-agentic-annotation-target="true"/);
   assert.match(html, /<section(?=[^>]*id="grid-section")(?=[^>]*class="agentic-table-frame")(?=[^>]*aria-label="Scrollable workbook grid")(?=[^>]*data-selection-target="worksheet-grid")[^>]*>/);
@@ -40,11 +48,25 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   // The workbook owns cell geometry. The shared collection stylesheet sizes the grid and frame.
   // Shared components and their interaction states are styled by the two sealed projections.
   const layout = new Set(['display', 'grid-template-columns', 'justify-items', 'gap', 'margin', 'min-inline-size', 'inline-size', 'overflow-wrap']);
-  const hosts = new Set(['#editor-fieldset', '#snapshots', '#cell-input', '#snapshot-title', '#workbook-details']);
+  const hosts = new Set([
+    '#editor-fieldset', '#snapshots', '#sheet-bar', '#cell-input', '#sheet-switcher-row', '#name-box-row',
+    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host',
+    '#snapshot-title', '#workbook-details', '#doc-preview', '#slide-lint-report',
+  ]);
   const grid = new Set([
     '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section tbody th',
     '#grid-section [data-agentic-table-frozen]',
-    '#grid-section td', '#grid-section td:is([data-kind="number"], [data-kind="formula"])', '#grid-section td[data-error]',
+    '#grid-section td', '#grid-section td[colspan]',
+    '#grid-section td:is([data-kind="number"], [data-kind="formula"])',
+    '#grid-section td[data-align="start"]', '#grid-section td[data-align="center"]', '#grid-section td[data-align="end"]',
+    '#grid-section td[data-bold="true"]', '#grid-section td[data-italic="true"]',
+    '#grid-section td[data-underline="true"]', '#grid-section td[data-strike="true"]', '#grid-section td[data-wrap="true"]',
+    '#grid-section td[data-error]', '#grid-section td[data-invalid="true"]',
+    '#grid-section td[data-in-range="true"]',
+    '#grid-section td[data-tone="positive"]', '#grid-section td[data-tone="accent"]',
+    '#grid-section td[data-tone="warning"]', '#grid-section td[data-tone="critical"]',
+    '#grid-section :is(th, td)[data-frozen-block="true"]', '#grid-section :is(th, td)[data-frozen-inline="true"]',
+    '#grid-section td svg',
   ]);
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   assert.equal(rules.map(([rule]) => rule).join('').trim(), css);
@@ -76,9 +98,9 @@ test('workbook CSS reserves shared control styling and target geometry for the d
 });
 
 test('the Functions tab and inline editor use their pinned implementations', async () => {
-  const [html, app, editor, bundle, pinText] = await Promise.all([
-    read('sheets/index.html'), read('sheets/app.mjs'), read('design/inline-editor.mjs'),
-    read('sheets/dist/app.mjs'), read('design/shared-ui-profile.pin.json'),
+  const [html, app, workbench, editor, bundle, pinText] = await Promise.all([
+    read('sheets/index.html'), read('sheets/app.mjs'), read('sheets/workbench.mjs'),
+    read('design/inline-editor.mjs'), read('sheets/dist/app.mjs'), read('design/shared-ui-profile.pin.json'),
   ]);
   const pin = JSON.parse(pinText);
   assert.equal(pin.inlineEditor.sourcePath, 'site/inline-editor.js');
@@ -92,11 +114,14 @@ test('the Functions tab and inline editor use their pinned implementations', asy
   assert.equal(typeof openWorkbookTools, 'function');
   assert.match(binding, /mountFloatingPanel\(trigger/);
   assert.match(binding, /mountSkillsCommandsReference\(/);
+  for (const tab of ['functions', 'format', 'tables', 'documents', 'slides', 'skills']) {
+    assert.match(html, new RegExp(`data-panel-tab="${tab}"`));
+  }
   assert.match(html, /data-panel-tab="functions" data-panel-label="Functions"/);
   assert.match(html, /id="function-list" class="agentic-collection" data-layout="list"/);
-  assert.match(app, /item.className = 'agentic-collection-item'/);
+  assert.match(app + workbench, /item\.className = 'agentic-collection-item'/);
   assert.ok((await read('sheets/dist/styles.css')).includes((await read('design/collection-layout.css')).replace(/^@import "\.\/toolbar\.css";\s*/u, '')));
-  assert.doesNotMatch(html + app, /<details|agentic-base-floating-panel|agentic-floating-panel-tab|role="tablist"/);
+  assert.doesNotMatch(html + app + workbench, /<style\b|\sstyle\s*=|<details|agentic-base-floating-panel|agentic-floating-panel-tab|role="tablist"/i);
 });
 
 test('upstream verification proves vendored assets equal authentic owner bytes, rejecting forks and drift', () => {
@@ -124,12 +149,8 @@ test('upstream verification proves vendored assets equal authentic owner bytes, 
   const localAsset = name => { const bytes = localStore[name]; if (!bytes) throw new Error(`missing local ${name}`); return bytes; };
   const verified = verifyUpstreamAssets({ pin, localAsset, ownerBlob });
   assert.deepEqual(verified, ['shared-ui-profile.css', 'toolbar.css', 'collection-layout.css']);
-  // Forked local asset.
   assert.throws(() => verifyUpstreamAssets({ pin, localAsset: name => name === 'toolbar.css' ? Buffer.from('fork') : localAsset(name), ownerBlob }), /vendored Design System asset differs/u);
-  // Drifted pin digest.
   assert.throws(() => verifyUpstreamAssets({ pin: { ...pin, toolbar: { ...pin.toolbar, sha256: `sha256:${sha(Buffer.from('other'))}` } }, localAsset, ownerBlob }), /asset pin drift/u);
-  // Wrong owner.
   assert.throws(() => verifyUpstreamAssets({ pin: { ...pin, profile: { ...pin.profile, owner: 'github.com/example/fork' } }, localAsset, ownerBlob }), /owner mismatch/u);
-  // Forked owner projection relative to the pin.
   assert.throws(() => verifyUpstreamAssets({ pin, localAsset, ownerBlob: (path, revision) => path === 'site/vendor/shared-ui-profile.css' ? Buffer.from('fork') : ownerBlob(path, revision) }), /projection differs from pinned owner bytes/u);
 });

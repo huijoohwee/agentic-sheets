@@ -1,4 +1,4 @@
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { readFile, readdir, mkdir, writeFile, rename } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(root, 'sheets/dist');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
+const packedModules = ['formula-engine.mjs', 'workbook-model.mjs', 'facade.mjs', 'exchange.mjs', 'workbench.mjs'];
 export async function buildSheetsArtifact() {
   const files = new Map(), inputs = [];
   async function input(path) {
@@ -76,7 +77,7 @@ export async function buildSheetsArtifact() {
   const app = afterImports(files.get('app.mjs'), "import { mountInlineEditor } from '../design/inline-editor.mjs';\n");
   const panelImport = "import('./workbook-panel.mjs')";
   if (!app.includes(panelImport)) throw new Error('Sheets must load the shared FloatingPanel');
-  files.set('app.mjs', Buffer.concat([editor, Buffer.from('\n' + app.replace(panelImport, "import('./floating-panel.mjs')"))]));
+  files.set('app.mjs', Buffer.concat([editor, Buffer.from('\n' + app.replaceAll(panelImport, "import('./floating-panel.mjs')"))]));
   files.set('floating-panel.mjs', Buffer.from([
     "import { mountFloatingPanel } from './floating-panel.js';",
     "import { mountSkillsCommandsReference } from './skills-commands.js';",
@@ -96,7 +97,9 @@ export async function buildSheetsArtifact() {
   const names = ['browser-data-view.js', 'browser-data-view.css'];
   if (basePin.repository !== 'github.com/huijoohwee/agentic-base' || !/^[a-f0-9]{40}$/.test(basePin.revision))
     throw new Error('Invalid record view owner');
-  const assets = [...files.keys(), 'artifact-manifest.json'].map(name => './' + name);
+  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs'];
+  const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-manifest.json').map(name => './' + name);
+  const packedDigests = { ...basePin.files };
   for (const name of names) {
     const compressed = await input('design/base-views/' + name + '.gz');
     const raw = gunzipSync(compressed, { maxOutputLength: 500000 });
@@ -106,15 +109,27 @@ export async function buildSheetsArtifact() {
     }
     files.set(name, raw); files.set(name + '.gz', compressed);
   }
+  for (const name of packedBuilt) {
+    const raw = files.get(name), compressed = Buffer.from(gzipSync(raw, { level: 9 }));
+    compressed[9] = 255; packedDigests[name] = digest(raw); files.set(name + '.gz', compressed);
+  }
+  for (const name of packedModules) {
+    const raw = await input('sheets/' + name);
+    const compressed = Buffer.from(gzipSync(raw, { level: 9 }));
+    compressed[9] = 255;
+    packedDigests[name] = digest(raw);
+    files.set(name, raw); files.set(name + '.gz', compressed);
+  }
   const worker = await input('sheets/sw.js');
   inputs.sort((a, b) => a.path.localeCompare(b.path));
   const sourceDigest = digest(JSON.stringify(inputs));
   files.set('sw.js', Buffer.from(worker.toString().replace('__CACHE_REVISION__', sourceDigest.slice(0, 24))
-    .replace('__ASSETS__', JSON.stringify(assets)).replace('__PACKED__', JSON.stringify(basePin.files))));
+    .replace('__ASSETS__', JSON.stringify(assets)).replace('__PACKED__', JSON.stringify(packedDigests))));
   const inventory = [...files].sort(([a], [b]) => a.localeCompare(b)).map(([path, bytes]) => ({ path, bytes: bytes.length, sha256: digest(bytes) }));
   for (const entry of inventory) if (!entry.bytes || entry.bytes >= 500000) throw new Error(`Artifact chunk cap: ${entry.path}`);
   const totalBytes = inventory.reduce((sum, entry) => sum + entry.bytes, 0);
-  const installAssetBytes = totalBytes - names.reduce((sum, name) => sum + files.get(name).length, 0);
+  const packedNames = [...names, ...packedBuilt, ...packedModules];
+  const installAssetBytes = totalBytes - packedNames.reduce((sum, name) => sum + files.get(name).length, 0);
   const artifact = { schema: 'sheets/artifact/v1', contract: 'sheets/workbook/v1', sourceDigest,
     designSystem: { revision: pin.profile.registryRevision, profileSource: pin.profile.sourceRevision, profileSha256: digest(profile), licenseSha256: digest(designLicense) },
     artifactDigest: digest(JSON.stringify(inventory)), totalBytes, installAssetBytes, baseRevision: basePin.revision, inputs, files: inventory };
