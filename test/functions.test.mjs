@@ -38,6 +38,17 @@ test('the V1 entrypoints share the Office parser and support native names and pe
   const output = core.calculate(workbook, undefined, { namedRanges: { recurring: 'A1:C1' } });
   assert.deepEqual(output.C2, { value: 125 });
   assert.equal(core.calculate(workbook).C2.error, 'NAME');
+  const periodWorkbook = await create(core, {
+    A1: typed(100), B1: typed(125), C1: typed(160),
+    A2: typed(10), B2: typed(0), C2: typed(8),
+    D3: formula('=IFERROR(recurring / active, 0)'),
+  });
+  assert.equal(core.calculate(periodWorkbook, undefined, {
+    namedRanges: { recurring: 'A1:C1', active: 'A2:C2' }, currentColumn: 2,
+  }).D3.value, 20);
+  assert.equal(core.calculate(periodWorkbook, undefined, {
+    namedRanges: { recurring: 'A1:C1', active: 'A2:C2' }, currentColumn: 1,
+  }).D3.value, 0);
   assert.equal(core.calculate(await create(core, { A1: typed(2), B1: typed(0), C1: formula('=IFERROR(A1/B1, 0)') })).C1.value, 0);
 });
 

@@ -331,7 +331,14 @@ function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentCo
     if (!ts || node.b.row >= ts.rows || node.b.column >= ts.columns) fail('REFERENCE');
     return makeRangeVal(ts.sheetId, node.a.row, node.b.row, node.a.column, node.b.column, currentSheetId, deps);
   }
-  const unwrapScalar = v => v && v.__range ? (v.rows === 1 && v.cols === 1 ? v.cell(0, 0) : fail('VALUE')) : v;
+  const unwrapScalar = v => {
+    if (!v || !v.__range) return v; if (v.rows === 1 && v.cols === 1) return v.cell(0, 0);
+    if (evalContext.currentColumn !== undefined && v.rows === 1) {
+      const col = v.c1 + evalContext.currentColumn; if (col >= v.c1 && col <= v.c2) return v.cell(0, col - v.c1);
+      fail('REFERENCE');
+    }
+    return fail('VALUE');
+  };
   const collectNums = (args, sheetId, cur, deps) => { const nums = []; for (const a of args) { const v = evalNode(a, sheetId, cur, deps); if (v && v.__range) { for (const x of v.values()) if (typeof x === 'number') nums.push(x); } else { const s = unwrapScalar(v); if (s !== null) nums.push(toNum(s)); } } return nums; };
   const flatSeries = (arg, sheetId, cur, deps) => { const v = evalNode(arg, sheetId, cur, deps); return v && v.__range ? v.values().map(x => x === null ? 0 : toNum(x)) : [v === null ? 0 : toNum(unwrapScalar(v))]; };
   const ctxIndex = (rv, cur) => evalContext.currentColumn !== undefined ? evalContext.currentColumn + 1 : (cur && rv?.__range && rv.rows === 1 && rv.cols > 1 && cur.column >= rv.c1 && cur.column <= rv.c2 ? cur.column - rv.c1 + 1 : (cur ? cur.column + 1 : fail('PARSE')));

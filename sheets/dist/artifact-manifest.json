@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "c56c59374a35805b2a7702ef38d1b556fef10d32ce39bfc6d3670cf5904d3fe5",
+  "sourceDigest": "fa8a72782cac9277a20f240cce30ecc15d061f82ef2fa0043b69406d4d84cd4b",
   "designSystem": {
     "revision": "054c6eeced28a145ff262f05e47af97c0657855d",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
     "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "28ee71310e3678458b9cfab4ae9d864683567dcb7296ad0ac450c2525e72f2eb",
-  "totalBytes": 1085725,
-  "installAssetBytes": 344704,
+  "artifactDigest": "a73f4c7ef2a8ac649ab86fd056e499f6ffed206e97a6ad8eaac67a281d4a060a",
+  "totalBytes": 1086049,
+  "installAssetBytes": 344776,
   "baseRevision": "3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
   "inputs": [
     {
@@ -160,8 +160,8 @@
     },
     {
       "path": "sheets/formula-engine.mjs",
-      "bytes": 47146,
-      "sha256": "bca1fc9b127952a88213193c57418264446b8a24781c41c121832ba6abab2a46"
+      "bytes": 47398,
+      "sha256": "4abee66d57d11c4b422f2b1b717d65a6002822bdedb27dfcfb9d6f77a3a5495e"
     },
     {
       "path": "sheets/formula-parser.mjs",
@@ -327,13 +327,13 @@
     },
     {
       "path": "formula-engine.mjs",
-      "bytes": 47146,
-      "sha256": "bca1fc9b127952a88213193c57418264446b8a24781c41c121832ba6abab2a46"
+      "bytes": 47398,
+      "sha256": "4abee66d57d11c4b422f2b1b717d65a6002822bdedb27dfcfb9d6f77a3a5495e"
     },
     {
       "path": "formula-engine.mjs.gz",
-      "bytes": 12480,
-      "sha256": "eb4e94cb27e9782c42bb2715996f3bc31c264585bcee1c2f29aecffeb651aff2"
+      "bytes": 12552,
+      "sha256": "6646237a7d6a713f1b6b67b58fdbd43b3388ad26c93d6289def99d33e92330a0"
     },
     {
       "path": "formula-parser.mjs",
@@ -448,7 +448,7 @@
     {
       "path": "sw.js",
       "bytes": 3479,
-      "sha256": "016b50c56de9c99029289ccea0b7cd682a3a4c513e10cecbeb31e3f4c41a9fde"
+      "sha256": "5be16a1849b7f4e0b8fbd0431737c1cb1eedb421648e895fc48ec731e73b3bce"
     },
     {
       "path": "toolbar-icons.js",
