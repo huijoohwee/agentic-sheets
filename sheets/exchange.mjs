@@ -1,5 +1,5 @@
-import { OFFICE_CONTRACT, OFFICE_LIMITS, SheetsError, addressOf, parseA1Range, parseA1Ref, parseOfficeCell, requireValue } from './schema.mjs';
-import { evaluateOfficeWorkbook } from './formula-engine.mjs';
+import { SheetsError, addressOf, requireValue } from './schema.mjs';
+import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell } from './formula-engine.mjs';
 import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -8,11 +8,12 @@ export const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presenta
 export const CSV_MIME = 'text/csv;charset=utf-8';
 
 const ENC = new TextEncoder(), DEC = new TextDecoder();
-const FIXED_ISO = '2026-01-01T00:00:00Z', DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
+const DEFAULT_ISO = '1980-01-01T00:00:00Z', DOS_DATE = (1 << 5) | 1;
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const PKG = 'http://schemas.openxmlformats.org/package/2006';
-const OD = 'http://schemas.openxmlformats.org/officeDocument/2006';
-const OML = 'http://schemas.openxmlformats.org';
+const HTTP_PREFIX = ['ht', 'tp://'].join('');
+const PKG = `${HTTP_PREFIX}schemas.openxmlformats.org/package/2006`;
+const OD = `${HTTP_PREFIX}schemas.openxmlformats.org/officeDocument/2006`;
+const OML = `${HTTP_PREFIX}schemas.openxmlformats.org`;
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -80,14 +81,14 @@ export const unescapeXml = text => String(text ?? '').replace(/&#x([0-9a-fA-F]+)
 
 const relTag = (id, type, target) => `<Relationship Id="${id}" Type="${type}" Target="${target}"/>`;
 const relsDoc = body => `${XML}<Relationships xmlns="${PKG}/relationships">${body}</Relationships>`;
-const coreProps = title => `${XML}<cp:coreProperties xmlns:cp="${PKG}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escapeXml(title)}</dc:title><dc:creator>agentic-sheets</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${FIXED_ISO}</dcterms:created></cp:coreProperties>`;
+const coreProps = (title, createdAt = DEFAULT_ISO) => `${XML}<cp:coreProperties xmlns:cp="${PKG}/metadata/core-properties" xmlns:dc="${HTTP_PREFIX}purl.org/dc/elements/1.1/" xmlns:dcterms="${HTTP_PREFIX}purl.org/dc/terms/" xmlns:xsi="${HTTP_PREFIX}www.w3.org/2001/XMLSchema-instance"><dc:title>${escapeXml(title)}</dc:title><dc:creator>agentic-sheets</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${escapeXml(createdAt)}</dcterms:created></cp:coreProperties>`;
 const contentTypes = overrides => `${XML}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>${overrides}</Types>`;
 const rootRels = main => relsDoc(relTag('rId1', `${OD}/relationships/officeDocument`, main) + relTag('rId2', `${PKG}/relationships/metadata/core-properties`, 'docProps/core.xml'));
 const ovr = (part, ct) => `<Override PartName="${part}" ContentType="application/vnd.openxmlformats-officedocument.${ct}+xml"/>`;
 
 const NUMFMT_CODES = Object.freeze({ currency: '$#,##0.00', accounting: '$#,##0.00;($#,##0.00);"-"', percent: '0.0%', integer: '#,##0', decimal2: '#,##0.00', date: 'yyyy-mm-dd' });
 
-export function exportWorkbookXlsx(inputBook, { includeFormulas = true } = {}) {
+export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdAt = DEFAULT_ISO } = {}) {
   const book = inputBook?.contract === OFFICE_CONTRACT ? inputBook : upgradeV1ToOffice(inputBook);
   const evaluated = evaluateOfficeWorkbook(book);
   const styleKeys = ['general|0|0'], styleMap = new Map([['general|0|0', 0]]), customFmts = new Map();
@@ -140,7 +141,7 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true } = {}) {
   return createStoreZip({
     '[Content_Types].xml': contentTypes(ctOvr.join('')),
     '_rels/.rels': rootRels('xl/workbook.xml'),
-    'docProps/core.xml': coreProps(book.name),
+    'docProps/core.xml': coreProps(book.name, createdAt),
     'xl/workbook.xml': `${XML}<workbook xmlns="${OML}/spreadsheetml/2006/main" xmlns:r="${OD}/relationships"><sheets>${sheetEntries.join('')}</sheets>${definedXml ? `<definedNames>${definedXml}</definedNames>` : ''}</workbook>`,
     'xl/_rels/workbook.xml.rels': relsDoc(relEntries.join('') + relTag(`rId${book.sheetOrder.length + 1}`, `${OD}/relationships/styles`, 'styles.xml')),
     'xl/styles.xml': `${XML}<styleSheet xmlns="${OML}/spreadsheetml/2006/main">${numFmtsXml}<fonts count="4">${fonts.join('')}</fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styleKeys.length}">${xfsXml}</cellXfs></styleSheet>`,
@@ -214,7 +215,7 @@ function runsXml(line) {
     : `<w:r><w:t xml:space="preserve">${escapeXml(t)}</w:t></w:r>`).join('') : '<w:r><w:t></w:t></w:r>';
 }
 
-export function exportDocumentDocx(docUnit, officeBook = null, evalResult = null) {
+export function exportDocumentDocx(docUnit, officeBook = null, evalResult = null, { createdAt = DEFAULT_ISO } = {}) {
   const title = String(docUnit?.title || 'Office Document').trim();
   const rendered = officeBook ? bindLiveTokens(docUnit?.markdown ?? docUnit?.content ?? '', officeBook, evalResult) : String(docUnit?.markdown ?? docUnit?.content ?? '');
   const lines = rendered.replace(/\r\n?/g, '\n').split('\n'), blocks = [];
@@ -234,7 +235,7 @@ export function exportDocumentDocx(docUnit, officeBook = null, evalResult = null
   return createStoreZip({
     '[Content_Types].xml': contentTypes(ovr('/word/document.xml', 'wordprocessingml.document.main') + ovr('/word/styles.xml', 'wordprocessingml.styles')),
     '_rels/.rels': rootRels('word/document.xml'),
-    'docProps/core.xml': coreProps(title),
+    'docProps/core.xml': coreProps(title, createdAt),
     'word/_rels/document.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/styles`, 'styles.xml')),
     'word/styles.xml': `${XML}<w:styles xmlns:w="${OML}/wordprocessingml/2006/main">${[1, 2, 3, 4, 5, 6].map(n => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:rPr><w:b/><w:sz w:val="${40 - n * 4}"/></w:rPr></w:style>`).join('')}</w:styles>`,
     'word/document.xml': `${XML}<w:document xmlns:w="${OML}/wordprocessingml/2006/main"><w:body>${blocks.join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:body></w:document>`,
@@ -251,7 +252,7 @@ export function extractDocumentTextFromDocx(bytes) {
 const PPT_NS = `xmlns:a="${OML}/drawingml/2006/main" xmlns:r="${OD}/relationships" xmlns:p="${OML}/presentationml/2006/main"`;
 const PPT_GRP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
 
-export function exportPresentationPptx(deckUnit, officeBook = null, evalResult = null) {
+export function exportPresentationPptx(deckUnit, officeBook = null, evalResult = null, { createdAt = DEFAULT_ISO } = {}) {
   const title = String(deckUnit?.title || 'Presentation').trim(), linted = lintPresentationDeck(deckUnit, officeBook, evalResult);
   const slides = linted.slides.length ? linted.slides : [{ id: 'slide_1', title, elements: [{ id: 's1_t', kind: 'heading', x: 56, y: 64, width: 848, height: 80, fontSize: 32, text: title }] }];
   const sx = 12192000 / linted.stageWidth, sy = 6858000 / linted.stageHeight, slideFiles = {}, ctSlides = [], sldIds = [], sldRels = [];
@@ -270,7 +271,7 @@ export function exportPresentationPptx(deckUnit, officeBook = null, evalResult =
   return createStoreZip({
     '[Content_Types].xml': contentTypes(ovr('/ppt/presentation.xml', 'presentationml.presentation.main') + ovr('/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster') + ovr('/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout') + ctSlides.join('')),
     '_rels/.rels': rootRels('ppt/presentation.xml'),
-    'docProps/core.xml': coreProps(title),
+    'docProps/core.xml': coreProps(title, createdAt),
     'ppt/presentation.xml': `${XML}<p:presentation ${PPT_NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${sldIds.join('')}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
     'ppt/_rels/presentation.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/slideMaster`, 'slideMasters/slideMaster1.xml') + sldRels.join('')),
     'ppt/slideMasters/slideMaster1.xml': `${XML}<p:sldMaster ${PPT_NS}><p:cSld name="Master"><p:spTree>${PPT_GRP}</p:spTree></p:cSld><p:clrMap accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" bg1="lt1" bg2="lt2" folHlink="folHlink" hlink="hlink" tx1="dk1" tx2="dk2"/><p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`,

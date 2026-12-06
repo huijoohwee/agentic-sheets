@@ -1,5 +1,5 @@
-import { OFFICE_CONTRACT, OFFICE_LIMITS, SheetsError, addressOf, parseA1Range, requireValue } from './schema.mjs';
-import { evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft, listOfficeFunctions, summarizeSelectionRange } from './formula-engine.mjs';
+import { SheetsError, addressOf, requireValue } from './schema.mjs';
+import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateFormulaExpression, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft, listOfficeFunctions, parseA1Range, summarizeSelectionRange } from './formula-engine.mjs';
 import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, redoOffice, undoOffice, upgradeV1ToOffice } from './workbook-model.mjs';
 
 const mkTool = (name, description, required, properties) => Object.freeze({ name, description, inputSchema: Object.freeze({ type: 'object', ...(required.length ? { required: Object.freeze(required) } : {}), properties: Object.freeze(properties) }) });
@@ -78,7 +78,7 @@ export function createWorkbookFacade(initialBook = null, { onChange } = {}) {
       breakApart() { executeCommand({ type: 'unmergeRange', sheetId, range: notation }); return rng; },
       setDataValidation(rule) { executeCommand({ type: 'setValidation', sheetId, range: notation, rule }); return rng; },
       setHyperLink(a, b) {
-        const isL = s => /^(?:https?:|mailto:|#|\/|\.)/i.test(String(s ?? '')), url = b === undefined ? a : (isL(a) && !isL(b) ? a : b);
+        const isL = s => /^(?:[a-z][a-z0-9+.-]*:|#|\/|\.)/i.test(String(s ?? '')), url = b === undefined ? a : (isL(a) && !isL(b) ? a : b);
         executeCommand({ type: 'setHyperlink', sheetId, address: rSpec.start, label: b === undefined ? a : (url === a ? b : a), url }); return rng;
       },
       createOrUpdateNote(text) { executeCommand({ type: 'setNote', sheetId, address: rSpec.start, text }); return rng; },
@@ -145,7 +145,7 @@ export function createWorkbookFacade(initialBook = null, { onChange } = {}) {
     onSelectionChange: fn => sub(selectionHooks, fn),
     setSelection(range, sheetId = book.activeSheetId) { const s = resolveSheet(sheetId) || book.sheets[book.activeSheetId]; selection = { sheetId: s.sheetId, range: String(range || 'A1').toUpperCase() }; for (const fn of [...selectionHooks]) fn({ ...selection }); return { ...selection }; },
     getSelection: () => ({ ...selection }),
-    getFormula: () => ({ listFunctions: listOfficeFunctions, evaluate: () => evaluateOfficeWorkbook(book), inspectDraft: inspectOfficeFormulaDraft, extractReferences: extractOfficeReferences }),
+    getFormula: () => ({ listFunctions: listOfficeFunctions, evaluate: opts => evaluateOfficeWorkbook(book, opts), evaluateExpression: evaluateFormulaExpression, inspectDraft: inspectOfficeFormulaDraft, extractReferences: extractOfficeReferences }),
     createDocument(doc = {}) { const unit = { id: doc.id || `doc_${Object.keys(book.documents).length + 1}`, title: doc.title || 'Untitled Document', markdown: doc.markdown || '' }; executeCommand({ type: 'upsertDocument', document: unit }); return structuredClone(book.documents[unit.id]); },
     getDocuments: () => Object.values(book.documents).map(d => ({ ...structuredClone(d), rendered: bindLiveTokens(d.markdown || '', book) })),
     createPresentation(deck = {}) { const unit = { id: deck.id || `deck_${Object.keys(book.presentations).length + 1}`, title: deck.title || 'Untitled Presentation', stageWidth: deck.stageWidth || 960, stageHeight: deck.stageHeight || 540, ...(deck.slides ? { slides: deck.slides } : { markdown: deck.markdown || '# Slide 1' }) }; executeCommand({ type: 'upsertPresentation', presentation: unit }); return structuredClone(book.presentations[unit.id]); },

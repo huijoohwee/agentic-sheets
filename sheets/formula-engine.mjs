@@ -1,4 +1,37 @@
-import { OFFICE_CONTRACT, OFFICE_LIMITS, SheetsError, addressOf, byteLength, columnLabel, parseA1Range, parseA1Ref, requireValue } from './schema.mjs';
+import { SheetsError, addressOf, byteLength, columnLabel, requireValue } from './schema.mjs';
+
+export const OFFICE_CONTRACT = 'sheets/office-workbook/v2';
+export const OFFICE_LIMITS = Object.freeze({ sheets: 32, rows: 512, columns: 128, undoDepth: 64, formulaBytes: 1024, textBytes: 8192, steps: 65536 });
+export function parseA1Ref(token, bounds = OFFICE_LIMITS) {
+  const m = typeof token === 'string' && /^(\$?)([A-Za-z]{1,2})(\$?)([1-9]\d{0,2})$/.exec(token.trim());
+  if (!m) return null;
+  let c = 0; for (const ch of m[2].toUpperCase()) c = c * 26 + ch.charCodeAt(0) - 64;
+  const row = +m[4] - 1, col = c - 1;
+  return (row < (bounds?.rows ?? 512) && col < (bounds?.columns ?? 128)) ? { address: addressOf(row, col), row, column: col, absCol: !!m[1], absRow: !!m[3] } : null;
+}
+export function parseA1Range(text, bounds = OFFICE_LIMITS, normalize = true) {
+  if (typeof text !== 'string') return null;
+  const p = text.split(':'); if (p.length > 2) return null;
+  const a = parseA1Ref(p[0], bounds), b = p.length === 2 ? parseA1Ref(p[1], bounds) : a;
+  if (!a || !b || (!normalize && (b.row < a.row || b.column < a.column))) return null;
+  const startRow = Math.min(a.row, b.row), endRow = Math.max(a.row, b.row), startCol = Math.min(a.column, b.column), endCol = Math.max(a.column, b.column), addresses = [];
+  for (let r = startRow; r <= endRow; r++) for (let c = startCol; c <= endCol; c++) addresses.push(addressOf(r, c));
+  return { start: addressOf(startRow, startCol), end: addressOf(endRow, endCol), startRow, endRow, startCol, endCol, addresses };
+}
+export function parseOfficeCell(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (typeof raw === 'object') {
+    requireValue(['text', 'number', 'boolean', 'formula'].includes(raw.type) && (raw.type !== 'number' || (typeof raw.value === 'number' && Number.isFinite(raw.value))), 'INVALID_CELL', 'Invalid cell');
+    return { type: raw.type, value: raw.value };
+  }
+  if (typeof raw === 'number') { requireValue(Number.isFinite(raw), 'INVALID_CELL', 'Finite number required'); return { type: 'number', value: raw }; }
+  if (typeof raw === 'boolean') return { type: 'boolean', value: raw };
+  const s = String(raw); if (!s) return null;
+  if (s[0] === "'") return { type: 'text', value: s.slice(1) };
+  if (s[0] === '=') return { type: 'formula', value: s };
+  if (/^(true|false)$/i.test(s)) return { type: 'boolean', value: s.toLowerCase() === 'true' };
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s) ? { type: 'number', value: +s } : { type: 'text', value: s };
+}
 
 export const OFFICE_ERRORS = Object.freeze({
   CYCLE: '#CYCLE!', DIV_ZERO: '#DIV/0!', VALUE: '#VALUE!', REFERENCE: '#REF!',
@@ -13,9 +46,9 @@ const SPECS_BY_CAT = {
   Statistical: [['AVERAGE(v1, [v2])', 'Arithmetic mean.', { A1: 10, A2: 20, A3: 30 }, '=AVERAGE(A1:A3)', 20], ['AVERAGEIF(range, criteria, [avg_range])', 'Conditional mean.', { A1: 10, A2: 20, A3: 30 }, '=AVERAGEIF(A1:A3, ">=20")', 25], ['COUNT(v1, [v2])', 'Counts numbers.', { A1: 10, A2: 'x', A3: 30 }, '=COUNT(A1:A3)', 2], ['COUNTA(v1, [v2])', 'Counts non-empty cells.', { A1: 10, A2: 'x' }, '=COUNTA(A1:A3)', 2], ['COUNTBLANK(range)', 'Counts empty cells.', { A1: 10, A3: 30 }, '=COUNTBLANK(A1:A3)', 1], ['COUNTIF(range, criteria)', 'Conditional count.', { A1: 5, A2: 15, A3: 25 }, '=COUNTIF(A1:A3, ">10")', 2], ['MIN(v1, [v2])', 'Minimum value.', { A1: 14, A2: 7, A3: 21 }, '=MIN(A1:A3)', 7], ['MAX(v1, [v2])', 'Maximum value.', { A1: 14, A2: 7, A3: 21 }, '=MAX(A1:A3)', 21], ['MEDIAN(v1, [v2])', 'Median value.', { A1: 2, A2: 9, A3: 5 }, '=MEDIAN(A1:A3)', 5], ['STDEV(v1, [v2])', 'Sample std deviation.', { A1: 2, A2: 4, A3: 6 }, '=STDEV(A1:A3)', 2], ['RANK(num, range, [order])', '1-based numeric rank.', { A1: 10, A2: 30, A3: 20 }, '=RANK(A3, A1:A3)', 2]],
   Logical: [['IF(cond, t, [f])', 'Conditional branch.', { A1: 120 }, '=IF(A1>100, "High", "Low")', 'High'], ['IFS(c1, v1, [c2, v2])', 'Multi-branch condition.', { A1: 85 }, '=IFS(A1>=90, "A", A1>=80, "B")', 'B'], ['AND(v1, [v2])', 'All arguments true.', { A1: 5, A2: 10 }, '=AND(A1>0, A2>5)', true], ['OR(v1, [v2])', 'Any argument true.', { A1: 0, A2: 10 }, '=OR(A1>0, A2>5)', true], ['NOT(val)', 'Boolean negation.', { A1: false }, '=NOT(A1)', true], ['XOR(v1, [v2])', 'Exclusive OR.', { A1: true, A2: false }, '=XOR(A1, A2)', true], ['IFERROR(val, fallback)', 'Fallback on error.', { A1: 10, A2: 0 }, '=IFERROR(A1/A2, 0)', 0], ['IFNA(val, fallback)', 'Fallback on #N/A.', { A1: 1 }, '=IFNA(NA(), "Missing")', 'Missing'], ['SWITCH(expr, k1, v1, [def])', 'Case value match.', { A1: 2 }, '=SWITCH(A1, 1, "One", 2, "Two", "Other")', 'Two'], ['CHOOSE(idx, v1, [v2])', '1-based choice.', { A1: 2 }, '=CHOOSE(A1, "Q1", "Q2", "Q3")', 'Q2']],
   Lookup: [['VLOOKUP(key, range, col, [approx])', 'Vertical table lookup.', { A1: 'SKU1', B1: 45, A2: 'SKU2', B2: 80 }, '=VLOOKUP("SKU2", A1:B2, 2, FALSE)', 80], ['HLOOKUP(key, range, row, [approx])', 'Horizontal table lookup.', { A1: 'Q1', B1: 'Q2', A2: 100, B2: 150 }, '=HLOOKUP("Q2", A1:B2, 2, FALSE)', 150], ['XLOOKUP(key, lookup_range, return_range, [def])', 'Modern array lookup.', { A1: 'West', A2: 'East', B1: 30, B2: 55 }, '=XLOOKUP("East", A1:A2, B1:B2, 0)', 55], ['INDEX(range, row, [col])', 'Cell at row and column.', { A1: 11, B1: 22, A2: 33, B2: 44 }, '=INDEX(A1:B2, 2, 2)', 44], ['MATCH(key, range, [mode])', '1-based match position.', { A1: 'Jan', A2: 'Feb', A3: 'Mar' }, '=MATCH("Feb", A1:A3, 0)', 2], ['OFFSET(range, dr, dc, [h], [w])', 'Shifted reference.', { A1: 10, B3: 99 }, '=OFFSET(A1, 2, 1)', 99], ['ROW([range])', '1-based row.', { A4: 1 }, '=ROW(A4)', 4], ['COLUMN([range])', '1-based column.', { D1: 1 }, '=COLUMN(D1)', 4], ['ROWS(range)', 'Row count.', { A1: 1, A5: 5 }, '=ROWS(A1:B5)', 5], ['COLUMNS(range)', 'Column count.', { A1: 1, D1: 4 }, '=COLUMNS(A1:D2)', 4]],
-  Text: [['CONCAT(t1, [t2])', 'Concatenates text.', { A1: 'Core', A2: 'Suite' }, '=CONCAT(A1, " ", A2)', 'Core Suite'], ['TEXTJOIN(delim, skip_empty, t1)', 'Joins text with delimiter.', { A1: 'Q1', A2: '', A3: 'Q3' }, '=TEXTJOIN("-", TRUE, A1:A3)', 'Q1-Q3'], ['LEFT(text, [n])', 'Leading chars.', { A1: 'Workbook' }, '=LEFT(A1, 4)', 'Work'], ['RIGHT(text, [n])', 'Trailing chars.', { A1: 'Workbook' }, '=RIGHT(A1, 4)', 'book'], ['MID(text, start, n)', 'Substring.', { A1: 'Spreadsheet' }, '=MID(A1, 7, 5)', 'sheet'], ['LEN(text)', 'Text length.', { A1: 'Ledger' }, '=LEN(A1)', 6], ['TRIM(text)', 'Normalizes spaces.', { A1: '  Net   Sales  ' }, '=TRIM(A1)', 'Net Sales'], ['UPPER(text)', 'Uppercase text.', { A1: 'emea' }, '=UPPER(A1)', 'EMEA'], ['LOWER(text)', 'Lowercase text.', { A1: 'APAC' }, '=LOWER(A1)', 'apac'], ['PROPER(text)', 'Title-case words.', { A1: 'annual plan' }, '=PROPER(A1)', 'Annual Plan'], ['SUBSTITUTE(text, old, new, [nth])', 'Replaces substring.', { A1: '2025-Q4' }, '=SUBSTITUTE(A1, "2025", "2026")', '2026-Q4'], ['FIND(sub, text, [start])', 'Case-sensitive index.', { A1: 'INV-402' }, '=FIND("-", A1)', 4], ['VALUE(text)', 'Parses numeric text.', { A1: '$1,250.50' }, '=VALUE(A1)', 1250.5], ['TEXT(val, fmt)', 'Formats value.', { A1: 1250.5 }, '=TEXT(A1, "$#,##0.00")', '$1,250.50']],
-  Date: [['DATE(y, m, d)', 'ISO calendar date.', { A1: 2026, A2: 3, A3: 15 }, '=DATE(A1, A2, A3)', '2026-03-15'], ['YEAR(date)', '4-digit year.', { A1: '2026-03-15' }, '=YEAR(A1)', 2026], ['MONTH(date)', 'Month (1-12).', { A1: '2026-03-15' }, '=MONTH(A1)', 3], ['DAY(date)', 'Day (1-31).', { A1: '2026-03-15' }, '=DAY(A1)', 15], ['EDATE(date, months)', 'Shifts by months.', { A1: '2026-01-31' }, '=EDATE(A1, 1)', '2026-02-28'], ['EOMONTH(date, months)', 'End of shifted month.', { A1: '2026-02-10' }, '=EOMONTH(A1, 0)', '2026-02-28'], ['DAYS(end, start)', 'Days between dates.', { A1: '2026-03-15', A2: '2026-03-01' }, '=DAYS(A1, A2)', 14], ['DATEDIF(start, end, unit)', 'Elapsed Y/M/D.', { A1: '2025-01-15', A2: '2026-03-15' }, '=DATEDIF(A1, A2, "M")', 14]],
-  Financial: [['NPV(rate, v1, [v2])', 'Net present value.', { A1: 110, A2: 121 }, '=ROUND(NPV(0.1, A1:A2), 2)', 200], ['IRR(range, [guess])', 'Internal rate of return.', { A1: -100, A2: 110 }, '=ROUND(IRR(A1:A2), 2)', 0.1], ['PMT(rate, nper, pv, [fv], [type])', 'Periodic payment.', { A1: 0.05, A2: 10, A3: 1000 }, '=ROUND(PMT(A1, A2, A3), 2)', -129.5], ['PV(rate, nper, pmt, [fv], [type])', 'Present value.', { A1: 0.05, A2: 10, A3: -129.504575 }, '=ROUND(PV(A1, A2, A3), 0)', 1000], ['FV(rate, nper, pmt, [pv], [type])', 'Future value.', { A1: 0.1, A2: 2, A3: 0, A4: -100 }, '=ROUND(FV(A1, A2, A3, A4), 2)', 121], ['LAG(range, [off], [def])', 'Prior period value.', { A1: 100, B1: 125, C1: 160 }, '=LAG(A1:C1, 1)', 125], ['LEAD(range, [off], [def])', 'Next period value.', { A1: 100, B1: 125, C1: 160 }, '=LEAD(A1:C1, 1)', 125], ['YTD(range, [periods])', 'Year-to-date sum.', { A1: 40, B1: 50, C1: 60 }, '=YTD(A1:C1, 2)', 90], ['ROLLING_SUM(range, win, [idx])', 'Rolling window sum.', { A1: 10, B1: 20, C1: 30, D1: 40 }, '=ROLLING_SUM(A1:D1, 3)', 90], ['ROLLING_AVG(range, win, [idx])', 'Rolling window mean.', { A1: 10, B1: 20, C1: 30, D1: 40 }, '=ROLLING_AVG(A1:D1, 2)', 35]],
+  Text: [['CONCAT(t1, [t2])', 'Concatenates text.', { A1: 'Core', A2: 'Suite' }, '=CONCAT(A1, " ", A2)', 'Core Suite'], ['TEXTJOIN(delim, skip_empty, t1)', 'Joins text with delimiter.', { A1: 'Q1', A2: '', A3: 'Q3' }, '=TEXTJOIN("-", TRUE, A1:A3)', 'Q1-Q3'], ['LEFT(text, [n])', 'Leading chars.', { A1: 'Workbook' }, '=LEFT(A1, 4)', 'Work'], ['RIGHT(text, [n])', 'Trailing chars.', { A1: 'Workbook' }, '=RIGHT(A1, 4)', 'book'], ['MID(text, start, n)', 'Substring.', { A1: 'Spreadsheet' }, '=MID(A1, 7, 5)', 'sheet'], ['LEN(text)', 'Text length.', { A1: 'Ledger' }, '=LEN(A1)', 6], ['TRIM(text)', 'Normalizes spaces.', { A1: '  Net   Sales  ' }, '=TRIM(A1)', 'Net Sales'], ['UPPER(text)', 'Uppercase text.', { A1: 'emea' }, '=UPPER(A1)', 'EMEA'], ['LOWER(text)', 'Lowercase text.', { A1: 'APAC' }, '=LOWER(A1)', 'apac'], ['PROPER(text)', 'Title-case words.', { A1: 'annual plan' }, '=PROPER(A1)', 'Annual Plan'], ['SUBSTITUTE(text, old, new, [nth])', 'Replaces substring.', { A1: '2024-Q4' }, '=SUBSTITUTE(A1, "2024", "2025")', '2025-Q4'], ['FIND(sub, text, [start])', 'Case-sensitive index.', { A1: 'INV-402' }, '=FIND("-", A1)', 4], ['VALUE(text)', 'Parses numeric text.', { A1: '$1,250.50' }, '=VALUE(A1)', 1250.5], ['TEXT(val, fmt)', 'Formats value.', { A1: 1250.5 }, '=TEXT(A1, "$#,##0.00")', '$1,250.50']],
+  Date: [['DATE(y, m, d)', 'ISO calendar date.', { A1: 2025, A2: 3, A3: 15 }, '=DATE(A1, A2, A3)', '2025-03-15'], ['YEAR(date)', '4-digit year.', { A1: '2025-03-15' }, '=YEAR(A1)', 2025], ['MONTH(date)', 'Month (1-12).', { A1: '2025-03-15' }, '=MONTH(A1)', 3], ['DAY(date)', 'Day (1-31).', { A1: '2025-03-15' }, '=DAY(A1)', 15], ['EDATE(date, months)', 'Shifts by months.', { A1: '2025-01-31' }, '=EDATE(A1, 1)', '2025-02-28'], ['EOMONTH(date, months)', 'End of shifted month.', { A1: '2025-02-10' }, '=EOMONTH(A1, 0)', '2025-02-28'], ['DAYS(end, start)', 'Days between dates.', { A1: '2025-03-15', A2: '2025-03-01' }, '=DAYS(A1, A2)', 14], ['DATEDIF(start, end, unit)', 'Elapsed Y/M/D.', { A1: '2024-01-15', A2: '2025-03-15' }, '=DATEDIF(A1, A2, "M")', 14]],
+  Financial: [['NPV(rate, v1, [v2])', 'Net present value.', { A1: 110, A2: 121 }, '=ROUND(NPV(0.1, A1:A2), 2)', 200], ['IRR(range, [guess])', 'Internal rate of return.', { A1: -100, A2: 125 }, '=IRR(A1:A2)', 0.25], ['PMT(rate, nper, pv, [fv], [type])', 'Periodic payment.', { A1: 0.05, A2: 10, A3: 1000 }, '=ROUND(PMT(A1, A2, A3), 2)', -129.5], ['PV(rate, nper, pmt, [fv], [type])', 'Present value.', { A1: 0.05, A2: 10, A3: -129.504575 }, '=ROUND(PV(A1, A2, A3), 0)', 1000], ['FV(rate, nper, pmt, [pv], [type])', 'Future value.', { A1: 0.1, A2: 2, A3: 0, A4: -100 }, '=ROUND(FV(A1, A2, A3, A4), 2)', 121], ['LAG(range, index, offset, [fallback])', 'Prior period value.', { A1: 100, B1: 125, C1: 160 }, '=LAG(A1:C1, 3, 1, 0)', 125], ['LEAD(range, index, offset, [fallback])', 'Next period value.', { A1: 100, B1: 125, C1: 160 }, '=LEAD(A1:C1, 1, 1, 0)', 125], ['YTD(range, index)', 'Year-to-date sum.', { A1: 40, B1: 50, C1: 60 }, '=YTD(A1:C1, 2)', 90], ['ROLLING_SUM(range, index, window)', 'Rolling window sum.', { A1: 10, B1: 20, C1: 30, D1: 40 }, '=ROLLING_SUM(A1:D1, 4, 3)', 90], ['ROLLING_AVG(range, index, window)', 'Rolling window mean.', { A1: 10, B1: 20, C1: 30, D1: 40 }, '=ROLLING_AVG(A1:D1, 4, 2)', 35]],
   Information: [['ISBLANK(val)', 'True if empty.', { A1: 1 }, '=ISBLANK(A2)', true], ['ISNUMBER(val)', 'True if number.', { A1: 42 }, '=ISNUMBER(A1)', true], ['ISTEXT(val)', 'True if text.', { A1: 'Hello' }, '=ISTEXT(A1)', true], ['ISLOGICAL(val)', 'True if boolean.', { A1: true }, '=ISLOGICAL(A1)', true], ['ISERROR(val)', 'True on error.', { A1: 0 }, '=ISERROR(1/A1)', true], ['NA()', 'Returns #N/A.', { A1: 1 }, '=ISERROR(NA())', true]],
 };
 
@@ -54,15 +87,18 @@ export function tokenizeOfficeFormula(source, lenient = false) {
     else if ((m = /^([A-Za-z_][A-Za-z0-9_.]*)!/.exec(rest))) { i += m[0].length; tokens.push({ kind: 'sheet', value: m[1], raw: m[0], start, end: i }); }
     else if ((m = /^(?:<=|>=|<>|[+\-*/^%&=<>,():])/.exec(rest))) { i += m[0].length; tokens.push({ kind: 'op', value: m[0], raw: m[0], start, end: i }); }
     else if ((m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(rest))) { i += m[0].length; tokens.push({ kind: 'num', value: Number(m[0]), raw: m[0], start, end: i }); }
-    else if ((m = /^\$?[A-Za-z_][A-Za-z0-9_.$]*/.exec(rest))) { i += m[0].length; tokens.push({ kind: 'id', value: m[0], raw: m[0], start, end: i }); }
+    else if ((m = /^(?:@[A-Za-z0-9_][A-Za-z0-9_.$]*|\$?[A-Za-z_][A-Za-z0-9_.$]*)/.exec(rest))) { i += m[0].length; tokens.push({ kind: 'id', value: m[0][0] === '@' ? m[0].slice(1) : m[0], raw: m[0], start, end: i }); }
     else if (lenient) break; else fail('PARSE');
   }
   return tokens;
 }
 
 const resolveSheet = (book, key) => book?.sheets?.[key] || Object.values(book?.sheets || {}).find(s => s.name.toLowerCase() === String(key).toLowerCase()) || null;
+const cleanIdent = k => String(k ?? '').replace(/^@/, '');
+const buildCiMap = obj => { const m = new Map(); if (obj && typeof obj === 'object') for (const [k, v] of Object.entries(obj)) m.set(cleanIdent(k).toLowerCase(), { key: cleanIdent(k), value: v }); return m; };
+const hasCiKey = (obj, name) => Boolean(obj && typeof obj === 'object' && Object.keys(obj).some(k => cleanIdent(k).toLowerCase() === cleanIdent(name).toLowerCase()));
 
-function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null) {
+function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null, scalars = null) {
   requireValue(typeof source === 'string' && source.startsWith('='), 'INVALID_CELL', 'Formula must begin with =');
   if (byteLength(source) > OFFICE_LIMITS.formulaBytes) fail('PARSE');
   const tokens = tokenizeOfficeFormula(source, false), references = [];
@@ -98,16 +134,16 @@ function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null) {
       }
       if (peek()?.kind !== 'op' || peek().value !== ':') {
         if (upper === 'TRUE' || upper === 'FALSE') return { kind: 'bool', value: upper === 'TRUE' };
-        if (!t.value.includes('$') && namedRanges && Object.keys(namedRanges).some(k => k.toLowerCase() === t.value.toLowerCase())) {
+        if (!t.value.includes('$') && (hasCiKey(namedRanges, t.value) || hasCiKey(scalars, t.value))) {
           references.push({ kind: 'name', sheet: null, text: t.raw, start: t.start, end: t.end, addresses: [] });
           return { kind: 'name', name: t.value };
         }
       }
-      if (/^\$?[A-Za-z]{1,3}\$?\d+$/.test(t.value)) {
+      if (!t.raw.startsWith('@') && /^\$?[A-Za-z]{1,3}\$?\d+$/.test(t.value)) {
         const a = parseA1Ref(t.value, bounds); if (!a) fail('REFERENCE');
         let b = a, endTok = t;
         if (peek()?.kind === 'op' && peek().value === ':') {
-          next(); endTok = next(); if (!endTok || endTok.kind !== 'id') fail('PARSE');
+          next(); endTok = next(); if (!endTok || endTok.kind !== 'id' || endTok.raw.startsWith('@')) fail('PARSE');
           b = parseA1Ref(endTok.value, bounds); if (!b || b.row < a.row || b.column < a.column) fail('REFERENCE');
         }
         references.push({ kind: endTok === t ? 'cell' : 'range', sheet: null, text: source.slice(t.start, endTok.end), start: t.start, end: endTok.end, addresses: expand(a, b) });
@@ -131,12 +167,27 @@ function parseFormulaAst(source, bounds = OFFICE_LIMITS, namedRanges = null) {
   return { ast, references };
 }
 
-export const extractOfficeReferences = (formula, bounds = OFFICE_LIMITS) => parseFormulaAst(formula, bounds).references;
+export const extractOfficeReferences = (formula, bounds = OFFICE_LIMITS, namedRanges = null, scalars = null) => parseFormulaAst(formula, bounds, namedRanges, scalars).references;
 
-export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds = OFFICE_LIMITS) {
+export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds = OFFICE_LIMITS, extraNames = null) {
   const empty = { references: [], functionName: null, functionMeta: null };
   if (typeof source !== 'string' || !source.startsWith('=') || byteLength(source) > OFFICE_LIMITS.formulaBytes) return empty;
   let tokens; try { tokens = tokenizeOfficeFormula(source, true); } catch { return empty; }
+  const extraRangeMap = new Map(), extraScalarSet = new Set();
+  if (extraNames) {
+    if (Array.isArray(extraNames) || extraNames instanceof Set) {
+      for (const k of extraNames) extraScalarSet.add(cleanIdent(k).toLowerCase());
+    } else if (typeof extraNames === 'object') {
+      const nr = extraNames.namedRanges && typeof extraNames.namedRanges === 'object' ? extraNames.namedRanges : (!extraNames.scalars ? extraNames : {});
+      const sc = extraNames.scalars && typeof extraNames.scalars === 'object' ? extraNames.scalars : {};
+      for (const [k, v] of Object.entries(nr)) {
+        const ck = cleanIdent(k).toLowerCase(), rs = typeof v === 'string' ? v : v?.range;
+        const parsed = typeof rs === 'string' ? parseA1Range(rs.includes('!') ? rs.slice(rs.lastIndexOf('!') + 1) : rs, OFFICE_LIMITS, false) : null;
+        if (parsed) extraRangeMap.set(ck, parsed.addresses); else extraScalarSet.add(ck);
+      }
+      for (const k of Object.keys(sc)) extraScalarSet.add(cleanIdent(k).toLowerCase());
+    }
+  }
   const calls = [], refs = new Map();
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i], prev = tokens[i - 1];
@@ -151,10 +202,16 @@ export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds
       i += hasEnd ? 3 : 1; continue;
     }
     if (t.kind === 'id' && !(tokens[i + 1]?.kind === 'op' && tokens[i + 1].value === '(')) {
-      const hasEnd = tokens[i + 1]?.value === ':' && tokens[i + 2]?.kind === 'id', e = hasEnd ? tokens[i + 2] : t;
-      const r = parseA1Range(`${t.value}:${e.value}`, bounds, false);
-      if (r) { const label = `${t.value.toUpperCase()}${hasEnd ? ':' + e.value.toUpperCase() : ''}`; if (!refs.has(label)) refs.set(label, { label, sheet: null, addresses: r.addresses }); }
-      if (hasEnd) i += 2;
+      const hasEnd = tokens[i + 1]?.value === ':' && tokens[i + 2]?.kind === 'id', ck = t.value.toLowerCase();
+      if (!hasEnd && (extraRangeMap.has(ck) || extraScalarSet.has(ck))) {
+        if (!refs.has(t.raw)) refs.set(t.raw, { label: t.raw, sheet: null, addresses: extraRangeMap.get(ck) || [] });
+        continue;
+      }
+      if (!t.raw.startsWith('@')) {
+        const e = hasEnd ? tokens[i + 2] : t, r = parseA1Range(`${t.value}:${e.value}`, bounds, false);
+        if (r) { const label = `${t.value.toUpperCase()}${hasEnd ? ':' + e.value.toUpperCase() : ''}`; if (!refs.has(label)) refs.set(label, { label, sheet: null, addresses: r.addresses }); }
+        if (hasEnd) i += 2;
+      }
     }
   }
   const fnName = [...calls].reverse().find(n => n && CATALOG_BY_NAME.has(n)) || null;
@@ -222,8 +279,46 @@ function matchesCriteria(val, crit) {
   return op === '=' ? cmp === 0 : op === '<>' ? cmp !== 0 : op === '<' ? cmp < 0 : op === '<=' ? cmp <= 0 : op === '>' ? cmp > 0 : cmp >= 0;
 }
 
-export function evaluateOfficeWorkbook(officeBook) {
+const IRR_KNOTS = [-0.99, -0.9, -0.75, -0.5, -0.25, -0.1, 0, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 50, 100];
+function solveIrr(cfs, guess, step) {
+  if (!cfs.some(v => v > 0) || !cfs.some(v => v < 0)) fail('NUMBER');
+  if (guess !== undefined && (!Number.isFinite(guess) || guess <= -1)) fail('NUMBER');
+  const npvAt = r => { const u = 1 / (1 + r); let acc = 0; for (let i = cfs.length - 1; i >= 0; i--) acc = acc * u + cfs[i]; return acc; };
+  const target = guess ?? 0, knots = [...new Set([...IRR_KNOTS, ...(guess !== undefined ? [Math.max(-0.9999, guess - 0.05), guess, guess + 0.05] : [])])].filter(k => k > -1).sort((a, b) => a - b);
+  let best = null;
+  for (let i = 0; i < knots.length; i++) {
+    const r = knots[i], f = npvAt(r); if (!Number.isFinite(f)) continue;
+    if (f === 0) return r === 0 ? 0 : r;
+    if (i > 0) {
+      const pr = knots[i - 1], pf = npvAt(pr);
+      if (Number.isFinite(pf) && (pf > 0) !== (f > 0)) {
+        const dist = Math.min(Math.abs(pr - target), Math.abs(r - target));
+        if (!best || dist < best.dist) best = { lo: pr, flo: pf, hi: r, fhi: f, dist };
+      }
+    }
+  }
+  if (!best) fail('NUMBER');
+  let { lo, flo, hi, fhi } = best, x0 = lo, f0 = flo, x1 = hi, f1 = fhi;
+  for (let it = 0; it < 64; it++) {
+    step();
+    let nx = (lo + hi) / 2;
+    if (it % 2 === 0 && Number.isFinite(f0) && Number.isFinite(f1) && f1 !== f0) {
+      const sec = x1 - f1 * (x1 - x0) / (f1 - f0), pad = 0.05 * (hi - lo);
+      if (sec > lo + pad && sec < hi - pad) nx = sec;
+    }
+    const fn = npvAt(nx);
+    if (fn === 0 || hi - lo <= 1e-9) return Math.abs(nx) < 1e-12 ? 0 : nx;
+    x0 = x1; f0 = f1; x1 = nx; f1 = fn;
+    if ((fn > 0) === (flo > 0)) { lo = nx; flo = fn; } else { hi = nx; fhi = fn; }
+  }
+  const mid = (lo + hi) / 2;
+  return Math.abs(mid) < 1e-12 ? 0 : mid;
+}
+
+function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentColumn = officeBook?.currentColumn } = {}) {
   const sheetsOut = {}, allLinks = [], compiled = new Map(), visiting = new Set(), sheetMap = officeBook?.sheets || {};
+  const rangeMap = buildCiMap(officeBook?.namedRanges), scalarMap = buildCiMap(scalars);
+  const evalContext = { currentColumn: currentColumn !== undefined && currentColumn !== null ? Math.trunc(currentColumn) : undefined };
   for (const sheetId of Object.keys(sheetMap)) sheetsOut[sheetId] = {};
   let steps = 0;
   const step = () => { if (++steps > OFFICE_LIMITS.steps) throw new SheetsError('LIMIT', 'Calculation operation limit exceeded'); };
@@ -238,11 +333,12 @@ export function evaluateOfficeWorkbook(officeBook) {
     try {
       let parsed = compiled.get(key);
       if (!parsed) {
-        try { parsed = parseFormulaAst(cell.value, sheet, officeBook.namedRanges); } catch (e) { if (e instanceof SheetsError) throw e; parsed = { error: e.code || 'PARSE' }; }
+        try { parsed = parseFormulaAst(cell.value, sheet, officeBook.namedRanges, scalars); } catch (e) { if (e instanceof SheetsError) throw e; parsed = { error: e.code || 'PARSE' }; }
         compiled.set(key, parsed);
       }
       if (parsed.error) fail(parsed.error);
-      const rawVal = unwrapScalar(evalNode(parsed.ast, sheetId, parseA1Ref(address, OFFICE_LIMITS) || { row: 0, column: 0 }, deps));
+      const cellPos = parseA1Ref(address, OFFICE_LIMITS) || { row: 0, column: 0 };
+      const rawVal = unwrapScalar(evalNode(parsed.ast, sheetId, cellPos, deps));
       const val = rawVal === null ? 0 : rawVal; if (typeof val === 'number' && !Number.isFinite(val)) fail('NUMBER');
       res = { value: val, display: typeof val === 'boolean' ? (val ? 'TRUE' : 'FALSE') : String(val), links: [...deps] };
     } catch (e) {
@@ -262,12 +358,30 @@ export function evaluateOfficeWorkbook(officeBook) {
       values() { const out = []; for (let r = 0; r <= r2 - r1; r++) for (let c = 0; c <= c2 - c1; c++) out.push(this.cell(r, c)); return out; },
     };
   }
-  function resolveRangeNode(node, currentSheetId, deps) {
+  function resolveRefOrName(node, currentSheetId, deps) {
     if (node.kind === 'name') {
-      const entry = Object.entries(officeBook?.namedRanges || {}).find(([k]) => k.toLowerCase() === node.name.toLowerCase())?.[1]; if (!entry) fail('NAME');
-      const ts = resolveSheet(officeBook, entry.sheetId || currentSheetId); if (!ts) fail('REFERENCE');
-      const r = parseA1Range(entry.range, ts, false); if (!r) fail('REFERENCE');
-      return makeRangeVal(ts.sheetId, r.startRow, r.endRow, r.startCol, r.endCol, currentSheetId, deps);
+      const ck = cleanIdent(node.name).toLowerCase(), rHit = rangeMap.get(ck);
+      if (rHit) {
+        const entry = rHit.value;
+        let ts = sheetMap[currentSheetId], rt = typeof entry === 'string' ? entry : entry?.range;
+        if (typeof entry === 'object' && entry?.sheetId) ts = resolveSheet(officeBook, entry.sheetId);
+        else if (typeof rt === 'string' && rt.includes('!')) {
+          const b = rt.lastIndexOf('!'); ts = resolveSheet(officeBook, rt.slice(0, b).replace(/^'|'$/g, '').replaceAll("''", "'")); rt = rt.slice(b + 1);
+        }
+        if (!ts || !rt) fail('REFERENCE');
+        const r = parseA1Range(rt, ts, false); if (!r) fail('REFERENCE');
+        return makeRangeVal(ts.sheetId, r.startRow, r.endRow, r.startCol, r.endCol, currentSheetId, deps);
+      }
+      const sHit = scalarMap.get(ck);
+      if (sHit) {
+        deps.add(sHit.key);
+        const sv = sHit.value;
+        if (sv === null || sv === undefined) return null;
+        if (typeof sv === 'number') { if (!Number.isFinite(sv)) fail('NUMBER'); return sv; }
+        if (typeof sv === 'boolean' || typeof sv === 'string') return sv;
+        fail('VALUE');
+      }
+      fail('NAME');
     }
     const ts = node.sheet ? resolveSheet(officeBook, node.sheet) : sheetMap[currentSheetId];
     if (!ts || node.b.row >= ts.rows || node.b.column >= ts.columns) fail('REFERENCE');
@@ -275,7 +389,8 @@ export function evaluateOfficeWorkbook(officeBook) {
   }
   const unwrapScalar = v => v && v.__range ? (v.rows === 1 && v.cols === 1 ? v.cell(0, 0) : fail('VALUE')) : v;
   const collectNums = (args, sheetId, cur, deps) => { const nums = []; for (const a of args) { const v = evalNode(a, sheetId, cur, deps); if (v && v.__range) { for (const x of v.values()) if (typeof x === 'number') nums.push(x); } else { const s = unwrapScalar(v); if (s !== null) nums.push(toNum(s)); } } return nums; };
-  const seriesInfo = (rv, cur) => ({ vals: rv.values().map(v => v === null ? 0 : toNum(v)), idx: rv.rows === 1 && rv.cols > 1 && cur.column >= rv.c1 && cur.column <= rv.c2 ? cur.column - rv.c1 : rv.cols === 1 && rv.rows > 1 && cur.row >= rv.r1 && cur.row <= rv.r2 ? cur.row - rv.r1 : null });
+  const flatSeries = (arg, sheetId, cur, deps) => { const v = evalNode(arg, sheetId, cur, deps); return v && v.__range ? v.values().map(x => x === null ? 0 : toNum(x)) : [v === null ? 0 : toNum(unwrapScalar(v))]; };
+  const ctxIndex = (rv, cur) => evalContext.currentColumn !== undefined ? evalContext.currentColumn + 1 : (cur && rv?.__range && rv.rows === 1 && rv.cols > 1 && cur.column >= rv.c1 && cur.column <= rv.c2 ? cur.column - rv.c1 + 1 : (cur ? cur.column + 1 : fail('PARSE')));
 
   function evalCall(name, args, sheetId, cur, deps) {
     const need = (min, max = 256) => { if (args.length < min || args.length > max) fail('PARSE'); };
@@ -364,8 +479,8 @@ export function evaluateOfficeWorkbook(officeBook) {
         if (h < 1 || w < 1) fail('VALUE'); if (nr < 0 || nc < 0 || nr + h > sh.rows || nc + w > sh.columns) fail('REFERENCE');
         return makeRangeVal(b.sheetId, nr, nr + h - 1, nc, nc + w - 1, sheetId, deps);
       }
-      case 'ROW': need(0, 1); return args.length ? asRange(0).r1 + 1 : cur.row + 1;
-      case 'COLUMN': need(0, 1); return args.length ? asRange(0).c1 + 1 : cur.column + 1;
+      case 'ROW': need(0, 1); return args.length ? asRange(0).r1 + 1 : (cur ? cur.row + 1 : 1);
+      case 'COLUMN': need(0, 1); return args.length ? asRange(0).c1 + 1 : (evalContext.currentColumn !== undefined ? evalContext.currentColumn + 1 : (cur ? cur.column + 1 : 1));
       case 'ROWS': need(1, 1); return asRange(0).rows;
       case 'COLUMNS': need(1, 1); return asRange(0).cols;
       case 'CONCAT': { need(1); const p = []; for (const a of args) { const v = evalNode(a, sheetId, cur, deps); if (v && v.__range) p.push(...v.values().map(toStr)); else p.push(toStr(v)); } return p.join(''); }
@@ -407,26 +522,28 @@ export function evaluateOfficeWorkbook(officeBook) {
         if (u === 'MD') return e.d >= s.d ? e.d - s.d : new Date(Date.UTC(e.y, e.m - 1, 0)).getUTCDate() - s.d + e.d;
         fail('NUMBER');
       }
-      case 'NPV': { need(2); const r = toNum(ev(0)); if (r <= -1) fail('DIV_ZERO'); return collectNums(args.slice(1), sheetId, cur, deps).reduce((acc, cf, i) => acc + cf / (1 + r) ** (i + 1), 0); }
-      case 'IRR': {
-        need(1, 2); const cfs = collectNums([args[0]], sheetId, cur, deps); if (!cfs.some(v => v > 0) || !cfs.some(v => v < 0)) fail('NUMBER');
-        let r = args[1] ? toNum(ev(1)) : 0.1;
-        for (let it = 0; it < 60; it++) {
-          let f = 0, df = 0;
-          for (let t = 0; t < cfs.length; t++) { const d = (1 + r) ** t; f += cfs[t] / d; df -= t * cfs[t] / (d * (1 + r)); }
-          if (Math.abs(f) < 1e-10) return r; if (df === 0) break;
-          const nr = r - f / df; if (!Number.isFinite(nr) || nr <= -0.999999) break;
-          if (Math.abs(nr - r) < 1e-10) return nr; r = nr;
-        }
-        fail('NUMBER');
-      }
+      case 'NPV': { need(2); const r = toNum(ev(0)); if (r <= -1) fail('DIV_ZERO'); const cfs = []; for (let i = 1; i < args.length; i++) cfs.push(...flatSeries(args[i], sheetId, cur, deps)); return cfs.reduce((acc, cf, i) => acc + cf / (1 + r) ** (i + 1), 0); }
+      case 'IRR': { need(1, 2); const cfs = flatSeries(args[0], sheetId, cur, deps), guess = args[1] !== undefined ? toNum(ev(1)) : undefined; return solveIrr(cfs, guess, step); }
       case 'PMT': { need(3, 5); const r = toNum(ev(0)), n = toNum(ev(1)), pv = toNum(ev(2)), fv = args[3] ? toNum(ev(3)) : 0, tp = args[4] && toNum(ev(4)) ? 1 : 0; if (n === 0) fail('DIV_ZERO'); if (r === 0) return -(pv + fv) / n; const f = (1 + r) ** n; return -r * (pv * f + fv) / ((1 + r * tp) * (f - 1)); }
       case 'PV': { need(3, 5); const r = toNum(ev(0)), n = toNum(ev(1)), pmt = toNum(ev(2)), fv = args[3] ? toNum(ev(3)) : 0, tp = args[4] && toNum(ev(4)) ? 1 : 0; if (r === 0) return -(pmt * n + fv); const f = (1 + r) ** n; return -(pmt * (1 + r * tp) * (f - 1) / r + fv) / f; }
       case 'FV': { need(3, 5); const r = toNum(ev(0)), n = toNum(ev(1)), pmt = toNum(ev(2)), pv = args[3] ? toNum(ev(3)) : 0, tp = args[4] && toNum(ev(4)) ? 1 : 0; if (r === 0) return -(pv + pmt * n); const f = (1 + r) ** n; return -(pv * f + pmt * (1 + r * tp) * (f - 1) / r); }
-      case 'LAG': { need(1, 3); const { vals, idx } = seriesInfo(asRange(0), cur), off = args[1] ? Math.trunc(toNum(ev(1))) : 1, fb = args[2] ? ev(2) : 0, p = idx !== null ? idx - off : vals.length - 1 - off; return p >= 0 && p < vals.length ? vals[p] : fb; }
-      case 'LEAD': { need(1, 3); const { vals, idx } = seriesInfo(asRange(0), cur), off = args[1] ? Math.trunc(toNum(ev(1))) : 1, fb = args[2] ? ev(2) : 0, p = idx !== null ? idx + off : off; return p >= 0 && p < vals.length ? vals[p] : fb; }
-      case 'YTD': { need(1, 2); const { vals, idx } = seriesInfo(asRange(0), cur), end = args[1] ? Math.trunc(toNum(ev(1))) : (idx !== null ? idx + 1 : vals.length); return vals.slice(0, Math.max(0, end)).reduce((a, b) => a + b, 0); }
-      case 'ROLLING_SUM': case 'ROLLING_AVG': { need(2, 3); const { vals, idx } = seriesInfo(asRange(0), cur), w = Math.trunc(toNum(ev(1))); if (w < 1) fail('VALUE'); const end = args[2] ? Math.trunc(toNum(ev(2))) : (idx !== null ? idx + 1 : vals.length), sl = vals.slice(Math.max(0, end - w), Math.max(0, end)); if (!sl.length) fail('DIV_ZERO'); const s = sl.reduce((a, b) => a + b, 0); return name === 'ROLLING_SUM' ? s : s / sl.length; }
+      case 'LAG': case 'LEAD': {
+        need(2, 4); const rv = evRaw(0), vals = rv && rv.__range ? rv.values().map(x => x === null ? 0 : toNum(x)) : [rv === null ? 0 : toNum(unwrapScalar(rv))];
+        const hasIdx = args.length >= 3, idx = Math.round(hasIdx ? toNum(ev(1)) : ctxIndex(rv, cur)), off = Math.round(toNum(ev(hasIdx ? 2 : 1))), fb = args.length === 4 ? (ev(3) ?? 0) : 0;
+        const p = name === 'LAG' ? idx - 1 - off : idx - 1 + off; return p >= 0 && p < vals.length ? vals[p] : fb;
+      }
+      case 'YTD': {
+        need(1, 2); const rv = evRaw(0), vals = rv && rv.__range ? rv.values().map(x => x === null ? 0 : toNum(x)) : [rv === null ? 0 : toNum(unwrapScalar(rv))];
+        const end = Math.min(vals.length, Math.max(0, Math.round(args.length === 2 ? toNum(ev(1)) : ctxIndex(rv, cur))));
+        let sum = 0; for (let i = 0; i < end; i++) sum += vals[i]; return sum;
+      }
+      case 'ROLLING_SUM': case 'ROLLING_AVG': {
+        need(2, 3); const rv = evRaw(0), vals = rv && rv.__range ? rv.values().map(x => x === null ? 0 : toNum(x)) : [rv === null ? 0 : toNum(unwrapScalar(rv))];
+        const end = Math.min(vals.length, Math.max(0, Math.round(args.length === 3 ? toNum(ev(1)) : ctxIndex(rv, cur))));
+        const w = Math.max(1, Math.round(toNum(ev(args.length === 3 ? 2 : 1)))), sl = vals.slice(Math.max(0, end - w), end);
+        if (!sl.length) return 0;
+        const s = sl.reduce((a, b) => a + b, 0); return name === 'ROLLING_SUM' ? s : s / sl.length;
+      }
       case 'ISBLANK': need(1, 1); try { const v = evRaw(0); return v && v.__range && v.rows === 1 && v.cols === 1 ? v.rawCell(0, 0).value === null && !v.rawCell(0, 0).error : v === null; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return false; throw e; }
       case 'ISNUMBER': case 'ISTEXT': case 'ISLOGICAL': need(1, 1); try { const v = ev(0); return name === 'ISNUMBER' ? typeof v === 'number' : name === 'ISTEXT' ? typeof v === 'string' : typeof v === 'boolean'; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return false; throw e; }
       case 'ISERROR': need(1, 1); try { ev(0); return false; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return true; throw e; }
@@ -439,7 +556,7 @@ export function evaluateOfficeWorkbook(officeBook) {
     step();
     if (node.kind === 'num' || node.kind === 'str' || node.kind === 'bool') return node.value;
     if (node.kind === 'err') fail(node.code);
-    if (node.kind === 'range' || node.kind === 'name') return resolveRangeNode(node, sheetId, deps);
+    if (node.kind === 'range' || node.kind === 'name') return resolveRefOrName(node, sheetId, deps);
     if (node.kind === 'pct') return toNum(unwrapScalar(evalNode(node.node, sheetId, cur, deps))) / 100;
     if (node.kind === 'unary') { const v = toNum(unwrapScalar(evalNode(node.node, sheetId, cur, deps))); return node.op === '-' ? -v : v; }
     if (node.kind === 'call') return evalCall(node.name, node.args, sheetId, cur, deps);
@@ -452,12 +569,48 @@ export function evaluateOfficeWorkbook(officeBook) {
     if (!Number.isFinite(out)) fail('NUMBER');
     return out;
   }
+  return { sheetsOut, allLinks, sheetMap, getCellState, evalNode, unwrapScalar };
+}
 
+export function evaluateOfficeWorkbook(officeBook, options = {}) {
+  const { sheetsOut, allLinks, sheetMap, getCellState } = createEvalEngine(officeBook, options);
   for (const sheetId of (officeBook?.sheetOrder || Object.keys(sheetMap))) {
     const sheet = sheetMap[sheetId]; if (!sheet?.cells) continue;
     for (const address of Object.keys(sheet.cells).sort()) getCellState(sheetId, address);
   }
   return { sheets: sheetsOut, links: allLinks };
+}
+
+export function evaluateFormulaExpression(source, { cells = {}, rows = 64, columns = 32, namedRanges = {}, scalars = {}, currentColumn } = {}) {
+  requireValue(typeof source === 'string' && source.trim().length > 0, 'INVALID_CELL', 'Formula expression required');
+  const expr = source.trim().startsWith('=') ? source.trim() : '=' + source.trim();
+  let maxR = Math.max(1, Math.trunc(rows || 64)), maxC = Math.max(1, Math.trunc(columns || 32));
+  const normCells = {};
+  for (const [addr, raw] of Object.entries(cells || {})) {
+    const ref = parseA1Ref(addr, OFFICE_LIMITS), parsed = parseOfficeCell(raw);
+    if (ref && parsed) { normCells[ref.address] = parsed; maxR = Math.max(maxR, ref.row + 1); maxC = Math.max(maxC, ref.column + 1); }
+  }
+  for (const v of Object.values(namedRanges || {})) {
+    const rs = typeof v === 'string' ? v : v?.range, r = typeof rs === 'string' ? parseA1Range(rs.includes('!') ? rs.slice(rs.lastIndexOf('!') + 1) : rs, OFFICE_LIMITS, false) : null;
+    if (r) { maxR = Math.max(maxR, r.endRow + 1); maxC = Math.max(maxC, r.endCol + 1); }
+  }
+  const sheet = { sheetId: 'sheet_1', name: 'Sheet1', rows: Math.min(OFFICE_LIMITS.rows, maxR), columns: Math.min(OFFICE_LIMITS.columns, maxC), cells: normCells };
+  const book = { contract: OFFICE_CONTRACT, activeSheetId: 'sheet_1', sheetOrder: ['sheet_1'], sheets: { sheet_1: sheet }, namedRanges: namedRanges || {} };
+  const engine = createEvalEngine(book, { scalars, currentColumn });
+  const deps = new Set(), cur = currentColumn !== undefined && currentColumn !== null ? { row: 0, column: Math.max(0, Math.trunc(currentColumn)) } : null;
+  let references = [];
+  try {
+    const parsed = parseFormulaAst(expr, sheet, namedRanges, scalars);
+    references = parsed.references;
+    const rawVal = engine.unwrapScalar(engine.evalNode(parsed.ast, 'sheet_1', cur, deps));
+    const val = rawVal === null ? 0 : rawVal; if (typeof val === 'number' && !Number.isFinite(val)) fail('NUMBER');
+    const identifiers = [...new Set(references.filter(r => r.kind === 'name').map(r => cleanIdent(r.text)))];
+    return { value: val, display: typeof val === 'boolean' ? (val ? 'TRUE' : 'FALSE') : String(val), links: [...deps], references, identifiers };
+  } catch (e) {
+    if (!(e instanceof FormulaSignal)) throw e;
+    const identifiers = [...new Set(references.filter(r => r.kind === 'name').map(r => cleanIdent(r.text)))];
+    return { value: null, error: e.code, display: OFFICE_ERRORS[e.code] || '#VALUE!', links: [...deps], references, identifiers };
+  }
 }
 
 export function summarizeSelectionRange(values) {
@@ -477,7 +630,7 @@ export function shiftFormulaTokens(formula, { sheetName = null, currentSheet = n
   let out = '=', cursor = 1;
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]; out += formula.slice(cursor, t.start); cursor = t.end;
-    if (t.kind === 'id' && !(tokens[i + 1]?.kind === 'op' && tokens[i + 1].value === '(')) {
+    if (t.kind === 'id' && !t.raw.startsWith('@') && !(tokens[i + 1]?.kind === 'op' && tokens[i + 1].value === '(')) {
       const prevSheet = tokens[i - 1]?.kind === 'sheet' ? tokens[i - 1].value : null;
       const onTarget = prevSheet ? (sheetName && prevSheet.toLowerCase() === sheetName.toLowerCase()) : (!sheetName || sheetName === currentSheet);
       const ref = onTarget ? parseA1Ref(t.value, OFFICE_LIMITS) : null;

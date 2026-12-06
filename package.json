@@ -9,9 +9,13 @@
   },
   "exports": {
     ".": "./sheets/core.mjs",
-    "./storage": "./sheets/storage.mjs",
+    "./schema": "./sheets/schema.mjs",
+    "./formula": "./sheets/formula.mjs",
+    "./formula-engine": "./sheets/formula-engine.mjs",
+    "./model": "./sheets/workbook-model.mjs",
     "./facade": "./sheets/facade.mjs",
-    "./exchange": "./sheets/exchange.mjs"
+    "./exchange": "./sheets/exchange.mjs",
+    "./storage": "./sheets/storage.mjs"
   },
   "scripts": {
     "dev": "node scripts/dev-server.mjs",

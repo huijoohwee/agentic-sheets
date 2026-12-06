@@ -1,6 +1,6 @@
-import { OFFICE_CONTRACT, addressOf, columnLabel, coordinate, inputOf, parseA1Range, parseOfficeCell } from './schema.mjs';
+import { addressOf, columnLabel, coordinate, inputOf } from './schema.mjs';
 import { listFunctions } from './core.mjs';
-import { evaluateOfficeWorkbook, inspectOfficeFormulaDraft, listOfficeFunctions, summarizeSelectionRange } from './formula-engine.mjs';
+import { OFFICE_CONTRACT, evaluateOfficeWorkbook, inspectOfficeFormulaDraft, listOfficeFunctions, parseA1Range, parseOfficeCell, summarizeSelectionRange } from './formula-engine.mjs';
 import { bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
 import { createWorkbookFacade } from './facade.mjs';
 import { CSV_MIME, DOCX_MIME, PPTX_MIME, XLSX_MIME, exportDocumentDocx, exportPresentationPptx, exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';

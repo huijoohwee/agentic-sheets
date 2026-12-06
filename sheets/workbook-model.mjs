@@ -1,6 +1,6 @@
-import { CONTRACT, LIMITS, OFFICE_CONTRACT, OFFICE_LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, fitsGrid, parseA1Range, parseA1Ref, parseOfficeCell, requireValue, validateWorkbook } from './schema.mjs';
-import { evaluateOfficeWorkbook, renameSheetInFormula, shiftFormulaTokens } from './formula-engine.mjs';
-export { OFFICE_CONTRACT };
+import { CONTRACT, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, fitsGrid, requireValue, validateWorkbook } from './schema.mjs';
+import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell, renameSheetInFormula, shiftFormulaTokens } from './formula-engine.mjs';
+export { OFFICE_CONTRACT, OFFICE_LIMITS, parseA1Range, parseA1Ref, parseOfficeCell };
 
 const CURRENCY_SYMBOLS = Object.freeze({ USD: '$', EUR: '€', GBP: '£', JPY: '¥', SGD: 'S$', AUD: 'A$', CAD: 'C$', HKD: 'HK$' });
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30), clone = v => structuredClone(v);
@@ -235,10 +235,10 @@ export function applyOfficeCommand(officeBook, command) {
     case 'setNote': { const s = getSheet(), ref = parseA1Ref(p.address || 'A1', s); requireValue(ref, 'REFERENCE', 'Invalid address'); const t = p.text ?? p.note ?? ''; if (!t) delete s.notes[ref.address]; else s.notes[ref.address] = String(t); break; }
     case 'addComment': {
       const s = next.sheets[p.sheetId || next.activeSheetId], targetId = p.targetId || `${s?.name || next.activeSheetId}!${(p.address || 'A1').toUpperCase()}`;
-      next.comments.push({ id: p.id || `comment_${next.revision}_${next.comments.length + 1}`, targetId, targetKind: p.targetKind || 'cell', quote: p.quote || '', author: p.author || 'Analyst', text: String(p.text || ''), createdAt: p.createdAt || '2026-01-01T00:00:00Z', resolved: false, replies: [] });
+      next.comments.push({ id: p.id || `comment_${next.revision}_${next.comments.length + 1}`, targetId, targetKind: p.targetKind || 'cell', quote: p.quote || '', author: p.author || 'Analyst', text: String(p.text || ''), createdAt: p.createdAt || '1980-01-01T00:00:00Z', resolved: false, replies: [] });
       break;
     }
-    case 'replyComment': { const c = next.comments.find(t => t.id === (p.commentId || p.threadId || p.id)); requireValue(c, 'INVALID', 'Thread not found'); c.replies.push({ id: p.replyId || `reply_${next.revision}_${c.replies.length + 1}`, author: p.author || 'Reviewer', text: String(p.text || ''), createdAt: p.createdAt || '2026-01-01T00:00:00Z' }); break; }
+    case 'replyComment': { const c = next.comments.find(t => t.id === (p.commentId || p.threadId || p.id)); requireValue(c, 'INVALID', 'Thread not found'); c.replies.push({ id: p.replyId || `reply_${next.revision}_${c.replies.length + 1}`, author: p.author || 'Reviewer', text: String(p.text || ''), createdAt: p.createdAt || '1980-01-01T00:00:00Z' }); break; }
     case 'resolveComment': { const c = next.comments.find(t => t.id === (p.commentId || p.threadId || p.id)); requireValue(c, 'INVALID', 'Thread not found'); c.resolved = p.resolved !== undefined ? Boolean(p.resolved) : true; break; }
     case 'deleteComment': next.comments = next.comments.filter(t => t.id !== (p.commentId || p.threadId || p.id)); break;
     case 'setSparkline': { const s = getSheet(), ref = parseA1Ref(p.address || 'A1', s); requireValue(ref, 'REFERENCE', 'Invalid address'); if (!p.range) delete s.sparklines[ref.address]; else s.sparklines[ref.address] = { kind: ['line', 'bar', 'winloss'].includes(p.kind) ? p.kind : 'line', range: String(p.range).toUpperCase() }; break; }
@@ -468,7 +468,7 @@ export function createRichSampleOfficeWorkbook() {
           A2: 'Core Cloud', B2: 110000, C2: 120000, D2: 132000, E2: 148000, F2: '=SUM(B2:E2)',
           A3: 'Data Fabric', B3: 68000, C3: 74000, D3: 82000, E3: 91000, F3: '=SUM(B3:E3)',
           A4: 'Edge Security', B4: 34000, C4: 38000, D4: 41000, E4: 47000, F4: '=SUM(B4:E4)',
-          A5: 'Core YTD', B5: '=YTD($B$2:$E$2)', C5: '=YTD($B$2:$E$2)', D5: '=YTD($B$2:$E$2)', E5: '=YTD($B$2:$E$2)', F5: '=AVERAGE(B2:E2)',
+          A5: 'Core YTD', B5: '=YTD($B$2:$E$2, 1)', C5: '=YTD($B$2:$E$2, 2)', D5: '=YTD($B$2:$E$2, 3)', E5: '=YTD($B$2:$E$2, 4)', F5: '=AVERAGE(B2:E2)',
           A6: 'Total Revenue', B6: '=SUM(B2:B4)', C6: '=SUM(C2:C4)', D6: '=SUM(D2:D4)', E6: '=SUM(E2:E4)', F6: '=SUM(F2:F4)',
         },
         styles: { A1: b, B1: b, C1: b, D1: b, E1: b, F1: b, F2: cur, F3: cur, F4: cur, F6: boldCur },
@@ -492,7 +492,7 @@ export function createRichSampleOfficeWorkbook() {
         sheetId: 'brief', name: 'Executive Brief', rows: 10, columns: 5,
         cells: {
           A1: 'Parameter', B1: 'Value', C1: 'Note',
-          A2: 'Plan Start', B2: '=DATE(2026, 1, 1)', C2: 'FY start',
+          A2: 'Plan Start', B2: '=DATE(2025, 1, 1)', C2: 'FY start',
           A3: 'Mid-Year Review', B3: '=EDATE(B2, 6)', C3: '6-month gate',
           A4: 'Q1 Close', B4: '=EOMONTH(B2, 2)', C4: 'Quarter close',
           A5: 'Loan Payment', B5: '=ROUND(PMT(0.06/12, 36, 250000), 2)', C5: 'Monthly debt service',
@@ -542,8 +542,8 @@ export function createRichSampleOfficeWorkbook() {
       },
     },
     comments: [
-      { id: 'comment_1', targetId: 'Overview!B3', targetKind: 'cell', quote: '$985,000', author: 'Finance Lead', text: 'Verified Q4 enterprise expansion uplift.', createdAt: '2026-01-15T09:00:00Z', resolved: false, replies: [] },
-      { id: 'comment_2', targetId: 'doc:exec_memo', targetKind: 'document', quote: 'Financial Highlights', author: 'Board Chair', text: 'Ready for Q1 audit committee distribution.', createdAt: '2026-01-16T10:00:00Z', resolved: false, replies: [] },
+      { id: 'comment_1', targetId: 'Overview!B3', targetKind: 'cell', quote: '$985,000', author: 'Finance Lead', text: 'Verified Q4 enterprise expansion uplift.', createdAt: '2025-01-15T09:00:00Z', resolved: false, replies: [] },
+      { id: 'comment_2', targetId: 'doc:exec_memo', targetKind: 'document', quote: 'Financial Highlights', author: 'Board Chair', text: 'Ready for Q1 audit committee distribution.', createdAt: '2025-01-16T10:00:00Z', resolved: false, replies: [] },
     ],
   });
 }
