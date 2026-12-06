@@ -683,6 +683,7 @@ body {
 
 #grid-section {
   --agentic-table-frame-max-block-size: 58vh;
+  isolation: isolate;
   border: var(--agentic-panel-border);
 }
 #grid-section table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }

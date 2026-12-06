@@ -111,8 +111,8 @@ export async function mountRelationalTableView(host, { onSelectRow } = {}) {
     const sources = new Set(), targets = new Set(), links = [], lookupMap = new Map();
     for (const tbl of Object.values(allTables)) {
       for (const r of tbl.rows ?? []) {
-        const rid = String(r.id ?? r[tbl.primaryKey || 'id'] ?? '');
-        const label = Object.values(r.values ?? r).find(v => typeof v === 'string' && v !== rid) ?? rid;
+        const src = r.values ?? r, rid = String(r.id ?? src[tbl.primaryKey || 'id'] ?? '');
+        const label = (typeof src.name === 'string' && src.name !== rid ? src.name : null) ?? Object.values(src).find(v => typeof v === 'string' && v !== rid) ?? rid;
         if (rid) { targets.add(`${tbl.id}:${rid}`); lookupMap.set(rid, `${rid} (${label})`); }
       }
     }
