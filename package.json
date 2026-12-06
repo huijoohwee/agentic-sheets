@@ -9,6 +9,12 @@
   },
   "exports": {
     ".": "./sheets/core.mjs",
+    "./schema": "./sheets/schema.mjs",
+    "./formula": "./sheets/formula.mjs",
+    "./formula-engine": "./sheets/formula-engine.mjs",
+    "./model": "./sheets/workbook-model.mjs",
+    "./facade": "./sheets/facade.mjs",
+    "./exchange": "./sheets/exchange.mjs",
     "./storage": "./sheets/storage.mjs"
   },
   "scripts": {

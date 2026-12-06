@@ -1,4 +1,12 @@
 {
+  "sheets/dist/core.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/core.mjs"
+  },
+  "sheets/dist/formula.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula.mjs"
+  },
   "sheets/dist/record-views.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/record-views.mjs"

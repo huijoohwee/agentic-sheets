@@ -19,7 +19,11 @@
     </header>
     <nav id="workbook-actions" class="agentic-toolbar" data-scroll aria-label="Workbook actions" data-selection-target="workbook-actions">
       <button id="sample" class="agentic-toolbar-item" type="button">Create sample</button>
+      <button id="office-demo" class="agentic-toolbar-item" type="button">Load office suite</button>
       <button id="blank" class="agentic-toolbar-item" type="button">Create blank</button>
+      <button id="undo-action" class="agentic-toolbar-item" type="button" disabled>Undo</button>
+      <button id="redo-action" class="agentic-toolbar-item" type="button" disabled>Redo</button>
+      <button id="open-office" class="agentic-toolbar-item" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Office studio</button>
       <button id="browse-cells" class="agentic-toolbar-item" type="button" aria-controls="cell-records" aria-expanded="false" disabled>Browse populated cells</button>
       <button id="mark-worksheet" class="agentic-toolbar-item" type="button" aria-controls="grid-section" aria-pressed="false">Mark worksheet</button>
       <button id="download" class="agentic-toolbar-item" type="button" disabled>Download snapshot</button>
@@ -27,6 +31,23 @@
     </nav>
     <output id="status" data-dashboard-primitive="text" role="status" aria-live="polite">Loading accepted workbook…</output>
     <strong id="error" role="alert" hidden></strong>
+    <section id="sheet-bar" class="agentic-dashboard-card" aria-label="Worksheet and named range bar">
+      <div id="sheet-switcher-row" class="agentic-table-toolbar" role="toolbar" aria-label="Worksheet navigation">
+        <div id="sheet-tabs" class="agentic-toggle-group" role="group" aria-label="Worksheets"></div>
+        <select id="sheet-select" class="agentic-form-control" aria-label="Worksheet" disabled></select>
+        <button id="add-sheet" class="agentic-form-control" type="button" disabled>+ Sheet</button>
+        <button id="duplicate-sheet" class="agentic-form-control" type="button" disabled>Duplicate sheet</button>
+        <input id="sheet-name-input" class="agentic-form-control" aria-label="Sheet name" placeholder="Sheet name" disabled>
+        <button id="rename-sheet" class="agentic-form-control" type="button" disabled>Rename sheet</button>
+        <button id="toggle-freeze" class="agentic-form-control" type="button" aria-pressed="false" disabled>Freeze panes</button>
+      </div>
+      <div id="name-box-row" class="agentic-table-toolbar" role="toolbar" aria-label="Defined names and range summary">
+        <select id="defined-name-select" class="agentic-form-control" aria-label="Defined name" disabled><option value="">Defined names…</option></select>
+        <input id="defined-name-input" class="agentic-form-control" aria-label="New defined name" placeholder="Defined name" disabled>
+        <button id="define-name-btn" class="agentic-form-control" type="button" disabled>Define name</button>
+        <output id="selection-summary" class="agentic-dashboard-observation" aria-live="polite">Selection: Count 0 · Numeric 0 · Sum 0 · Avg 0 · Min — · Max —</output>
+      </div>
+    </section>
     <form id="editor-form" aria-labelledby="editor-title">
       <fieldset id="editor-fieldset" class="agentic-dashboard-card" disabled>
         <legend id="editor-title" class="agentic-panel-section-title">Cell editor</legend>
@@ -40,7 +61,7 @@
         <div id="formula-references" class="agentic-reference-list" hidden><span>References</span></div>
         <div id="function-help" data-dashboard-primitive="text" hidden></div>
         <output id="draft" class="agentic-dashboard-observation">Accepted value</output>
-        <p id="syntax" data-dashboard-primitive="text">Numbers, text, TRUE/FALSE, or formulas with + − × ÷ and cell references. Start literal text with an apostrophe. Double-click a cell, tap the selected cell, or press F2 to edit in place. Enter saves. Escape cancels.</p>
+        <p id="syntax" data-dashboard-primitive="text">Numbers, text, TRUE/FALSE, or formulas with 60+ spreadsheet functions, cross-sheet references (Sheet2!B4), and defined names. Shift+Click or Shift+Arrow selects ranges. Double-click, tap, or press F2 to edit in place.</p>
       </fieldset>
     </form>
     <section id="grid-section" class="agentic-table-frame" tabindex="0" aria-label="Scrollable workbook grid" data-selection-target="worksheet-grid">
@@ -62,18 +83,39 @@
     </section>
     <footer id="workbook-details" aria-label="Workbook limits and identity">
       <output id="dimensions"></output>
-      <p data-dashboard-primitive="text">Enter a value in the next row or column to grow the worksheet. Up to 512 populated cells.</p>
+      <p data-dashboard-primitive="text">Enter a value in the next row or column to grow the worksheet. Up to 512 populated cells per local v1 sheet, or multi-sheet Office Suite workbooks with .xlsx, .docx, and .pptx exchange.</p>
       <output id="identity" class="agentic-dashboard-observation"></output>
     </footer>
   </main>
   <section id="workbook-panel" hidden>
     <section id="available-functions" data-panel-tab="functions" data-panel-label="Functions" data-panel-icon="Braces">
       <div class="agentic-panel-tab-layout">
-        <header class="agentic-panel-tab-header"><h2 class="agentic-panel-section-title">Functions</h2></header>
+        <header class="agentic-panel-tab-header">
+          <h2 class="agentic-panel-section-title">Functions</h2>
+          <div class="agentic-panel-section-actions">
+            <select id="function-category" class="agentic-form-control" aria-label="Function category"><option value="all">All categories</option></select>
+            <input id="function-search" class="agentic-form-control" type="search" aria-label="Filter functions" placeholder="Search functions…">
+          </div>
+        </header>
         <div class="agentic-panel-tab-body"><ul id="function-list" class="agentic-collection" data-layout="list"></ul></div>
       </div>
     </section>
-    <section id="invocation-catalog"></section>
+    <section id="format-panel" data-panel-tab="format" data-panel-label="Format &amp; Data" data-panel-icon="SlidersHorizontal">
+      <div id="format-studio" class="agentic-panel-tab-layout"></div>
+    </section>
+    <section id="tables-panel" data-panel-tab="tables" data-panel-label="Tables" data-panel-icon="Table">
+      <div id="tables-studio" class="agentic-panel-tab-layout"></div>
+    </section>
+    <section id="documents-panel" data-panel-tab="documents" data-panel-label="Documents" data-panel-icon="Type">
+      <div id="documents-studio" class="agentic-panel-tab-layout"></div>
+    </section>
+    <section id="slides-panel" data-panel-tab="slides" data-panel-label="Slides" data-panel-icon="MonitorPlay">
+      <div id="slides-studio" class="agentic-panel-tab-layout"></div>
+    </section>
+    <section id="skills-panel" data-panel-tab="skills" data-panel-label="Skills &amp; Commands" data-panel-icon="SquareTerminal">
+      <section id="invocation-catalog"></section>
+      <section id="facade-studio" class="agentic-panel-section-body" aria-label="Headless Facade command runner"></section>
+    </section>
   </section>
 </body>
 </html>

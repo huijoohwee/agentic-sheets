@@ -6,17 +6,17 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(ASSETS);
-    for (const [name, expected] of Object.entries(PACKED)) {
+    await Promise.all(Object.entries(PACKED).map(async ([name, expected]) => {
       const response = await fetch(new URL(name + '.gz', scope), { cache: 'reload', redirect: 'error' });
-      if (!response.ok) throw new Error('Record view unavailable: ' + name);
+      if (!response.ok) throw new Error('Packed asset unavailable: ' + name);
       const body = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
       if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== expected)
-        throw new Error('Record view integrity failure: ' + name);
+        throw new Error('Packed asset integrity failure: ' + name);
       await cache.put(new URL(name, scope), new Response(body, { headers: {
         'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/javascript',
       } }));
-    }
+    }));
     await self.skipWaiting();
   })());
 });
