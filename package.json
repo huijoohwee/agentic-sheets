@@ -17,7 +17,7 @@
     "build:sheets": "node scripts/build-sheets.mjs --write",
     "check:sheets": "node --test && node scripts/build-sheets.mjs --check",
     "check:annotation-targets": "node scripts/check-annotation-targets.mjs",
-    "check": "npm run check:sheets && npm run check:annotation-targets",
+    "check": "node scripts/check-line-budget.mjs && npm run check:sheets && npm run check:annotation-targets && npm --prefix node_modules/agentic-os run evals",
     "test": "npm run check",
     "setup": "agentic-os setup",
     "doctor": "agentic-os doctor",
