@@ -2,32 +2,77 @@ import { CONTRACT, LIMITS, STARTER_GRID, SheetsError, byteLength, coordinate, ad
 class FormulaError extends Error { constructor(code) { super(code); this.code = code; } }
 const problem = code => { throw new FormulaError(code); };
 const errors = { PARSE: '#PARSE!', REFERENCE: '#REF!', VALUE: '#VALUE!', DIV_ZERO: '#DIV/0!', CYCLE: '#CYCLE!', NUMBER: '#NUM!' };
-const sumName = 'SUM';
-const range = Object.freeze({ name: 'start:end', kind: 'range', description: 'One rectangular range, from its upper-left to lower-right cell.' });
-const sum = Object.freeze({
-  id: 'math.sum', name: sumName, binding: CONTRACT, signature: `${sumName}(${range.name})`,
-  arguments: Object.freeze([range]), summary: 'Adds the numbers in the range. Empty cells count as zero.',
-  example: Object.freeze({ cells: Object.freeze({ A1: 2, A2: 3 }), formula: `=${sumName}(A1:A2)`, result: 5 }),
-});
-const installedFunctions = Object.freeze([sum]);
+
+const argSpec = (name, kind, description) => Object.freeze({ name, kind, description });
+const rangeArg = argSpec('start:end', 'range', 'One rectangular range, from its upper-left to lower-right cell.');
+const indexArg = argSpec('index', 'number', 'One-based position within the flattened series.');
+const offsetArg = argSpec('offset', 'number', 'Step count relative to the one-based index.');
+const fallbackArg = argSpec('fallback', 'number', 'Optional value returned when the shifted index is out of bounds.');
+const windowArg = argSpec('window', 'number', 'Trailing period count, clamped to at least 1.');
+const rateArg = argSpec('rate', 'number', 'Periodic discount rate greater than -1.');
+
+function fnSpec(id, name, args, summary, cells, formula, result) {
+  return Object.freeze({
+    id, name, binding: CONTRACT, signature: `${name}(${args.map(a => a.name).join(', ')})`,
+    arguments: Object.freeze(args), summary,
+    example: Object.freeze({ cells: Object.freeze(cells), formula, result }),
+  });
+}
+
+const installedFunctions = Object.freeze([
+  fnSpec('finance.irr', 'IRR', [rangeArg],
+    'Solves the periodic internal rate of return for cashflows that change sign.',
+    { A1: -100, A2: 125 }, '=IRR(A1:A2)', 0.25),
+  fnSpec('series.lag', 'LAG', [rangeArg, indexArg, offsetArg, fallbackArg],
+    'Returns an earlier value from the flattened series, or fallback when out of bounds.',
+    { A1: 10, A2: 25, A3: 40 }, '=LAG(A1:A3, 3, 1, 0)', 25),
+  fnSpec('series.lead', 'LEAD', [rangeArg, indexArg, offsetArg, fallbackArg],
+    'Returns a later value from the flattened series, or fallback when out of bounds.',
+    { A1: 10, A2: 25, A3: 40 }, '=LEAD(A1:A3, 1, 2, 0)', 40),
+  fnSpec('finance.npv', 'NPV', [rateArg, rangeArg],
+    'Discounts periodic cashflows from period 1 through n at the given rate.',
+    { A1: 50, A2: 75 }, '=NPV(0.25, A1:A2)', 88),
+  fnSpec('series.rolling_avg', 'ROLLING_AVG', [rangeArg, indexArg, windowArg],
+    'Computes the trailing arithmetic mean ending at the one-based index.',
+    { A1: 10, A2: 20, A3: 30 }, '=ROLLING_AVG(A1:A3, 3, 2)', 25),
+  fnSpec('series.rolling_sum', 'ROLLING_SUM', [rangeArg, indexArg, windowArg],
+    'Computes the trailing sum ending at the one-based index.',
+    { A1: 10, A2: 20, A3: 30 }, '=ROLLING_SUM(A1:A3, 3, 2)', 50),
+  fnSpec('math.sum', 'SUM', [rangeArg],
+    'Adds the numbers in the range. Empty cells count as zero.',
+    { A1: 2, A2: 3 }, '=SUM(A1:A2)', 5),
+  fnSpec('series.ytd', 'YTD', [rangeArg, indexArg],
+    'Accumulates the series from the first element through the one-based index.',
+    { A1: 10, A2: 20, A3: 30 }, '=YTD(A1:A3, 2)', 30),
+].sort((a, b) => a.name.localeCompare(b.name)));
+
 export function listFunctions() { return installedFunctions; }
 
-// Keep the recognized name in the lexer identical to the installed workbook binding.
+// Keep the recognized names in the lexer identical to the installed workbook bindings.
+const functionNames = installedFunctions.map(fn => fn.name);
+const functionSet = new Set(functionNames);
+const fnPattern = [...functionNames].sort((a, b) => b.length - a.length).join('|');
 const cellToken = String.raw`\$?[A-Z]+\$?[0-9]+`;
 const isCell = new RegExp(`^${cellToken}$`);
 const addressToken = token => typeof token === 'string' && isCell.test(token) ? token.replaceAll('$', '') : null;
-const nextToken = new RegExp(String.raw`^(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?|^${cellToken}|^${sum.name}\b|^[+*/():,-]`, 'i');
+const nextToken = new RegExp(String.raw`^(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?|^${cellToken}|^(?:${fnPattern})\b|^[+*/():,-]`, 'i');
+
 function scan(source, visit, draft = false) {
   const text = source;
   for (let offset = 1; offset < text.length;) {
     if (/\s/.test(text[offset])) { offset++; continue; }
     const match = nextToken.exec(text.slice(offset));
-    if (!match) return draft && /^\$?[A-Z]*\$?$/i.test(text.slice(offset));
+    if (!match) {
+      if (!draft) return false;
+      const tail = text.slice(offset).toUpperCase();
+      return /^\$?[A-Z]*\$?$/.test(tail) || functionNames.some(name => name.startsWith(tail));
+    }
     offset += match[0].length;
     visit(match[0].toUpperCase(), offset);
   }
   return true;
 }
+
 function rectangle(start, end, bounds) {
   const a = coordinate(addressToken(start), bounds), b = coordinate(addressToken(end), bounds), addresses = [];
   if (b.row < a.row || b.column < a.column) return addresses;
@@ -37,6 +82,7 @@ function rectangle(start, end, bounds) {
   }
   return addresses;
 }
+
 // Inspect bounded, potentially incomplete editor text without reading or changing a workbook.
 export function inspectFormulaDraft(source, caret = source?.length, bounds = STARTER_GRID) {
   const empty = { references: [], functionName: null };
@@ -46,7 +92,7 @@ export function inspectFormulaDraft(source, caret = source?.length, bounds = STA
   let previous = '';
   const recognized = scan(source, (token, end) => {
     if (end <= caret) {
-      if (token === '(') calls.push(previous === sum.name ? previous : null);
+      if (token === '(') calls.push(functionSet.has(previous) ? previous : null);
       if (token === ')') calls.pop();
     }
     tokens.push(token);
@@ -69,8 +115,18 @@ export function inspectFormulaDraft(source, caret = source?.length, bounds = STA
       if (!(failure instanceof SheetsError) || !['REFERENCE', 'LIMIT'].includes(failure.code)) throw failure;
     }
   }
-  return { references: [...references.values()], functionName: calls.includes(sum.name) ? sum.name : null };
+  return { references: [...references.values()], functionName: calls.findLast(Boolean) ?? null };
 }
+
+function validArity(name, count) {
+  if (name === 'SUM' || name === 'IRR') return count >= 1;
+  if (name === 'NPV') return count >= 2;
+  if (name === 'YTD') return count === 2;
+  if (name === 'ROLLING_SUM' || name === 'ROLLING_AVG') return count === 3;
+  if (name === 'LAG' || name === 'LEAD') return count === 3 || count === 4;
+  return false;
+}
+
 export function compileFormula(source, bounds = STARTER_GRID) {
   const tokens = [], ends = [], dependencies = new Set(), references = [];
   requireValue(typeof source === 'string' && source.startsWith('='), 'INVALID_CELL', 'Formula must begin with =');
@@ -98,19 +154,27 @@ export function compileFormula(source, bounds = STARTER_GRID) {
     requireValue(depth <= LIMITS.depth, 'LIMIT', 'Formula nesting limit exceeded');
     const token = tokens[index++];
     if (token === '(') { const node = expression(depth + 1); take(')'); return node; }
-    if (token === sum.name) {
+    if (functionSet.has(token)) {
       take('(');
-      const first = index++;
-      if (!isCell.test(tokens[first])) problem('REFERENCE');
-      take(':');
-      const last = index++;
-      if (!isCell.test(tokens[last])) problem('REFERENCE');
+      const args = [];
+      if (tokens[index] !== ')') {
+        while (true) {
+          if (isCell.test(tokens[index]) && tokens[index + 1] === ':') {
+            const first = index++;
+            take(':');
+            const last = index++;
+            if (!isCell.test(tokens[last])) problem('REFERENCE');
+            args.push({ kind: 'range', items: reference(first, last).map(ref) });
+          } else {
+            args.push(expression(depth + 1));
+          }
+          if (tokens[index] === ',') { index++; continue; }
+          break;
+        }
+      }
       take(')');
-      const addresses = reference(first, last);
-      // Preserve the public dependency order for existing workbooks.
-      dependencies.add(addresses[0]);
-      dependencies.add(addresses.at(-1));
-      return { kind: 'sum', items: addresses.map(ref) };
+      if (!validArity(token, args.length)) problem('PARSE');
+      return { kind: 'call', name: token, args };
     }
     if (isCell.test(token)) return ref(reference(index - 1, index - 1)[0]);
     if (token && /^(?:\d|\.)/.test(token)) {
@@ -143,6 +207,48 @@ export function compileFormula(source, bounds = STARTER_GRID) {
 export function extractFormulaReferences(source, bounds = STARTER_GRID) {
   return compileFormula(source, bounds).references;
 }
+
+const IRR_KNOTS = [-0.99, -0.9, -0.75, -0.5, -0.25, -0.1, 0, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10];
+function solveIrr(flat, step) {
+  let hasPos = false, hasNeg = false;
+  for (const v of flat) { if (v > 0) hasPos = true; else if (v < 0) hasNeg = true; }
+  if (!hasPos || !hasNeg) problem('NUMBER');
+  const npvAt = r => {
+    const u = 1 / (1 + r);
+    let acc = 0;
+    for (let i = flat.length - 1; i >= 0; i--) acc = acc * u + flat[i];
+    return acc;
+  };
+  let best = null;
+  for (let i = 0; i < IRR_KNOTS.length; i++) {
+    const r = IRR_KNOTS[i], f = npvAt(r);
+    if (f === 0) return r === 0 ? 0 : r;
+    if (i > 0) {
+      const prevR = IRR_KNOTS[i - 1], prevF = npvAt(prevR);
+      if ((prevF > 0) !== (f > 0)) {
+        const dist = Math.min(Math.abs(prevR), Math.abs(r));
+        if (!best || dist < best.dist) best = { lo: prevR, flo: prevF, hi: r, fhi: f, dist };
+      }
+    }
+  }
+  if (!best) problem('NUMBER');
+  let { lo, flo, hi, fhi } = best, x0 = lo, f0 = flo, x1 = hi, f1 = fhi;
+  for (let iter = 0; iter < 64; iter++) {
+    step();
+    let next = (lo + hi) / 2;
+    if (iter % 2 === 0 && Number.isFinite(f0) && Number.isFinite(f1) && f1 !== f0) {
+      const secant = x1 - f1 * (x1 - x0) / (f1 - f0), margin = 0.05 * (hi - lo);
+      if (secant > lo + margin && secant < hi - margin) next = secant;
+    }
+    const fn = npvAt(next);
+    if (fn === 0 || hi - lo <= 1e-9) return Math.abs(next) < 1e-12 ? 0 : next;
+    x0 = x1; f0 = f1; x1 = next; f1 = fn;
+    if ((fn > 0) === (flo > 0)) { lo = next; flo = fn; } else { hi = next; fhi = fn; }
+  }
+  const mid = (lo + hi) / 2;
+  return Math.abs(mid) < 1e-12 ? 0 : mid;
+}
+
 export function calculate(workbook, visitDependencies) {
   const compiled = new Map(), results = {}, visiting = new Set();
   let edges = 0, steps = 0;
@@ -166,12 +272,46 @@ export function calculate(workbook, visitDependencies) {
     if (typeof result.value !== 'number') problem('VALUE');
     return result.value;
   }
+  const evalSeries = arg => arg.kind === 'range' ? arg.items.map(evaluate) : [evaluate(arg)];
+  const evalScalar = arg => {
+    if (arg.kind !== 'range') return evaluate(arg);
+    if (arg.items.length !== 1) problem('VALUE');
+    return evaluate(arg.items[0]);
+  };
+  function evaluateCall(name, args) {
+    if (name === 'SUM') return args.flatMap(evalSeries).reduce((acc, v) => acc + v, 0);
+    if (name === 'LAG' || name === 'LEAD') {
+      const flat = evalSeries(args[0]), idx = Math.round(evalScalar(args[1])), off = Math.round(evalScalar(args[2]));
+      const fb = args.length === 4 ? evalScalar(args[3]) : 0;
+      const pos = name === 'LAG' ? idx - 1 - off : idx - 1 + off;
+      return pos >= 0 && pos < flat.length ? flat[pos] : fb;
+    }
+    if (name === 'YTD') {
+      const flat = evalSeries(args[0]), end = Math.min(flat.length, Math.max(0, Math.round(evalScalar(args[1]))));
+      let sum = 0;
+      for (let i = 0; i < end; i++) sum += flat[i];
+      return sum;
+    }
+    if (name === 'ROLLING_SUM' || name === 'ROLLING_AVG') {
+      const flat = evalSeries(args[0]), end = Math.min(flat.length, Math.max(0, Math.round(evalScalar(args[1]))));
+      const w = Math.max(1, Math.round(evalScalar(args[2]))), slice = flat.slice(Math.max(0, end - w), end);
+      if (!slice.length) return 0;
+      const sum = slice.reduce((acc, v) => acc + v, 0);
+      return name === 'ROLLING_SUM' ? sum : sum / slice.length;
+    }
+    if (name === 'NPV') {
+      const rate = evalScalar(args[0]);
+      if (rate <= -1) problem('DIV_ZERO');
+      return args.slice(1).flatMap(evalSeries).reduce((acc, cf, i) => acc + cf / ((1 + rate) ** (i + 1)), 0);
+    }
+    return solveIrr(args.flatMap(evalSeries), step);
+  }
   function evaluate(node) {
     step();
     if (node.kind === 'number') return node.value;
     if (node.kind === 'ref') return numeric(node.address);
     if (node.kind === 'unary') return node.op === '-' ? -evaluate(node.node) : evaluate(node.node);
-    if (node.kind === 'sum') return node.items.reduce((sum, item) => sum + evaluate(item), 0);
+    if (node.kind === 'call') return evaluateCall(node.name, node.args);
     const left = evaluate(node.left), right = evaluate(node.right);
     if (node.op === '/' && right === 0) problem('DIV_ZERO');
     return node.op === '+' ? left + right : node.op === '-' ? left - right : node.op === '*' ? left * right : left / right;
