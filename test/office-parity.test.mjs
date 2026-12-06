@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CONTRACT, calculate, executeWorkbook, sampleCells, validateWorkbook } from '../sheets/core.mjs';
+import { OFFICE_TOOLS, createWorkbookFacade } from '../sheets/facade.mjs';
 import {
-  CONTRACT, OFFICE_CONTRACT, OFFICE_TOOLS, applyOfficeCommand, bindLiveTokens, calculate,
-  createOfficeWorkbook, createRichSampleOfficeWorkbook, createWorkbookFacade, evaluateOfficeWorkbook,
-  evaluateSheetView, executeWorkbook, exportDocumentDocx, exportPresentationPptx, exportSheetCsv,
-  exportWorkbookXlsx, extractDocumentTextFromDocx, extractOfficeReferences, extractPresentationFromPptx,
-  formatCellValue, importSheetCsv, importWorkbookXlsx, inspectOfficeFormulaDraft, lintPresentationDeck,
-  listOfficeFunctions, projectActiveSheetToV1, redoOffice, sampleCells, summarizeSelectionRange,
-  undoOffice, upgradeV1ToOffice, validateWorkbook,
-} from '../sheets/core.mjs';
+  applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook,
+  evaluateSheetView, formatCellValue, lintPresentationDeck, projectActiveSheetToV1, redoOffice,
+  undoOffice, upgradeV1ToOffice,
+} from '../sheets/workbook-model.mjs';
+import { OFFICE_CONTRACT, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft,
+  listOfficeFunctions, summarizeSelectionRange } from '../sheets/formula-engine.mjs';
+import {
+  exportDocumentDocx, exportPresentationPptx, exportSheetCsv, exportWorkbookXlsx,
+  extractDocumentTextFromDocx, extractPresentationFromPptx, importSheetCsv, importWorkbookXlsx,
+} from '../sheets/exchange.mjs';
 
 test('all 81 functions across 8 categories are frozen and evaluate their advertised examples', () => {
   const all = listOfficeFunctions();
@@ -28,6 +32,11 @@ test('all 81 functions across 8 categories are frozen and evaluate their adverti
     assert.equal(cellRes.error, undefined, `${fn.name} errored: ${cellRes.error}`);
     assert.equal(cellRes.value, fn.example.result, `${fn.name} mismatch`);
   }
+  const byName = new Map(all.map(fn => [fn.name, fn]));
+  assert.equal(byName.size, all.length, 'Function names must be unique');
+  assert.equal(byName.get('LAG')?.signature, 'LAG(range, index, offset, [fallback])');
+  assert.equal(byName.get('ROLLING_SUM')?.signature, 'ROLLING_SUM(range, index, window)');
+  assert.equal(byName.get('ROLLING_AVG')?.signature, 'ROLLING_AVG(range, index, window)');
 });
 
 test('formula engine operators, cross-sheet refs, named ranges, time-series, lookups, and error codes', () => {

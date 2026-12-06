@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(root, 'sheets/dist');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
-const packedModules = ['formula-engine.mjs', 'workbook-model.mjs', 'facade.mjs', 'exchange.mjs', 'workbench.mjs'];
+const packedModules = ['formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'workbook-model.mjs', 'facade.mjs', 'exchange.mjs', 'workbench.mjs'];
 export async function buildSheetsArtifact() {
   const files = new Map(), inputs = [];
   async function input(path) {

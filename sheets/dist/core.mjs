@@ -97,8 +97,3 @@ export function sampleCells() {
   return { A1: t('Item'), B1: t('Quantity'), C1: t('Unit price'), D1: t('Amount'),
     A2: t('Seats'), B2: n(2), C2: n(25), D2: f('=B2*C2'), A3: t('Support'), B3: n(3), C3: n(10), D3: f('=B3*C3'), A4: t('Total'), D4: f('=SUM(D2:D3)') };
 }
-export { OFFICE_CONTRACT } from './schema.mjs';
-export { evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft, listOfficeFunctions, summarizeSelectionRange } from './formula-engine.mjs';
-export { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, lintPresentationDeck, projectActiveSheetToV1, redoOffice, undoOffice, upgradeV1ToOffice } from './workbook-model.mjs';
-export { OFFICE_TOOLS, createWorkbookFacade } from './facade.mjs';
-export { exportDocumentDocx, exportPresentationPptx, exportSheetCsv, exportWorkbookXlsx, extractDocumentTextFromDocx, extractPresentationFromPptx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';

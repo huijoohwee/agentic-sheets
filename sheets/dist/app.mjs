@@ -43,7 +43,8 @@ export function mountInlineEditor(host, { value, label, describedBy, onInput, on
 }
 
 import { CONTRACT, LIMITS, calculate, calculateWithReferences, decodeSnapshot, encodeSnapshot, inspectFormulaDraft, listFunctions, sampleCells } from './core.mjs';
-import { addressOf, columnLabel, coordinate, fitsGrid, parseA1Range, parseInput, inputOf } from './schema.mjs';
+import { addressOf, columnLabel, coordinate, fitsGrid, parseInput, inputOf } from './schema.mjs';
+import { parseA1Range } from './formula-engine.mjs';
 import { createSheetsStore } from './storage.mjs';
 import { createOfficeWorkbench } from './workbench.mjs';
 const $ = id => document.getElementById(id);
