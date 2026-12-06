@@ -10,9 +10,5 @@
   "sheets/dist/record-views.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/record-views.mjs"
-  },
-  "sheets/dist/formula-engine.mjs": {
-    "owner": "agentic-sheets",
-    "source": "sheets/formula-engine.mjs"
   }
 }
