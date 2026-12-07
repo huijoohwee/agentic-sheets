@@ -25,8 +25,13 @@ function normalizeSheet(raw = {}, index = 0) {
   return sheet;
 }
 
+function validateTableRows(table) {
+  requireValue(!Array.isArray(table?.rows) || table.rows.length <= OFFICE_LIMITS.tableRows, 'LIMIT', `Table row limit exceeded (${OFFICE_LIMITS.tableRows})`);
+}
+
 export function createOfficeWorkbook(options = {}) {
-  const sheets = {}, sheetOrder = [];
+  const sheets = {}, sheetOrder = [], tables = clone(options.tables || {});
+  Object.values(tables).forEach(validateTableRows);
   const rawList = options.sheets ? (Array.isArray(options.sheets) ? options.sheets : Object.entries(options.sheets).map(([id, s]) => ({ sheetId: id, ...s }))) : [];
   rawList.forEach((s, i) => { const ns = normalizeSheet(s, i); sheets[ns.sheetId] = ns; sheetOrder.push(ns.sheetId); });
   if (!sheetOrder.length) {
@@ -38,7 +43,7 @@ export function createOfficeWorkbook(options = {}) {
     contract: OFFICE_CONTRACT, workbookId: String(options.workbookId || 'workbook_1'),
     name: String(options.name || 'Office Workbook').trim() || 'Office Workbook',
     revision: Math.max(1, Math.trunc(options.revision || 1)), activeSheetId, sheetOrder, sheets,
-    namedRanges: clone(options.namedRanges || {}), tables: clone(options.tables || {}),
+    namedRanges: clone(options.namedRanges || {}), tables,
     documents: clone(options.documents || {}), presentations: clone(options.presentations || {}),
     comments: clone(options.comments || []), undoStack: [], redoStack: [],
   };
@@ -251,7 +256,7 @@ export function applyOfficeCommand(officeBook, command) {
       if (p.documentId && next.documents[p.documentId]) next.documents[p.documentId].markdown = String(next.documents[p.documentId].markdown || '').replace(rx, repl);
       break;
     }
-    case 'upsertTable': { const t = clone(p.table || p); delete t.type; requireValue(t.id, 'INVALID_ID', 'Table id required'); next.tables[t.id] = t; break; }
+    case 'upsertTable': { const t = clone(p.table || p); delete t.type; requireValue(t.id, 'INVALID_ID', 'Table id required'); validateTableRows(t); next.tables[t.id] = t; break; }
     case 'deleteTable': delete next.tables[p.tableId || p.id]; break;
     case 'upsertDocument': { const d = clone(p.document || p); delete d.type; requireValue(d.id, 'INVALID_ID', 'Document id required'); next.documents[d.id] = d; break; }
     case 'deleteDocument': delete next.documents[p.documentId || p.id]; break;

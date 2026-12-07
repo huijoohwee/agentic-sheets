@@ -1,6 +1,6 @@
 import { addressOf } from './schema.mjs';
 
-export const OFFICE_LIMITS = Object.freeze({ sheets: 32, rows: 512, columns: 128, undoDepth: 64, formulaBytes: 1024, textBytes: 8192, steps: 65536 });
+export const OFFICE_LIMITS = Object.freeze({ sheets: 32, rows: 512, columns: 128, tableRows: 2000, undoDepth: 64, formulaBytes: 1024, textBytes: 8192, steps: 65536 });
 export function parseA1Ref(token, bounds = OFFICE_LIMITS) {
   const m = typeof token === 'string' && /^(\$?)([A-Za-z]{1,2})(\$?)([1-9]\d{0,2})$/.exec(token.trim());
   if (!m) return null;
