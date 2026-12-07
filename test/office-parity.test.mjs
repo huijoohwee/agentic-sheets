@@ -5,7 +5,7 @@ import { OFFICE_TOOLS, createWorkbookFacade } from '../sheets/facade.mjs';
 import {
   applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook,
   evaluateSheetView, formatCellValue, lintPresentationDeck, projectActiveSheetToV1, redoOffice,
-  undoOffice, upgradeV1ToOffice,
+  OFFICE_LIMITS, undoOffice, upgradeV1ToOffice,
 } from '../sheets/workbook-model.mjs';
 import { OFFICE_CONTRACT, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft,
   listOfficeFunctions, summarizeSelectionRange } from '../sheets/formula-engine.mjs';
@@ -285,6 +285,78 @@ test('Facade FWorkbook, FWorksheet, FRange, cancellable onBeforeCommandExecute, 
   const toolRead = api.invokeTool('sheets_read_range', { sheet: 'Sheet1', range: 'B2:B3' });
   assert.equal(toolRead.summary.sum, 5000);
   assert.ok(changes.length > 5);
+});
+
+const relationalTable = (id, count) => ({
+  id, columns: [{ id: 'key', name: 'Key' }],
+  rows: Array.from({ length: count }, (_, i) => ({ id: `row_${i + 1}`, key: i + 1 })),
+});
+const tableRowLimitError = { name: 'SheetsError', code: 'LIMIT', message: 'Table row limit exceeded (2000)' };
+
+test('relational table row bound applies per table at workbook creation and preserves minimal tables', () => {
+  assert.equal(OFFICE_LIMITS.tableRows, 2000);
+  const tables = { first: relationalTable('first', 2000), second: relationalTable('second', 2000), legacy: { id: 'legacy' }, minimal: {} };
+  const book = createOfficeWorkbook({ tables });
+  assert.deepEqual(book.tables, tables);
+  assert.notEqual(book.tables.first.rows, tables.first.rows);
+  const options = { tables: { ...tables, oversized: relationalTable('oversized', 2001) } };
+  const before = structuredClone(options);
+  assert.throws(() => createOfficeWorkbook(options), tableRowLimitError);
+  assert.deepEqual(options, before);
+});
+
+test('relational table upserts accept 2000 rows and reject 2001 without mutating model history', () => {
+  let book = createOfficeWorkbook();
+  book = applyOfficeCommand(book, { type: 'upsertTable', table: { id: 'legacy' } });
+  book = applyOfficeCommand(book, { type: 'upsertTable', table: relationalTable('accepted', 2000) });
+  assert.equal(book.tables.accepted.rows.length, 2000);
+  book = undoOffice(applyOfficeCommand(book, { type: 'setWorkbookName', name: 'Pending rename' }));
+  const before = structuredClone(book);
+  assert.ok(before.undoStack.length > 0 && before.redoStack.length > 0);
+  for (const id of ['oversized', 'accepted']) {
+    const table = relationalTable(id, 2001);
+    for (const command of [{ type: 'upsertTable', table }, { type: 'upsertTable', ...table }, { type: 'upsertTable', payload: { table } }]) {
+      assert.throws(() => applyOfficeCommand(book, command), tableRowLimitError);
+      assert.deepEqual(book, before);
+    }
+  }
+  const replacement = relationalTable('accepted', 2000);
+  replacement.rows[0].key = 'replacement';
+  const next = applyOfficeCommand(book, { type: 'upsertTable', table: replacement });
+  assert.deepEqual(next.tables.accepted, replacement);
+  assert.deepEqual(next.tables.legacy, { id: 'legacy' });
+  assert.deepEqual(book, before);
+});
+
+test('facade relational table rejection preserves tables, revision, undo/redo and successful-command callbacks', () => {
+  const changes = [], after = [];
+  const api = createWorkbookFacade(null, { onChange: (_book, cmd) => changes.push(cmd.type) });
+  api.onCommandExecuted(cmd => after.push(cmd.type));
+  const wb = api.getActiveWorkbook(), accepted = relationalTable('accepted', 2000);
+  wb.addTable({ id: 'legacy' });
+  assert.deepEqual(wb.addTable(accepted), accepted);
+  assert.deepEqual(changes, ['upsertTable', 'upsertTable']);
+  assert.deepEqual(after, changes);
+  wb.setName('Pending rename');
+  const before = structuredClone(api.undo()), saved = wb.save();
+  const callbacks = [...changes];
+  assert.ok(before.undoStack.length > 0 && before.redoStack.length > 0);
+  for (const id of ['oversized', 'accepted']) {
+    assert.throws(() => wb.addTable(relationalTable(id, 2001)), tableRowLimitError);
+    assert.deepEqual(wb.getTableList(), Object.values(before.tables));
+    assert.deepEqual(wb.save(), saved);
+    assert.equal(wb.save().revision, before.revision);
+    assert.deepEqual(changes, callbacks);
+    assert.deepEqual(after, callbacks);
+  }
+  const expectedRedo = redoOffice(before);
+  assert.deepEqual(api.redo(), expectedRedo);
+  assert.equal(wb.getName(), 'Pending rename');
+  assert.deepEqual(api.undo(), undoOffice(expectedRedo));
+  assert.deepEqual(api.undo().tables, { legacy: { id: 'legacy' } });
+  assert.deepEqual(api.redo().tables, before.tables);
+  assert.deepEqual(changes, [...callbacks, 'redo', 'undo', 'undo', 'redo']);
+  assert.deepEqual(after, changes);
 });
 
 test('deterministic OOXML (.xlsx, .docx, .pptx) and RFC 4180 CSV round-trips', () => {
