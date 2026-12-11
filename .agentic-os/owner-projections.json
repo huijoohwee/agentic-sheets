@@ -3,12 +3,40 @@
     "owner": "agentic-sheets",
     "source": "sheets/core.mjs"
   },
+  "sheets/dist/exchange.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/exchange.mjs"
+  },
+  "sheets/dist/facade.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/facade.mjs"
+  },
   "sheets/dist/formula.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs"
   },
+  "sheets/dist/formula-catalog.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-catalog.mjs"
+  },
+  "sheets/dist/formula-engine.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-engine.mjs"
+  },
+  "sheets/dist/formula-stats.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-stats.mjs"
+  },
+  "sheets/dist/formula-v1.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-v1.mjs"
+  },
   "sheets/dist/record-views.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/record-views.mjs"
+  },
+  "sheets/dist/workbench.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/workbench.mjs"
   }
 }
