@@ -6,6 +6,8 @@ Agentic Sheets is an offline-first local workbook and multi-modal Office Suite w
 
 Use Node 22.22 or later. The core, Office Suite modules, browser workbench, builder, and tests use platform APIs with zero external runtime dependencies. Run `npm test` to check line and byte budgets, unit suites, sealed artifacts, and annotation targets; `npm run build:sheets` to regenerate `sheets/dist/`; and `npm run dev` to open the editor at http://127.0.0.1:4177/agentic-sheets/. A first online visit primes the scoped service worker (decompressing packed modules into Cache Storage) for full offline reload.
 
+For a local Lark CLI-backed preview path, set `AGENTIC_SHEETS_LARK_CLI_PREVIEW=1` together with the Gateway Lark env contract, then request `http://127.0.0.1:4177/agentic-sheets/lark-cli-preview.json`. The dev server resolves the sibling `agentic-gateway` repo by default or honors `AGENTIC_GATEWAY_ROOT` when provided.
+
 With the dev server running and Playwright available, run `node test-browser/formula-editor.mjs` to exercise inline formula editing and multi-tab conflict handling across desktop, touch, and forced-colors contexts. Run `node test-browser/function-discovery.mjs <candidate-url> [predecessor-url]` to verify offline multi-tab studio discovery, keyboard/touch editing, and snapshot compatibility across releases.
 
 ## Headless use & Facade API

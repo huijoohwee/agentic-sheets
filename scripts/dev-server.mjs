@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { previewRevisionHeaders } from 'agentic-os/dev-release';
+import { readSheetsLarkCliPreview } from './lark-cli-preview.mjs';
 
 const revisionHeaders = previewRevisionHeaders(fileURLToPath(new URL('..', import.meta.url)));
 const dist = new URL('../sheets/dist/', import.meta.url);
@@ -24,6 +25,23 @@ const server = createServer(async (req, res) => {
   if (pathname === '/' || pathname === '/agentic-sheets') {
     res.writeHead(308, { location: prefix }).end();
     return;
+  }
+  if (pathname === prefix + 'lark-cli-preview.json') {
+    try {
+      const preview = await readSheetsLarkCliPreview();
+      if (!preview) {
+        const body = Buffer.from(JSON.stringify({ error: 'Set AGENTIC_SHEETS_LARK_CLI_PREVIEW=1 with the Lark env contract' }));
+        res.writeHead(404, { ...revisionHeaders, 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'content-length':body.length, 'content-type':'application/json; charset=utf-8' }).end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+      const body = Buffer.from(JSON.stringify(preview));
+      res.writeHead(200, { ...revisionHeaders, 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'content-length':body.length, 'content-type':'application/json; charset=utf-8' }).end(req.method === 'HEAD' ? undefined : body);
+      return;
+    } catch (error) {
+      const body = Buffer.from(JSON.stringify({ error: error.message }));
+      res.writeHead(500, { ...revisionHeaders, 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'content-length':body.length, 'content-type':'application/json; charset=utf-8' }).end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
   }
   const file = routes.get(pathname);
   if (!file) { res.writeHead(404).end(); return; }
