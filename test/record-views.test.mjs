@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createWorkbookFacade } from 'agentic-sheets/facade';
 import { projectCells } from '../sheets/record-views.mjs';
 import { buildSheetsArtifact } from '../scripts/build-sheets.mjs';
+import { readSheetsLarkCliPreview } from '../scripts/lark-cli-preview.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const workspaceRoot = repoRoot.includes('/.worktrees/')
@@ -144,11 +145,10 @@ test('workspace Gateway CLI host example drives a Sheets workbook through env co
   let externalCalls = 0;
   globalThis.fetch = async () => { externalCalls++; throw Error('CLI-backed host example forbids network access'); };
   try {
-    const { createExampleLarkCliHostFromEnv } = await importGatewayModule('agentic-gateway/docs/lark-cli-host-example', 'docs/lark-cli-host-example.mjs');
-    const { projectLarkBaseSnapshot } = await importGatewayModule('agentic-gateway/connectors/lark-base', 'connectors/lark-base.mjs');
     const identifier = prefix => prefix + randomUUID().replaceAll('-', '');
     const principalId = identifier('ou_');
     const env = {
+      AGENTIC_SHEETS_LARK_CLI_PREVIEW: '1',
       AGENTIC_GATEWAY_LARK_PROFILE: 'cli_app',
       AGENTIC_GATEWAY_LARK_CWD: '/tmp/agentic-sheets-lark-cli-example',
       AGENTIC_GATEWAY_LARK_BASE_SOURCE_ID: identifier('source_'),
@@ -187,9 +187,8 @@ test('workspace Gateway CLI host example drives a Sheets workbook through env co
         { record_id: 'rec_2', fields: { Done: true, Title: '=1+1' } },
       ], has_more: false } }), '');
     };
-    const host = createExampleLarkCliHostFromEnv(env, { execFileImpl });
-    const snapshot = await host.baseClient.read();
-    const projection = projectLarkBaseSnapshot(snapshot, { id: randomUUID(), name: 'CLI example handoff' });
+    const preview = await readSheetsLarkCliPreview({ env, execFileImpl });
+    const projection = preview.projection;
     const workbook = createWorkbookFacade().getActiveWorkbook();
     workbook.addTable(projection.table);
     const range = workbook.getActiveSheet().getRange('A1:B3');
