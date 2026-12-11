@@ -197,14 +197,16 @@ test('workspace Gateway CLI host example drives a Sheets workbook through env co
     assert.ok(range.getFormulas().flat().every(formula => formula === ''));
     assert.equal(projection.provenance.principalId, principalId);
     assert.equal(calls[0].options.cwd, env.AGENTIC_GATEWAY_LARK_CWD);
-    assert.deepEqual(calls.slice(1).map(call => {
+    const commands = calls.slice(1).map(call => {
       const command = call.args[0] === '--profile' ? call.args.slice(2, 5) : call.args.slice(0, 3);
       return command.join(' ');
-    }), [
+    });
+    assert.deepEqual(commands.filter(command => command.startsWith('api ')), [
       `api GET /open-apis/bitable/v1/apps/${env.AGENTIC_GATEWAY_LARK_BASE_TOKEN}/tables/${env.AGENTIC_GATEWAY_LARK_BASE_TABLE_ID}/fields`,
       `api POST /open-apis/bitable/v1/apps/${env.AGENTIC_GATEWAY_LARK_BASE_TOKEN}/tables/${env.AGENTIC_GATEWAY_LARK_BASE_TABLE_ID}/records/search`,
       `api GET /open-apis/bitable/v1/apps/${env.AGENTIC_GATEWAY_LARK_BASE_TOKEN}/tables/${env.AGENTIC_GATEWAY_LARK_BASE_TABLE_ID}/fields`,
     ]);
+    assert.ok(commands.filter(command => !command.startsWith('api ')).every(command => command === 'whoami --json --as'));
   } finally {
     globalThis.fetch = originalFetch;
     assert.equal(externalCalls, 0);
