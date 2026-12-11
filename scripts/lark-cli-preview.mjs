@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFile as nodeExecFile } from 'node:child_process';
@@ -8,17 +9,21 @@ const workspaceRoot = repoRoot.includes('/.worktrees/')
   : resolve(repoRoot, '..');
 const defaultGatewayRoot = resolve(workspaceRoot, 'agentic-gateway');
 
-async function importGatewayModule(packagePath, relativePath, gatewayRoot) {
-  try { return await import(packagePath); }
-  catch { return import(pathToFileURL(resolve(gatewayRoot, relativePath)).href); }
+function providesProjection(module) {
+  return typeof module?.createLarkBaseClient === 'function' && typeof module?.projectLarkBaseSnapshot === 'function';
 }
 
 async function importGatewayBaseModule(gatewayRoot) {
-  const module = await importGatewayModule('agentic-gateway/connectors/lark-base', 'connectors/lark-base.mjs', gatewayRoot);
-  if (typeof module.createLarkBaseCliClient === 'function' && typeof module.projectLarkBaseSnapshot === 'function') return module;
-  const fallback = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/lark-base.mjs')).href);
-  if (typeof fallback.createLarkBaseCliClient === 'function' && typeof fallback.projectLarkBaseSnapshot === 'function') return fallback;
-  return module;
+  try {
+    const module = await import('agentic-gateway/connectors/lark-base');
+    if (providesProjection(module)) return module;
+  } catch {}
+  const sourcePath = resolve(gatewayRoot, 'connectors/lark-base.mjs');
+  if (existsSync(sourcePath)) {
+    const module = await import(pathToFileURL(sourcePath).href);
+    if (providesProjection(module)) return module;
+  }
+  throw new TypeError('Sheets Lark CLI preview requires agentic-gateway/connectors/lark-base or a valid AGENTIC_GATEWAY_ROOT');
 }
 
 function requirePreview(value, message) {
