@@ -13,6 +13,11 @@ const workspaceRoot = repoRoot.includes('/.worktrees/')
   : resolve(repoRoot, '..');
 const gatewayRoot = process.env.AGENTIC_GATEWAY_ROOT ?? resolve(workspaceRoot, 'agentic-gateway');
 
+async function importGatewayModule(packagePath, relativePath) {
+  try { return await import(packagePath); }
+  catch { return import(pathToFileURL(resolve(gatewayRoot, relativePath)).href); }
+}
+
 test('record projections retain cell coordinates, calculated errors and literal display values', () => {
   const text = '<b>text</b>';
   const rows = projectCells({ A10: { type: 'formula' }, AA1: { type: 'text' }, B1: { type: 'boolean' } },
@@ -50,11 +55,11 @@ test('installed Gateway read-only clients preserve literal workbook handoffs wit
   let externalCalls = 0;
   globalThis.fetch = async () => { externalCalls++; throw Error('Offline handoff forbids network access'); };
   try {
-    const { createLarkBaseClient, projectLarkBaseSnapshot } = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/lark-base.mjs')).href);
-    const { createNotionClient } = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/notion.mjs')).href);
-    const { createAirtableClient } = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/airtable.mjs')).href);
-    const { projectRecordSnapshot } = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/record-snapshot.mjs')).href);
-    const { serializeRecordView } = await import(pathToFileURL(resolve(gatewayRoot, 'transfer/record-export.mjs')).href);
+    const { createLarkBaseClient, projectLarkBaseSnapshot } = await importGatewayModule('agentic-gateway/connectors/lark-base', 'connectors/lark-base.mjs');
+    const { createNotionClient } = await importGatewayModule('agentic-gateway/connectors/notion', 'connectors/notion.mjs');
+    const { createAirtableClient } = await importGatewayModule('agentic-gateway/connectors/airtable', 'connectors/airtable.mjs');
+    const { projectRecordSnapshot } = await importGatewayModule('agentic-gateway/connectors/record-snapshot', 'connectors/record-snapshot.mjs');
+    const { serializeRecordView } = await importGatewayModule('agentic-gateway/transfer/record-export', 'transfer/record-export.mjs');
     for (const provider of ['lark', 'notion', 'airtable']) await t.test(provider, async () => {
       const identifier = prefix => prefix + randomUUID().replaceAll('-', '');
       const sourceId = randomUUID(), principalId = randomUUID(), bearerToken = identifier('synthetic');
@@ -139,8 +144,8 @@ test('workspace Gateway CLI host example drives a Sheets workbook through env co
   let externalCalls = 0;
   globalThis.fetch = async () => { externalCalls++; throw Error('CLI-backed host example forbids network access'); };
   try {
-    const { createExampleLarkCliHostFromEnv } = await import(pathToFileURL(resolve(gatewayRoot, 'docs/lark-cli-host-example.mjs')).href);
-    const { projectLarkBaseSnapshot } = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/lark-base.mjs')).href);
+    const { createExampleLarkCliHostFromEnv } = await importGatewayModule('agentic-gateway/docs/lark-cli-host-example', 'docs/lark-cli-host-example.mjs');
+    const { projectLarkBaseSnapshot } = await importGatewayModule('agentic-gateway/connectors/lark-base', 'connectors/lark-base.mjs');
     const identifier = prefix => prefix + randomUUID().replaceAll('-', '');
     const principalId = identifier('ou_');
     const env = {

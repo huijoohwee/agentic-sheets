@@ -7,11 +7,16 @@ const workspaceRoot = repoRoot.includes('/.worktrees/')
   : resolve(repoRoot, '..');
 const defaultGatewayRoot = resolve(workspaceRoot, 'agentic-gateway');
 
+async function importGatewayModule(packagePath, relativePath, gatewayRoot) {
+  try { return await import(packagePath); }
+  catch { return import(pathToFileURL(resolve(gatewayRoot, relativePath)).href); }
+}
+
 export async function readSheetsLarkCliPreview({ env = process.env, execFileImpl } = {}) {
   if (env.AGENTIC_SHEETS_LARK_CLI_PREVIEW !== '1') return null;
   const gatewayRoot = resolve(env.AGENTIC_GATEWAY_ROOT ?? defaultGatewayRoot);
-  const hostModule = await import(pathToFileURL(resolve(gatewayRoot, 'docs/lark-cli-host-example.mjs')).href);
-  const baseModule = await import(pathToFileURL(resolve(gatewayRoot, 'connectors/lark-base.mjs')).href);
+  const hostModule = await importGatewayModule('agentic-gateway/docs/lark-cli-host-example', 'docs/lark-cli-host-example.mjs', gatewayRoot);
+  const baseModule = await importGatewayModule('agentic-gateway/connectors/lark-base', 'connectors/lark-base.mjs', gatewayRoot);
   const host = hostModule.createExampleLarkCliHostFromEnv(env, execFileImpl ? { execFileImpl } : {});
   if (!host.baseClient) throw new TypeError('Lark CLI preview requires the Base reader env contract');
   const snapshot = await host.baseClient.read();
