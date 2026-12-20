@@ -29,6 +29,7 @@
     "setup": "agentic-os setup",
     "doctor": "agentic-os doctor",
     "lane": "agentic-os start",
+    "end": "agentic-os release-common complete-adlc --apply",
     "land": "agentic-os land",
     "successor": "agentic-os successor",
     "release:common": "agentic-os release-common",
