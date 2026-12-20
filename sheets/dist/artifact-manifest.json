@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "ebafaaf1981044f87be7134c4171b60e9253f7dd897d0084f9f6713bea8b0c21",
+  "sourceDigest": "abe979f554463e49cd7d785a6ec1fb91bc0de635639d6eba8938f70151e3627f",
   "designSystem": {
     "revision": "054c6eeced28a145ff262f05e47af97c0657855d",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
     "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "2572d38db2aeec740c99edccb3c7c675653dcdc0c51cf69fafb8399434385429",
+  "artifactDigest": "5a6bb3e318069129d8ad012c1980f485167cfbb7a0e7e37eb3df9d54b4ba6342",
   "totalBytes": 1088557,
   "installAssetBytes": 345638,
   "baseRevision": "3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
@@ -125,8 +125,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 1730,
-      "sha256": "5f68a4cd7b486c5d9127dcf880df65c6a0dada41541a038a75edd58644743318"
+      "bytes": 1792,
+      "sha256": "82d15b26e1e5ca7ea8e605891699a98c78bf9020156c5f1e7f15c17cbc8e8628"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -463,7 +463,7 @@
     {
       "path": "sw.js",
       "bytes": 3556,
-      "sha256": "11a2805159aedcf025b5929a0ba975e7df7a3cacd190b8758f8f1a6d42090d07"
+      "sha256": "e0609d913cb8c47432d60758ad94bb6940b0f0a6d10d8638ea14155e4940ac66"
     },
     {
       "path": "toolbar-icons.js",
