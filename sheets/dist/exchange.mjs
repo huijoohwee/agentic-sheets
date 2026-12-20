@@ -1,3 +1,4 @@
+import {csvRows} from './csv.mjs';
 import { SheetsError, addressOf, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell } from './formula-engine.mjs';
 import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
@@ -310,17 +311,7 @@ export function exportSheetCsv(inputBook, sheetId = null, { useDisplay = false }
 export function importSheetCsv(csvText, nameOrOpts = {}) {
   const opts = typeof nameOrOpts === 'string' ? { name: nameOrOpts, sheetName: nameOrOpts } : (nameOrOpts || {});
   const { workbook = null, sheetId = 'sheet_1', sheetName = 'Imported CSV', name = sheetName } = opts;
-  const src = String(csvText ?? ''), rows = [];
-  let cur = [], field = '', inQ = false;
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (inQ) { if (ch === '"') { if (src[i + 1] === '"') { field += '"'; i++; } else inQ = false; } else field += ch; }
-    else if (ch === '"') inQ = true;
-    else if (ch === ',') { cur.push(field); field = ''; }
-    else if (ch === '\r' || ch === '\n') { if (ch === '\r' && src[i + 1] === '\n') i++; cur.push(field); rows.push(cur); cur = []; field = ''; }
-    else field += ch;
-  }
-  if (field !== '' || cur.length) { cur.push(field); rows.push(cur); }
+  const rows = csvRows(String(csvText ?? ''), {strict:false});
   const cells = {};
   rows.forEach((row, r) => row.forEach((val, c) => { if (r < OFFICE_LIMITS.rows && c < OFFICE_LIMITS.columns) { const p = parseOfficeCell(val); if (p) cells[addressOf(r, c)] = p; } }));
   return workbook ? applyOfficeCommand(workbook, { type: 'addSheet', name: sheetName, cells }) : createOfficeWorkbook({ name, sheetId, sheetName, cells });

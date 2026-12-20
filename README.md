@@ -58,3 +58,7 @@ const xlsxBytes = exportWorkbookXlsx(api.getActiveWorkbook().save());
 ## Source and delivery
 
 The Sheets v1 engine, browser adapter, and compatibility tests originate at `huijoohwee/agentic-base@5b28d4b46505de115dcef1eaa60937a0db4eb5f4` under the retained MIT license. Shared controls, typography, FloatingPanel, inline editor, and icons are verified against `design/shared-ui-profile.pin.json` from `huijoohwee/agentic-design-system`, and record views are verified against `design/base-views/pin.json` from `huijoohwee/agentic-base`. Auxiliary Office Suite modules are gzip-packed and SHA-256 verified during service worker installation so total offline install transfer stays below `400,000` bytes. The site release owner in `huijoohwee/agentic-graph` owns the `airvio.co/agentic-sheets/` route.
+
+### Literal interchange
+
+Use `agentic-sheets/csv` and `literalRecords(text)` for UTF-8 tables with unique identifier headers, including transit feeds. The strict reader preserves padded IDs, times past midnight and formula-like strings as text. It rejects malformed quotes, ragged rows, more than 128 columns and inputs of 500,000 bytes or more. Use the workbook importer only when spreadsheet cell interpretation is intended.
