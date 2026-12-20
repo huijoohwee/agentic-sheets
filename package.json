@@ -14,6 +14,7 @@
     "./formula-engine": "./sheets/formula-engine.mjs",
     "./model": "./sheets/workbook-model.mjs",
     "./facade": "./sheets/facade.mjs",
+    "./csv": "./sheets/csv.mjs",
     "./exchange": "./sheets/exchange.mjs",
     "./storage": "./sheets/storage.mjs"
   },
