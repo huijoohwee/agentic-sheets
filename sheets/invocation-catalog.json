@@ -1,8 +1,8 @@
 {
   "owner": "huijoohwee/agentic-os",
-  "revision": "174a24f87dec0dfc4801898926771172994bf1ad",
+  "revision": "3267194db8c67d885c01f4aa377270cf971d211f",
   "path": "catalog/invocation.json",
-  "sourceSha256": "sha256:1cf4a4f0d73c054985baf9949ae97d29e1e2bd837fcd9a33e646e040db7ac8e9",
+  "sourceSha256": "sha256:48c49efa288a83cbb0e9050f11cce8bd8a21b0abbc169ee51406393fb48dfe74",
   "entries": [
     {
       "token": "/setup",
@@ -229,13 +229,6 @@
       "object": "read-only"
     },
     {
-      "token": "@agent:",
-      "summary": "Caller agent label; not authentication or authority.",
-      "subject": "Binding",
-      "verb": "Unspecified",
-      "object": "agent"
-    },
-    {
       "token": "@memory-store:",
       "summary": "Select workspace enrollment; arbitrary or runtime stores are refused.",
       "subject": "Binding",
@@ -271,11 +264,32 @@
       "object": "skill"
     },
     {
+      "token": "/agent.discover",
+      "summary": "Read pinned portable agent role metadata offline.",
+      "subject": "Command",
+      "verb": "agent",
+      "object": "agent"
+    },
+    {
+      "token": "/agent.load",
+      "summary": "Read one verified portable agent definition offline.",
+      "subject": "Command",
+      "verb": "agent",
+      "object": "agent"
+    },
+    {
       "token": "@skill:",
       "summary": "Select a portable skill by its published identity.",
       "subject": "Binding",
       "verb": "Unspecified",
       "object": "skill"
+    },
+    {
+      "token": "@agent:",
+      "summary": "Select a portable role definition; the host retains execution and authority.",
+      "subject": "Binding",
+      "verb": "Unspecified",
+      "object": "agent"
     }
   ]
 }
