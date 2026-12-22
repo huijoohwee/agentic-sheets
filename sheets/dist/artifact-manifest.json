@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "263d323142dd708c426f029bcbbd40b8539dbec2fe0430c6448b1b98dbcd3008",
+  "sourceDigest": "5a0db5e716cd23c81812d8ada097552a2983c82d6e8de061df6c61145cbbb269",
   "designSystem": {
     "revision": "054c6eeced28a145ff262f05e47af97c0657855d",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
     "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "62552425f678fcc5253fda1aba4c866b4fb7f06ef93624af13dd4b605999572b",
+  "artifactDigest": "599f1d85288e132b7c9fb33a79f8f60342603c1e0984e6d1068b2afd56a8cec9",
   "totalBytes": 1088864,
   "installAssetBytes": 345945,
   "baseRevision": "3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4190,
-      "sha256": "5ab1dce0cf48e8ec16cdf561b3633eb3fcc31c0c026605bc8ce00ec28548a0c3"
+      "sha256": "309fd6e91c6284632aa089c708081890ad125d4367a637804a9c18c542e69905"
     },
     {
       "path": "package.json",
       "bytes": 1792,
-      "sha256": "0a62f56bbf2b2526f2d0f2cad28692c551938db9b6df869251c46d3bd4b0b5fe"
+      "sha256": "cf549ad5e709cf58d0a09e4788cd602813af73675286a31c32e244737dc20a53"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -196,7 +196,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8415,
-      "sha256": "9c7be348c745f3ad98ff95b6a5fb626edc178d8ec38b9a524fffe3b312e3c811"
+      "sha256": "2f01c33f676a40fb22da16651feb4ba018ab3de228e3cd5f00703d79c22421c9"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -463,7 +463,7 @@
     {
       "path": "sw.js",
       "bytes": 3556,
-      "sha256": "fc825a046e380c6afaada28e651b61604ef8f840aa3ff3a953ee177afac19a5e"
+      "sha256": "f0d594dabb2d467c9af91f89bbbeb193bdcf829d11e60c23f415f3a01108ad80"
     },
     {
       "path": "toolbar-icons.js",
