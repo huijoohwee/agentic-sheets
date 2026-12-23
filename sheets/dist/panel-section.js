@@ -1,16 +1,6 @@
-import { createDesignIcon } from './toolbar-icons.js'
+import { createDisclosureChevron } from './toolbar-icons.js'
 
-export function createDisclosureChevron(doc, expanded = false, direction = 'down', multiple = false) {
-  const control = doc.createElement('span')
-  control.className = 'agentic-disclosure-control'
-  control.dataset.expanded = String(expanded)
-  control.dataset.direction = direction
-  control.setAttribute('aria-hidden', 'true')
-  const icon = createDesignIcon(multiple ? 'ChevronsDown' : 'ChevronDown', doc)
-  icon.classList.add('agentic-disclosure-chevron')
-  control.append(icon)
-  return control
-}
+export { createDisclosureChevron } from './toolbar-icons.js'
 
 /** Canonical section mechanics. Hosts own content, persistence and available geometry. */
 const PANEL_HEADING_PX = Object.freeze({
@@ -31,6 +21,26 @@ export const PANEL_SECTION = Object.freeze({
   defaultCollapsed: true, expand: 'Expand section', collapse: 'Collapse section',
   expandAll: 'Expand All', collapseAll: 'Collapse All',
 })
+
+export function createPanelSectionsAction(doc, onToggle) {
+  if (typeof onToggle !== 'function') throw new TypeError('A section action is required')
+  const button = doc.createElement('button'), icon = createDisclosureChevron(doc, false, 'down', true)
+  button.type = 'button'
+  button.className = 'agentic-toolbar-item agentic-panel-expand-collapse-all'
+  button.dataset.iconOnly = ''
+  button.append(icon)
+  button.addEventListener('click', onToggle)
+  function setExpanded(expanded) {
+    if (typeof expanded !== 'boolean') throw new TypeError('Expansion state must be boolean')
+    const label = expanded ? PANEL_SECTION.collapseAll : PANEL_SECTION.expandAll
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.dataset.collapsed = String(!expanded)
+    icon.dataset.expanded = String(expanded)
+  }
+  setExpanded(false)
+  return { button, setExpanded }
+}
 
 /** Restore focus before hiding content, without stealing focus from another section. */
 export function recoverSectionFocus(body, trigger) {
