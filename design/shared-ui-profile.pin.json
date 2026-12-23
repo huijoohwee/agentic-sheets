@@ -3,12 +3,12 @@
   "profile": {
     "id": "shared-ui",
     "owner": "github.com/huijoohwee/agentic-design-system",
-    "sourceRevision": "2654029c6b930412fd83eac5751ed988feecc37f",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d",
+    "sourceRevision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
+    "registryRevision": "2fa8633ce34230b4005c480fd55df562dc00d67e",
     "sourcePath": "site/tokens/shared-ui-profile.json",
-    "sourceSha256": "sha256:f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c",
+    "sourceSha256": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
     "projectionPath": "site/vendor/shared-ui-profile.css",
-    "projectionSha256": "sha256:b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
+    "projectionSha256": "sha256:60ee45c4547bbfd3119f4aa647184410707fa9ee28bae4b451a54c7d11f11b1a"
   },
   "metrics": {
     "rowHeight": 38,
@@ -39,13 +39,13 @@
   },
   "floatingPanel": {
     "sourcePath": "site/floating-panel.js",
-    "sha256": "sha256:c381544d0bc3cb0bf3219a2ef7542ed0dff219c7457d0d1499622236c5647df2",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:f8da1233a39f893deddd5b4472ad3f38dbd71254897c5867f7460439433a1e4a",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "floatingPanelStyles": {
     "sourcePath": "site/floating-panel.css",
-    "sha256": "sha256:ad84068ebe6eb25cde5c40bb844df2421fc78daa3922b5d319169e5a89b07e9b",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:1255c4ca836c1b523e1f24467e4b5ca7822431927589d26f7e4aaf128e120bb5",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "panelControls": {
     "sourcePath": "site/toolbar-icons.js",

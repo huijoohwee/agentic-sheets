@@ -21,7 +21,7 @@
 .agentic-panel-title,
 .agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: var(--agentic-heading-weight, 600) var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
 .agentic-panel-body,
-.agentic-floating-panel-body { flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--agentic-control-padding-inline); }
+.agentic-floating-panel-body { flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--agentic-control-padding-inline) var(--agentic-control-padding-inline); }
 .agentic-panel-disclosure > summary.agentic-panel-header { cursor: pointer; list-style: none; justify-content: space-between; }
 .agentic-panel-disclosure > summary.agentic-panel-header > .agentic-panel-title { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agentic-panel-disclosure > summary.agentic-panel-header > .agentic-heading-actions { margin-inline-start: auto; }
@@ -110,6 +110,7 @@
   inline-size: min(var(--agentic-panel-width), calc(100vw - 2 * var(--agentic-menu-edge-gap)));
   max-block-size: calc(100dvh - 2 * var(--agentic-menu-edge-gap));
 }
+.agentic-sheet-handle { display: none; }
 .agentic-panel-bottom-dock {
   position: fixed; z-index: var(--agentic-floating-panel-layer, 4);
   inset-inline: max(var(--agentic-menu-edge-gap), env(safe-area-inset-left)) max(var(--agentic-menu-edge-gap), env(safe-area-inset-right));
@@ -172,6 +173,22 @@
     block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
     min-block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
   }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(
+  .agentic-base-floating-panel :is(.agentic-floating-panel-tab, .agentic-base-floating-panel-close):has(> .agentic-icon:only-child),
+  .agentic-base-floating-panel[data-agentic-base-panel-minimized="true"] .agentic-floating-panel-tab:not([aria-selected="true"]):not(:hover):not(:focus-visible):has(> .agentic-icon)
+) {
+  inline-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
+  min-inline-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
+  block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
+  min-block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-panel-header, .agentic-base-floating-panel-header) {
+  min-block-size: var(--agentic-toolbar-height);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-floating-panel-tabs > .agentic-floating-panel-tab, .agentic-base-floating-panel .agentic-floating-panel-tab) {
+  block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
+  min-block-size: max(var(--agentic-control-height-touch), var(--agentic-icon-size-default));
 }
 .agentic-floating-panel-tabs > .agentic-floating-panel-tab[aria-selected="true"],
 .agentic-base-floating-panel .agentic-floating-panel-tab[aria-selected="true"] {
@@ -240,10 +257,67 @@
     block-size: min(var(--agentic-panel-main-height-mobile), var(--agentic-floating-panel-available-block-size));
     max-block-size: min(var(--agentic-panel-main-max-height), var(--agentic-floating-panel-available-block-size));
   }
-  .agentic-panel-bottom-dock { max-block-size: min(var(--agentic-panel-bottom-height), 45dvh); }
+  .agentic-panel-bottom-dock {
+    max-block-size: min(var(--agentic-panel-bottom-height), 45dvh);
+    scroll-margin-block-start: var(--agentic-floating-panel-block-start-offset, max(var(--agentic-menu-edge-gap), env(safe-area-inset-top)));
+  }
+  /* Phone sheet positions; the host sets data-agentic-sheet-position. half matches the 45dvh cap above. */
+  .agentic-panel-bottom-dock { transition: block-size 200ms ease, max-block-size 200ms ease; }
+  .agentic-panel-bottom-dock[data-agentic-sheet-position="collapsed"] { block-size: var(--agentic-control-height-touch); max-block-size: var(--agentic-control-height-touch); }
+  /* The handle is the only collapsed content, so it sets the collapsed height at the touch target size. */
+  .agentic-sheet-handle {
+    display: flex; align-items: center; justify-content: center; inline-size: 100%;
+    min-block-size: var(--agentic-control-height-touch); min-inline-size: var(--agentic-control-height-touch);
+    margin: 0; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; touch-action: none;
+  }
+  .agentic-sheet-handle::before {
+    content: ""; inline-size: 2.5rem; block-size: 0.25rem; border-radius: 0.125rem; background: currentColor; opacity: 0.5;
+  }
+  .agentic-sheet-handle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  .agentic-panel-bottom-dock[data-agentic-sheet-position="half"] { block-size: 45dvh; max-block-size: 45dvh; }
+  .agentic-panel-bottom-dock[data-agentic-sheet-position="full"] {
+    --agentic-sheet-full-block-size: calc(100dvh - var(--agentic-floating-panel-block-start-offset, max(var(--agentic-menu-edge-gap), env(safe-area-inset-top))) - max(var(--agentic-menu-edge-gap), env(safe-area-inset-bottom)));
+    block-size: var(--agentic-sheet-full-block-size); max-block-size: var(--agentic-sheet-full-block-size);
+  }
+  .agentic-panel-bottom-dock[data-agentic-sheet-dragging="true"] {
+    --agentic-sheet-max-drag-size: calc(100dvh - var(--agentic-floating-panel-block-start-offset, max(var(--agentic-menu-edge-gap), env(safe-area-inset-top))) - max(var(--agentic-menu-edge-gap), env(safe-area-inset-bottom)));
+    block-size: min(var(--agentic-sheet-drag-size), var(--agentic-sheet-max-drag-size));
+    max-block-size: min(var(--agentic-sheet-drag-size), var(--agentic-sheet-max-drag-size));
+    transition: none;
+  }
   .agentic-floating-panel-dock,
   .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="dock"] {
     inset-inline-end: max(var(--agentic-menu-edge-gap), env(safe-area-inset-right));
     inline-size: min(var(--agentic-panel-width), calc(100vw - 2 * var(--agentic-menu-edge-gap)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agentic-panel-bottom-dock { transition: none; }
+}
+.agentic-panel-surface,
+.agentic-base-floating-panel,
+.agentic-floating-panel-tabs,
+.agentic-floating-panel-tab,
+.agentic-panel-control-group,
+.agentic-base-floating-panel-close,
+.agentic-sheet-handle {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.agentic-panel-header[data-window-drag="true"],
+.agentic-base-floating-panel-header[data-window-drag="true"] {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+@media (display-mode: window-controls-overlay) {
+  .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="viewport-overlay"] > .agentic-base-floating-panel {
+    --agentic-floating-panel-effective-block-start-offset: var(--agentic-floating-panel-block-start-offset, calc(max(var(--agentic-menu-edge-gap), env(titlebar-area-y, 0px), env(safe-area-inset-top)) + max(var(--agentic-toolbar-height), env(titlebar-area-height, 0px)) + var(--agentic-menu-edge-gap)));
+    inset-inline-end: max(var(--agentic-menu-edge-gap), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--agentic-menu-edge-gap)), env(safe-area-inset-right));
+  }
+  .agentic-panel-main-dock,
+  .agentic-floating-panel-dock,
+  .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="dock"] {
+    inset-block-start: max(var(--agentic-menu-edge-gap), calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 0px) + var(--agentic-menu-edge-gap)), env(safe-area-inset-top));
+    inset-inline-end: max(var(--agentic-menu-edge-gap), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--agentic-menu-edge-gap)), env(safe-area-inset-right));
   }
 }

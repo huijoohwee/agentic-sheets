@@ -55,7 +55,9 @@ export async function buildSheetsArtifact() {
       return '';
     });
     if (/@import\b/u.test(sealed)) throw new Error('Unexpected stylesheet import in ' + path);
-    panelStyles.push(Buffer.from(sealed), Buffer.from('\n'));
+    const name = path.slice(5);
+    files.set(name, Buffer.from(css));
+    panelStyles.push(name);
     includedStyles.add(path);
   }
   const editor = await ownedAsset('inlineEditor', 'inline-editor.mjs');
@@ -88,7 +90,11 @@ export async function buildSheetsArtifact() {
       "import catalog from './invocation-catalog.json' with { type: 'json' };", '',
     ].join('\n')),
   ].join('\n')));
-  files.set('styles.css', Buffer.concat([...panelStyles, files.get('styles.css')]));
+  const html = files.get('index.html').toString();
+  const localStyles = '<link rel="stylesheet" href="./styles.css">';
+  if (html.split(localStyles).length !== 2) throw new Error('Missing workbook stylesheet');
+  files.set('index.html', Buffer.from(html.replace(localStyles,
+    panelStyles.map(name => '<link rel="stylesheet" href="./' + name + '">').join('\n  ') + '\n  ' + localStyles)));
   files.set('LICENSE', await input('LICENSE'));
   const designLicense = Buffer.concat([await input('sheets/LICENSE.design-system'), Buffer.from('\n'), notices]);
   files.set('LICENSE.design-system', designLicense);
@@ -97,7 +103,7 @@ export async function buildSheetsArtifact() {
   const names = ['browser-data-view.js', 'browser-data-view.css'];
   if (basePin.repository !== 'github.com/huijoohwee/agentic-base' || !/^[a-f0-9]{40}$/.test(basePin.revision))
     throw new Error('Invalid record view owner');
-  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs'];
+  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs', ...panelStyles];
   const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-manifest.json').map(name => './' + name);
   const packedDigests = { ...basePin.files };
   for (const name of names) {
@@ -107,7 +113,25 @@ export async function buildSheetsArtifact() {
     if (name === 'browser-data-view.css' && !raw.subarray(0, profile.length).equals(profile)) {
       throw new Error('The Base record view must embed the same Design System profile as Sheets');
     }
-    files.set(name, raw); files.set(name + '.gz', compressed);
+    if (name === 'browser-data-view.css') {
+      // The Base bundle includes shared controls already loaded by Sheets.
+      // Retain the Base profile and its component styles, using the pinned
+      // Design System profile to verify the boundary before extracting them.
+      const baseProfile = await readFile(new URL('./base-profile.css', import.meta.resolve('agentic-design-system/profile.css')));
+      const componentStart = Buffer.from('.agentic-base-data-view{box-sizing:');
+      const boundary = raw.indexOf(componentStart);
+      if (!raw.subarray(profile.length, profile.length + baseProfile.length).equals(baseProfile)
+          || boundary < profile.length + baseProfile.length || raw.indexOf(componentStart, boundary + 1) !== -1) {
+        throw new Error('Unexpected Base component stylesheet boundary');
+      }
+      const componentStyles = Buffer.concat([baseProfile, raw.subarray(boundary)]);
+      const componentGzip = Buffer.from(gzipSync(componentStyles, { level: 9 }));
+      componentGzip[9] = 255;
+      packedDigests[name] = digest(componentStyles);
+      files.set(name, componentStyles); files.set(name + '.gz', componentGzip);
+    } else {
+      files.set(name, raw); files.set(name + '.gz', compressed);
+    }
   }
   for (const name of packedBuilt) {
     const raw = files.get(name), compressed = Buffer.from(gzipSync(raw, { level: 9 }));
