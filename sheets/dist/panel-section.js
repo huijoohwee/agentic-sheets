@@ -1,5 +1,17 @@
 import { createDesignIcon } from './toolbar-icons.js'
 
+export function createDisclosureChevron(doc, expanded = false, direction = 'down', multiple = false) {
+  const control = doc.createElement('span')
+  control.className = 'agentic-disclosure-control'
+  control.dataset.expanded = String(expanded)
+  control.dataset.direction = direction
+  control.setAttribute('aria-hidden', 'true')
+  const icon = createDesignIcon(multiple ? 'ChevronsDown' : 'ChevronDown', doc)
+  icon.classList.add('agentic-disclosure-chevron')
+  control.append(icon)
+  return control
+}
+
 /** Canonical section mechanics. Hosts own content, persistence and available geometry. */
 const PANEL_HEADING_PX = Object.freeze({
   chrome: Object.freeze([0, 36, 30, 24, 20, 18, 16]),
@@ -15,7 +27,7 @@ export function panelHeadingFontSizePx(depth, presentation = false) {
 export const PANEL_SECTION = Object.freeze({
   section: 'agentic-panel-section', header: 'agentic-panel-section-header',
   title: 'agentic-panel-section-title', actions: 'agentic-panel-section-actions',
-  body: 'agentic-panel-section-body', scroll: 'agentic-panel-scroll-region',
+  body: 'agentic-panel-section-body', content: 'agentic-panel-section-content', description: 'agentic-panel-section-description', scroll: 'agentic-panel-scroll-region',
   defaultCollapsed: true, expand: 'Expand section', collapse: 'Collapse section',
   expandAll: 'Expand All', collapseAll: 'Collapse All',
 })
@@ -45,9 +57,7 @@ export function createPanelSectionSummary(doc, label, level = 3) {
   heading.className = PANEL_SECTION.title + ' agentic-panel-section-toggle'
   const text = doc.createElement('span')
   text.append(label)
-  const chevron = createDesignIcon('ChevronDown', doc)
-  chevron.classList.add('agentic-disclosure-chevron')
-  heading.append(text, chevron)
+  heading.append(text, createDisclosureChevron(doc))
   summary.append(heading)
   return summary
 }
