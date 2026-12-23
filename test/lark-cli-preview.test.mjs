@@ -12,7 +12,6 @@ test('runtime helper projects a CLI-backed Lark Base preview from env', async ()
   const principalId = identifier('ou_');
   const env = {
     AGENTIC_SHEETS_LARK_CLI_PREVIEW: '1',
-    AGENTIC_GATEWAY_ROOT: '/Users/huijoohwee/Documents/GitHub/agentic-gateway',
     AGENTIC_GATEWAY_LARK_PROFILE: 'cli_app',
     AGENTIC_GATEWAY_LARK_CWD: '/tmp/agentic-sheets-lark-cli-runtime',
     AGENTIC_GATEWAY_LARK_BASE_SOURCE_ID: identifier('source_'),
