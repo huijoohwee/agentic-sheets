@@ -29,8 +29,8 @@
   },
   "toolbar": {
     "sourcePath": "site/toolbar.css",
-    "sha256": "sha256:f2320a2702a08a88365151db6e163f24ccd64c3b36dee26670e2468cc2decf55",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:6ead52ee55adea8d6a5601f3dd9d16d5bf9dd5726f5bb86c7eb3cc5ac0992dba",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "inlineEditor": {
     "sourcePath": "site/inline-editor.js",
@@ -64,8 +64,8 @@
   },
   "skillsCommands": {
     "sourcePath": "site/skills-commands.js",
-    "sha256": "sha256:fc8e1ff5fb689fe338c6bd8ae999b911591a178115be0fadf98fc9d0938f9ef0",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:46e9f367696bc8b04e085f88e8385c4aece40817e4f2c6cb8a8cf7d1319e7fe4",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "skillsCommandsStyles": {
     "sourcePath": "site/skills-commands.css",
@@ -79,13 +79,13 @@
   },
   "panelSection": {
     "sourcePath": "site/panel-section.js",
-    "sha256": "sha256:e0e37efe60f146d4b53162820bb81d25d8fad3380247eb4361eb811e0a1e1a39",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:9d17e8269261e53b4ecd0bb222bccdad713a66849dae6912321a86c727480db0",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "panelSectionStyles": {
     "sourcePath": "site/panel-section.css",
-    "sha256": "sha256:c3c148435c9bc5d5d000db5e333919a6b94c5dd2f854bf9a525d329fbf5384e6",
-    "registryRevision": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
+    "sha256": "sha256:99ead8a6d1952ce197bdac58f885cd39c47c735bd7aad15c24ff33a3ae639cd4",
+    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
   },
   "collectionLayout": {
     "sourcePath": "site/collection-layout.js",

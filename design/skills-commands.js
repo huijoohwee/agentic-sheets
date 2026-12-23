@@ -1,5 +1,5 @@
 import { createDesignIcon } from './toolbar-icons.js';
-import { PANEL_SECTION, createPanelSectionSummary, setPanelSectionExpanded } from './panel-section.js';
+import { PANEL_SECTION, createDisclosureChevron, createPanelSectionSummary, setPanelSectionExpanded } from './panel-section.js';
 import { mountCollectionLayoutPicker } from './collection-layout.js';
 
 export const skillsCommandsTab = Object.freeze({ key: 'skills-commands', label: 'Skills & Commands', icon: 'SquareTerminal' });
@@ -20,8 +20,8 @@ export function mountSkillsCommandsHeader(host, onChange) {
   let filters = initialCatalogFilters, toggleGroups;
   const header = element(doc, 'header', 'agentic-skills-header');
   const heading = element(doc, 'h2', 'agentic-panel-section-title', skillsCommandsTab.label);
-  const subtitle = element(doc, 'span', 'agentic-skills-meta', '/ # @ invocation catalog');
-  const actions = element(doc, 'div', 'agentic-panel-section-actions');
+  const subtitle = element(doc, 'p', 'agentic-panel-tab-subtitle agentic-panel-section-description', '/ # @ invocation catalog');
+  const actions = element(doc, 'div', 'agentic-panel-tab-toolbar');
   function button(label, face, click) {
     const control = element(doc, 'button', '', face);
     control.type = 'button';
@@ -66,7 +66,8 @@ export function mountSkillsCommandsHeader(host, onChange) {
     }
   }
   const searchToggle = button('Search skills and commands', '', () => showSearch(search.hidden));
-  searchToggle.className = 'agentic-form-control';
+  searchToggle.className = 'agentic-toolbar-item';
+  searchToggle.dataset.iconOnly = '';
   searchToggle.append(createDesignIcon('Search', doc));
   searchToggle.setAttribute('aria-expanded', 'false');
   search.addEventListener('input', () => change('query', search.value));
@@ -76,25 +77,32 @@ export function mountSkillsCommandsHeader(host, onChange) {
     event.stopPropagation();
     showSearch(false);
   });
-  const disclosure = button(PANEL_SECTION.collapseAll, PANEL_SECTION.collapseAll, () => toggleGroups?.());
-  disclosure.className = 'agentic-form-control';
+  const disclosure = button(PANEL_SECTION.collapseAll, '', () => toggleGroups?.());
+  disclosure.className = 'agentic-toolbar-item agentic-panel-expand-collapse-all';
+  disclosure.dataset.iconOnly = '';
+  const disclosureIcon = createDisclosureChevron(doc, true, 'down', true);
+  disclosure.append(disclosureIcon);
   disclosure.hidden = true;
+  const disclosureActions = element(doc, 'div', 'agentic-panel-section-actions agentic-skills-disclosure');
+  disclosureActions.append(disclosure);
   const pickerHost = element(doc, 'div');
   const picker = mountCollectionLayoutPicker(pickerHost, {
     layout: filters.layout, label: 'Skills & Commands layout', onChange: value => change('layout', value),
   });
-  actions.append(group('Skills & Commands prefix', 'prefix', prefixes), group('Skills & Commands group by', 'groupBy', facets), pickerHost, searchToggle, disclosure);
-  header.append(heading, subtitle, actions, search);
-  host.replaceChildren(header);
+  actions.append(group('Skills & Commands prefix', 'prefix', prefixes), group('Skills & Commands group by', 'groupBy', facets), pickerHost, searchToggle);
+  header.append(heading, disclosureActions);
+  host.replaceChildren(header, subtitle, actions, search);
   return {
     setDisclosure(hasGroups, collapsed, toggle) {
       toggleGroups = toggle;
       disclosure.hidden = !hasGroups;
       const label = collapsed ? PANEL_SECTION.expandAll : PANEL_SECTION.collapseAll;
-      disclosure.textContent = disclosure.title = label;
+      disclosure.title = label;
+      disclosure.dataset.collapsed = String(collapsed);
+      disclosureIcon.dataset.expanded = String(!collapsed);
       disclosure.setAttribute('aria-label', label);
     },
-    destroy() { picker.destroy(); header.remove(); },
+    destroy() { picker.destroy(); header.remove(); subtitle.remove(); actions.remove(); search.remove(); },
   };
 }
 

@@ -89,6 +89,19 @@
   padding: 0;
 }
 .agentic-toolbar-item:hover { background: var(--agentic-control-hover-background); }
+/* Square affordance shared by section, tree and bulk disclosure controls. */
+.agentic-disclosure-control {
+  box-sizing: border-box; display: inline-grid; flex: none; place-items: center;
+  inline-size: var(--agentic-control-height); block-size: var(--agentic-control-height);
+  border-radius: var(--agentic-control-radius); line-height: 0;
+}
+button:not(.agentic-toolbar-item):is(:hover, :focus-visible) > .agentic-disclosure-control,
+button:is(:hover, :focus-visible) > .agentic-tree-slot > .agentic-disclosure-control,
+summary:hover .agentic-disclosure-control,
+summary:focus-visible .agentic-disclosure-control { background: var(--agentic-control-hover-background); }
+.agentic-disclosure-control[data-direction="down"][data-expanded="true"] .agentic-disclosure-chevron,
+details[open] > summary .agentic-disclosure-control[data-direction="down"] .agentic-disclosure-chevron { transform: rotate(180deg); }
+.agentic-disclosure-control[data-direction="start"][data-expanded="false"] .agentic-disclosure-chevron { transform: rotate(-90deg); }
 .agentic-toolbar-item:is([aria-current], [aria-expanded=true], [aria-pressed=true]) {
   color: var(--agentic-control-selected-foreground);
   background: var(--agentic-control-selected-background);
@@ -102,7 +115,54 @@
 }
 .agentic-toolbar-status { color: var(--kg-text-secondary, GrayText); }
 .agentic-toolbar-item small { text-transform: uppercase; }
+.agentic-toolbar-dock[data-window-drag="true"] {
+  pointer-events: auto;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.agentic-toolbar,
+.agentic-toolbar-dock > [data-dock-edge],
+.agentic-toolbar-item {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+@media (display-mode: window-controls-overlay) {
+  :root, :host {
+    --agentic-toolbar-dock-height: calc(max(var(--agentic-toolbar-height), env(titlebar-area-height, 0px)) + 2 * var(--agentic-toolbar-inset) + max(env(titlebar-area-y, 0px), env(safe-area-inset-top)));
+  }
+  .agentic-toolbar-dock {
+    min-block-size: env(titlebar-area-height, 0px);
+    padding: calc(var(--agentic-toolbar-inset) + max(env(titlebar-area-y, 0px), env(safe-area-inset-top)))
+      max(var(--agentic-toolbar-inset), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--agentic-toolbar-inset)), env(safe-area-inset-right))
+      var(--agentic-toolbar-inset)
+      max(var(--agentic-toolbar-inset), calc(env(titlebar-area-x, 0px) + var(--agentic-toolbar-inset)), env(safe-area-inset-left));
+  }
+}
 @media (pointer: coarse) {
-  :root, :host { --agentic-toolbar-height: max(var(--agentic-row-height), 46px); }
-  .agentic-toolbar-item { min-block-size: 44px; min-inline-size: 44px; }
+  :root, :host { --agentic-toolbar-height: max(var(--agentic-row-height-touch), var(--agentic-control-height-touch)); }
+  .agentic-toolbar-dock:has(> [data-dock-edge]) {
+    grid-template-columns: var(--agentic-control-height-touch) minmax(0, 1fr) var(--agentic-control-height-touch);
+  }
+  .agentic-toolbar-item { min-block-size: var(--agentic-control-height-touch); min-inline-size: var(--agentic-control-height-touch); }
+  .agentic-toolbar-item[data-icon-only] { inline-size: var(--agentic-control-height-touch); block-size: var(--agentic-control-height-touch); }
+}
+:root[data-input-mode="touch"],
+:root[data-input-mode="pen"],
+:host([data-input-mode="touch"]),
+:host([data-input-mode="pen"]) {
+  --agentic-toolbar-height: max(var(--agentic-row-height-touch), var(--agentic-control-height-touch));
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-toolbar-dock:has(> [data-dock-edge]) {
+  grid-template-columns: var(--agentic-control-height-touch) minmax(0, 1fr) var(--agentic-control-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-toolbar-item {
+  min-block-size: var(--agentic-control-height-touch);
+  min-inline-size: var(--agentic-control-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-toolbar-item[data-icon-only] {
+  inline-size: var(--agentic-control-height-touch);
+  block-size: var(--agentic-control-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-form-control, .agentic-select-trigger, .agentic-toggle-group, .agentic-checkbox-group > label, .agentic-icon-pill, .agentic-icon-badge, .agentic-ktv-value, .agentic-menu-option) {
+  min-block-size: var(--agentic-control-height-touch);
 }
