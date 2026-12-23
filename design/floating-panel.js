@@ -76,6 +76,12 @@ export function createTabList(root, { label, activeKey, onChange }) {
   return { rail, select, get activeKey() { return selected; } };
 }
 
+/** Shared Escape guard: ignore IME composition, handled events, hidden roots and Escape inside an open native dialog. */
+export function isDismissEscape(event, root) {
+  return event.key === 'Escape' && !event.isComposing && !event.defaultPrevented && !root.hidden &&
+    !event.composedPath().some(node => node.matches?.('dialog[open]'));
+}
+
 /** Mount the native shell around product-owned tab contents. Build its chrome on first open. */
 export function mountFloatingPanel(trigger, root, {
   label, tablistLabel = label, activeKey, placement = 'viewport-overlay', selectionTarget, returnFocus = () => trigger.focus(), onChange,
@@ -161,7 +167,7 @@ export function mountFloatingPanel(trigger, root, {
     if (restoreFocus) returnFocus();
   }
   function escape(event) {
-    if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || root.hidden || event.composedPath().some(node => node.matches?.('dialog[open]'))) return;
+    if (!isDismissEscape(event, root)) return;
     event.preventDefault();
     event.stopPropagation();
     close();
