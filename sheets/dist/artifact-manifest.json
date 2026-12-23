@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "767d774ee6e6929eb106b9c811f665a77b105a91e3b040357d345af6e088e870",
+  "sourceDigest": "238a6bae5844354776d1d430eb545defc9f80e565ce430acd42d6717d92f6344",
   "designSystem": {
-    "revision": "71ceda4edd433371ad41c0151255efbfa97a9fd4",
+    "revision": "054c6eeced28a145ff262f05e47af97c0657855d",
     "profileSource": "2654029c6b930412fd83eac5751ed988feecc37f",
     "profileSha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "e2148f930934221084cb5de6e43b4213b639d44c8d514fc6bcb072ad8b866fe0",
+  "artifactDigest": "b35fe4272597b2ac8392c87fd85357a7fe3d5ae1194c680573407088388b7376",
   "totalBytes": 1097171,
   "installAssetBytes": 347848,
   "baseRevision": "3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
@@ -86,7 +86,7 @@
     {
       "path": "design/shared-ui-profile.pin.json",
       "bytes": 4189,
-      "sha256": "bf999ea89647134fd88465cb76c1ded41c225316702f8ac91ab0b8a1b8913716"
+      "sha256": "c3be226a84144303a4987b265e59074b6c27b68389022ae6ab7900153499f74d"
     },
     {
       "path": "design/skills-commands.css",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4192,
-      "sha256": "03ab486c21a6a791e1977654c66ab37e69a95558ab262dd9d88ce0c25b5b62af"
+      "sha256": "dc7f01db15c38481f452d2272e805c1a2530ecd9ba6d76fbd5f0cfdb94735aed"
     },
     {
       "path": "package.json",
       "bytes": 1792,
-      "sha256": "9692a4ad9cb4b2aec002b395c1a60067c8ca1e319eab27996115c545ee8a6e32"
+      "sha256": "13e5500b7421d05fdad7bd503141082ecb8c9071e28f74a1bfcd31c707a5832b"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -196,7 +196,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8415,
-      "sha256": "d01979f293c45248244b5641265e48bc20554a6941d772b9cb0daac138078c48"
+      "sha256": "711a2611dc0f53d092e2ea5f0f4090fe359a42912de36945beb3cc1dda01a260"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -463,7 +463,7 @@
     {
       "path": "sw.js",
       "bytes": 3556,
-      "sha256": "cb3e4af048aa6c2b42666d27ea370a8474daffeef73858f29d2bff776d5732b6"
+      "sha256": "8397ecdce45193c4f4018602112a3084cb04552f270912f10db96f6aaaa2849a"
     },
     {
       "path": "toolbar-icons.js",
