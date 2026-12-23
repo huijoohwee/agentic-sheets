@@ -27,8 +27,6 @@
 .agentic-panel-disclosure > summary.agentic-panel-header > .agentic-heading-actions { margin-inline-start: auto; }
 .agentic-panel-disclosure > summary.agentic-panel-header::-webkit-details-marker { display: none; }
 .agentic-panel-disclosure > summary.agentic-panel-header::marker { content: ""; }
-.agentic-panel-disclosure-chevron { flex: none; transform: rotate(-90deg); }
-.agentic-panel-disclosure[open] .agentic-panel-disclosure-chevron { transform: none; }
 .agentic-base-floating-panel-inner {
   box-sizing: border-box; display: flex; min-width: 0; min-height: 0; flex-direction: column;
 }

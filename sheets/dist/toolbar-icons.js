@@ -36,6 +36,18 @@ export function createDesignIcon(name, ownerDocument = globalThis.document) {
   return icon
 }
 
+export function createDisclosureChevron(doc, expanded = false, direction = 'down', multiple = false) {
+  const control = doc.createElement('span')
+  control.className = 'agentic-disclosure-control'
+  control.dataset.expanded = String(expanded)
+  control.dataset.direction = direction
+  control.setAttribute('aria-hidden', 'true')
+  const icon = createDesignIcon(multiple ? 'ChevronsDown' : 'ChevronDown', doc)
+  icon.classList.add('agentic-disclosure-chevron')
+  control.append(icon)
+  return control
+}
+
 /** Resolve a panel action through its centrally owned semantic icon role. */
 export function createPanelControlIcon(control, ownerDocument = globalThis.document) {
   const definition = iconLibrary.panelControls?.[control]
@@ -204,10 +216,12 @@ export function mountDisclosureChevron(root) {
     ...root.querySelectorAll('[data-agentic-disclosure-chevron]'),
   ]
   for (const slot of slots) {
-    if (slot.querySelector('.agentic-icon') || !slot.ownerDocument?.createElementNS) continue
-    const icon = createDesignIcon(slot.hasAttribute('data-agentic-heading-permalink') ? 'Link2' : 'ChevronDown', slot.ownerDocument)
-    if (slot.hasAttribute('data-agentic-disclosure-chevron')) icon.classList.add('agentic-panel-disclosure-chevron')
-    slot.append(icon)
+    if (!slot.ownerDocument?.createElementNS) continue
+    if (slot.hasAttribute('data-agentic-disclosure-chevron')) {
+      if (!slot.querySelector('.agentic-disclosure-control')) slot.replaceChildren(createDisclosureChevron(slot.ownerDocument))
+    } else if (!slot.querySelector('.agentic-icon')) {
+      slot.append(createDesignIcon('Link2', slot.ownerDocument))
+    }
   }
   return slots.length
 }

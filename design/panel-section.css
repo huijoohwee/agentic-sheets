@@ -19,7 +19,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: var(--agentic-control-padding-inline);
   inline-size: 100%; min-inline-size: 0; min-block-size: var(--agentic-row-height);
   padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit;
-  font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+  font: var(--agentic-heading-weight) var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); text-align: start; cursor: pointer;
 }
 .agentic-panel-section-toggle > span:first-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .agentic-panel-icon { display: inline-grid; flex: none; place-items: center; line-height: 0; }
@@ -27,7 +27,6 @@
 .agentic-panel-expand-collapse-all[data-icon-only] { display: inline-grid; place-items: center; padding: 0; }
 .agentic-panel-tab-header > .agentic-panel-section-actions { padding-inline-end: var(--agentic-control-padding-inline); }
 :root {
-  --agentic-heading-weight: 600;
   --agentic-heading-action-size: var(--agentic-control-height);
   --agentic-heading-1-size: var(--kg-text-4xl, 2.25rem); --agentic-heading-1-line: var(--kg-text-4xl-line, 2.5rem);
   --agentic-heading-2-size: var(--kg-text-3xl, 1.875rem); --agentic-heading-2-line: var(--kg-text-3xl-line, 2.25rem);
@@ -75,7 +74,7 @@ h6.agentic-action-heading[data-agentic-heading-scale="presentation"] { font-size
 .agentic-panel-scroll-region:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus, Highlight); outline-offset: var(--agentic-control-focus-offset); }
 .agentic-panel-section-body[hidden] { display: none !important; }
 .agentic-panel-section[data-agentic-flush-top="false"] { border-block-start: var(--agentic-panel-border); }
-summary.agentic-panel-section-header { display: list-item; cursor: pointer; font-weight: 600; }
+summary.agentic-panel-section-header { display: list-item; cursor: pointer; font-weight: var(--agentic-heading-weight); }
 details[data-agentic-section] > summary.agentic-panel-section-header { list-style-position: inside; }
 summary.agentic-panel-disclosure-summary { display: flex; list-style: none; }
 summary.agentic-panel-disclosure-summary::-webkit-details-marker { display: none; }

@@ -1,6 +1,6 @@
 /* Compact toolbar surface, shared by native HTML and component hosts. */
 :root, :host {
-  --agentic-toolbar-inset: var(--kg-canvas-viewport-edge-gap, .5rem);
+  --agentic-toolbar-inset: var(--agentic-control-padding-inline);
   --agentic-toolbar-height: var(--agentic-row-height);
   --agentic-toolbar-dock-height: calc(var(--agentic-toolbar-height) + 2 * var(--agentic-toolbar-inset) + env(safe-area-inset-top));
   --agentic-control-sticky-header-inset: 0px;
@@ -52,8 +52,8 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: var(--agentic-toolbar-height);
-  gap: var(--kg-workspace-toolbar-gap, .25rem);
-  padding: 0 var(--kg-toolbar-compact-pad-x, .5rem);
+  gap: var(--agentic-control-padding-block);
+  padding: 0 var(--agentic-control-padding-inline);
   color: var(--kg-text-primary, var(--agentic-base-text, CanvasText));
 }
 .agentic-toolbar[data-scroll] {
@@ -67,7 +67,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--kg-workspace-toolbar-gap, .25rem);
+  gap: var(--agentic-control-padding-block);
   min-block-size: var(--agentic-control-height);
   padding: 0 var(--agentic-control-padding-inline);
   font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
