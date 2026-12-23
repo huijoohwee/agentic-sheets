@@ -36,9 +36,9 @@
     "sync:canonical": "agentic-os canonical-sync"
   },
   "devDependencies": {
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#054c6eeced28a145ff262f05e47af97c0657855d",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#e54ada5b79d0475f0b4c39a08087ad3872a525a1",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/754b638f6fd58f60d71b6f463455319149300692",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/76acf9fe7028f526890aee72ba937dc7a1beb5c4",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/edb80d4f9a7730f32689ca61ae97e8e18c0f7210",
     "playwright": "1.62.1"
   }
 }

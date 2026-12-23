@@ -69,8 +69,8 @@
   },
   "skillsCommandsStyles": {
     "sourcePath": "site/skills-commands.css",
-    "sha256": "sha256:73a1afcd82649a3ab459c21f670c9cf1a1180d33c7961a4ac64111fa5bd2b5f5",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:8f9da9ffbdc942ee9cf87dbac4ef8aa5e52fcf193f9c388b88b5399d7116c67e",
+    "registryRevision": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
   },
   "collectionLayoutStyles": {
     "sourcePath": "site/collection-layout.css",
@@ -84,8 +84,8 @@
   },
   "panelSectionStyles": {
     "sourcePath": "site/panel-section.css",
-    "sha256": "sha256:fb6b74b1abd31ea3f782eac7d2a38ba183bb2831e864174c427dbdbd3df08e3c",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:c3c148435c9bc5d5d000db5e333919a6b94c5dd2f854bf9a525d329fbf5384e6",
+    "registryRevision": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
   },
   "collectionLayout": {
     "sourcePath": "site/collection-layout.js",
