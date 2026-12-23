@@ -94,11 +94,6 @@
     "source": "site/icons.json",
     "pin": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
-  "design/THIRD-PARTY-NOTICES.txt": {
-    "owner": "agentic-design-system",
-    "source": "site/THIRD-PARTY-NOTICES.txt",
-    "pin": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
-  },
   "design/collection-layout.css": {
     "owner": "agentic-design-system",
     "source": "site/collection-layout.css",
