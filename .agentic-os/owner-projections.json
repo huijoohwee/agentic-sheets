@@ -38,5 +38,15 @@
   "sheets/dist/workbench.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/workbench.mjs"
+  },
+  "design/panel-section.css": {
+    "owner": "agentic-design-system",
+    "source": "site/panel-section.css",
+    "pin": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
+  },
+  "design/skills-commands.css": {
+    "owner": "agentic-design-system",
+    "source": "site/skills-commands.css",
+    "pin": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
   }
 }
