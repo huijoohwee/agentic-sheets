@@ -252,3 +252,69 @@ export function createIconButton(label, glyph) {
   button.append(glyph);
   return button;
 }
+
+export const webAppActions = Object.freeze(
+  Object.fromEntries(
+    Object.entries(iconLibrary.webAppActions ?? {}).map(([role, definition]) => [role, Object.freeze({ ...definition })]),
+  ),
+)
+
+/** Resolve a Web App action through its centrally owned semantic icon role. */
+export function createWebAppActionIcon(action, ownerDocument = globalThis.document) {
+  const definition = webAppActions[action]
+  if (!definition || typeof definition.icon !== 'string') throw new RangeError(`Unknown shared web app action: ${action}`)
+  return createDesignIcon(definition.icon, ownerDocument)
+}
+
+/** Return the canonical accessible name for a semantic Web App action role. */
+export function getWebAppActionLabel(action) {
+  const label = webAppActions[action]?.label
+  if (typeof label !== 'string') throw new RangeError(`Unknown shared web app action: ${action}`)
+  return label
+}
+
+/** Apply one canonical icon, accessible name and title to an existing Web App action button. */
+export function applyWebAppAction(button, action) {
+  const definition = webAppActions[action]
+  if (!definition || typeof definition.icon !== 'string' || typeof definition.label !== 'string') {
+    throw new RangeError(`Unknown shared web app action: ${action}`)
+  }
+  if (!button || button.localName !== 'button' || !button.ownerDocument?.createElementNS) {
+    throw new TypeError('A web app action must be a button in an owner document')
+  }
+  const existingAction = button.dataset.agenticWebAppAction
+  if (existingAction && existingAction !== action) {
+    throw new TypeError(`Web app action cannot replace its existing semantic role: ${existingAction}`)
+  }
+  for (const attribute of ['aria-label', 'title']) {
+    const existing = button.getAttribute(attribute)
+    if (button.hasAttribute(attribute) && existing !== '' && existing !== definition.label) {
+      throw new TypeError(`Web app action ${action} cannot override its canonical ${attribute}`)
+    }
+  }
+  if (button.hasAttribute('aria-labelledby') || [...button.classList].some(c => c !== 'agentic-toolbar-item') || button.hasAttribute('style')) {
+    throw new TypeError(`Web app action ${action} cannot apply consumer visual overrides`)
+  }
+  button.type = 'button'
+  button.dataset.agenticWebAppAction = action
+  button.setAttribute('aria-label', definition.label)
+  button.title = definition.label
+  button.classList.add('agentic-toolbar-item')
+  button.dataset.iconOnly = ''
+  button.replaceChildren(createWebAppActionIcon(action, button.ownerDocument))
+  return button
+}
+
+/** Render one icon-only toolbar button from the semantic Web App action registry. */
+export function createWebAppActionButton(action, ownerDocument = globalThis.document) {
+  if (!ownerDocument?.createElement) throw new TypeError('An owner document is required to create a web app action')
+  return applyWebAppAction(ownerDocument.createElement('button'), action)
+}
+
+/** Hydrate role-marked Web App action buttons from the central registry. */
+export function hydrateWebAppActions(root = globalThis.document) {
+  if (!root?.querySelectorAll) throw new TypeError('A web app action hydration root is required')
+  const buttons = [...root.querySelectorAll('[data-agentic-web-app-action]')]
+  for (const button of buttons) applyWebAppAction(button, button.dataset.agenticWebAppAction)
+  return buttons.length
+}

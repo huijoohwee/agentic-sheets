@@ -1,0 +1,268 @@
+@import "./toolbar.css";
+
+/* Collection geometry, item visuals and interaction states for all hosts. */
+.agentic-table-frame {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  /* Hosts can bound the frame without introducing a second scrollport. */
+  max-block-size: var(--agentic-table-frame-max-block-size, none);
+  overflow: auto;
+}
+table[data-agentic-table-fit] {
+  inline-size: var(--agentic-table-content-size, max-content);
+}
+table[data-agentic-table-fit="container"] {
+  min-inline-size: 100%;
+}
+
+/* The collection owns both axes. Its content and table frame share that scrollport. */
+.agentic-collection-scrollport {
+  --agentic-control-table-toolbar-block-size: calc(var(--agentic-toolbar-height) + var(--agentic-control-border-width));
+  container-type: inline-size;
+  min-block-size: 0;
+  max-inline-size: 100%;
+  max-block-size: var(--agentic-table-frame-max-block-size, 70dvh);
+  overflow: auto;
+}
+.agentic-collection-scrollport[data-agentic-scrollport-fill] { max-block-size: 100%; }
+.agentic-collection-scrollport > [data-agentic-collection-content] {
+  flex: none;
+  overflow: visible;
+}
+.agentic-collection-scrollport > [data-agentic-collection-content] > .agentic-table-frame {
+  block-size: auto;
+  max-block-size: none;
+  overflow: visible;
+}
+.agentic-collection-scrollport > .agentic-collection-toolbar-header {
+  box-sizing: border-box;
+  z-index: 40;
+  inset-inline-start: 0;
+  inline-size: 100cqi;
+  block-size: var(--agentic-control-table-toolbar-block-size);
+  border-block-end: var(--agentic-panel-border);
+}
+.agentic-collection-scrollport:has(> .agentic-collection-toolbar-header)
+  > [data-agentic-collection-content] > .agentic-table-frame > table > .agentic-table-head {
+  inset-block-start: calc(var(--agentic-control-sticky-header-inset) + var(--agentic-control-table-toolbar-block-size));
+}
+
+.agentic-collection {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: var(--agentic-menu-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agentic-collection[data-layout="card"],
+.agentic-collection[data-layout="grid"] {
+  gap: var(--agentic-control-padding-inline);
+}
+.agentic-collection[data-layout="grid"] {
+  --agentic-collection-max-columns: 3;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem,
+    (100% + var(--agentic-control-padding-inline)) / var(--agentic-collection-max-columns) - var(--agentic-control-padding-inline)
+  )), 1fr));
+}
+.agentic-collection[data-columns="2"] { --agentic-collection-max-columns: 2; }
+.agentic-collection[data-columns="4"] { --agentic-collection-max-columns: 4; }
+
+.agentic-collection-item {
+  display: grid;
+  align-content: start;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+  padding: var(--agentic-control-padding-inline);
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-control-radius);
+  background: var(--agentic-panel-background);
+  color: var(--agentic-panel-foreground);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.agentic-collection-item > * { min-inline-size: 0; }
+.agentic-collection-item[data-layout="list"] { align-items: center; }
+.agentic-collection-item[data-layout="list"]:has(> .agentic-collection-leading) {
+  grid-template-columns: auto minmax(0, 1fr) fit-content(42%);
+  min-block-size: var(--agentic-row-height);
+}
+.agentic-collection-item[data-layout="card"]:has(> .agentic-collection-preview) {
+  grid-template-columns: minmax(0, min(30%, 6.875rem)) minmax(0, 1fr);
+  gap: var(--agentic-control-padding-inline);
+}
+.agentic-collection-item[data-layout="grid"] { overflow: hidden; }
+.agentic-collection-item:is(button, [role="button"]):not(:disabled, [aria-disabled="true"]) { cursor: pointer; }
+.agentic-collection-item:is(button, [role="button"], a):not(:disabled, [aria-disabled="true"]):hover {
+  background: var(--agentic-control-hover-background);
+}
+.agentic-collection-item:is(:focus-visible, [aria-current="true"], [aria-selected="true"]) {
+  outline: var(--agentic-control-focus-width) solid var(--agentic-control-selected-foreground);
+  outline-offset: calc(-1 * var(--agentic-control-focus-width));
+}
+.agentic-collection-leading, .agentic-collection-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-control-radius);
+}
+.agentic-collection-leading {
+  inline-size: var(--agentic-control-height);
+  block-size: var(--agentic-control-height);
+}
+.agentic-collection-preview {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 7 / 5;
+  padding: 2px;
+}
+.agentic-collection-title, .agentic-collection-meta, .agentic-collection-trailing {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agentic-collection-title { font-weight: 600; }
+.agentic-collection-meta, .agentic-collection-trailing {
+  color: var(--agentic-base-muted, var(--kg-text-secondary, GrayText));
+}
+.agentic-collection-trailing { font-family: var(--agentic-font-mono, monospace); }
+.agentic-collection-term { font-family: var(--agentic-font-mono, monospace); font-weight: 600; margin: 0; }
+@media (pointer: coarse) {
+  .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
+    min-block-size: var(--agentic-row-height-touch);
+  }
+  .agentic-collection-leading {
+    inline-size: var(--agentic-control-height-touch);
+    block-size: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
+  min-block-size: var(--agentic-row-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-leading {
+  inline-size: var(--agentic-control-height-touch);
+  block-size: var(--agentic-control-height-touch);
+}
+
+.agentic-sticky-header[data-agentic-collection-toolbar] {
+  inset-block-start: calc(var(--agentic-control-sticky-header-inset) + var(--agentic-collection-toolbar-clearance, 0px));
+}
+/* Keep the frame edge with the toolbar after the collection border scrolls away. */
+.agentic-sticky-header[data-agentic-collection-toolbar-detached]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  border-block-start: var(--agentic-panel-border);
+  pointer-events: none;
+}
+.agentic-table-head {
+  position: sticky;
+  inset-block-start: var(--agentic-control-sticky-header-inset);
+  z-index: 30;
+  isolation: isolate;
+}
+.agentic-table-frame [data-agentic-table-frozen="start"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--agentic-panel-background);
+}
+/* Data views align their control strip and column headings with the main toolbar. */
+.agentic-table-toolbar,
+.agentic-table-column-header[scope="col"] {
+  box-sizing: border-box;
+  block-size: var(--agentic-toolbar-height);
+  padding-block: 0;
+}
+.agentic-table-column-header {
+  position: relative;
+  text-align: start;
+  font-weight: 600;
+  background: var(--agentic-panel-background);
+  color: var(--agentic-panel-foreground);
+  border-block-end: var(--agentic-panel-border);
+  padding-inline: var(--agentic-control-padding-inline);
+}
+.agentic-table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--agentic-control-padding-inline);
+  padding-inline: var(--agentic-control-padding-inline);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.agentic-table-toolbar > * { flex-shrink: 0; }
+
+.agentic-comparison-tray,
+.agentic-inspector-drawer {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+  padding: var(--agentic-control-padding-inline);
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-panel-radius);
+  background: var(--agentic-panel-background);
+  color: var(--agentic-panel-foreground);
+  box-shadow: var(--agentic-toolbar-shadow);
+}
+.agentic-comparison-tray[hidden],
+.agentic-inspector-drawer[hidden] { display: none; }
+.agentic-comparison-tray-bar,
+.agentic-inspector-drawer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+}
+.agentic-comparison-tray-status {
+  margin: 0;
+  font-weight: 600;
+  color: var(--agentic-panel-foreground);
+}
+.agentic-comparison-tray-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+}
+.agentic-comparison-tray[data-agentic-expanded="true"] > .agentic-comparison-tray-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: var(--agentic-control-padding-inline);
+}
+.agentic-comparison-tray-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agentic-menu-gap);
+}
+.agentic-inspector-drawer {
+  align-content: start;
+  max-block-size: var(--agentic-inspector-max-block-size, 75dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .agentic-comparison-tray :is(button, a, [role="button"]),
+  .agentic-inspector-drawer :is(button, a, [role="button"]) {
+    min-inline-size: var(--agentic-control-height-touch);
+    min-block-size: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-comparison-tray, .agentic-inspector-drawer) :is(button, a, [role="button"]) {
+  min-inline-size: var(--agentic-control-height-touch);
+  min-block-size: var(--agentic-control-height-touch);
+}

@@ -211,3 +211,76 @@ export function createStickyTableHeader(table, scrollContainers) {
     },
   };
 }
+
+/**
+ * Headless, device-local comparison tray shell. The host owns the selected records,
+ * populates `items` and `status`, and toggles visibility (`element.hidden`) as needed.
+ */
+export function createComparisonTray(doc, {
+  label = 'Comparison',
+  compareLabel = 'Compare',
+  clearLabel = 'Clear',
+  onCompare,
+  onClear,
+} = {}) {
+  if (!doc?.createElement || !label || typeof label !== 'string' ||
+      !compareLabel || typeof compareLabel !== 'string' ||
+      !clearLabel || typeof clearLabel !== 'string' ||
+      (onCompare !== undefined && typeof onCompare !== 'function') ||
+      (onClear !== undefined && typeof onClear !== 'function')) {
+    throw new TypeError('Invalid comparison tray binding');
+  }
+  let expanded = false;
+  const element = doc.createElement('section');
+  element.className = 'agentic-comparison-tray';
+  element.setAttribute('aria-label', label);
+  element.hidden = true;
+
+  const bar = doc.createElement('div');
+  bar.className = 'agentic-comparison-tray-bar';
+
+  const status = doc.createElement('p');
+  status.className = 'agentic-comparison-tray-status';
+  status.setAttribute('role', 'status');
+
+  const items = doc.createElement('div');
+  items.className = 'agentic-comparison-tray-items';
+  items.setAttribute('role', 'list');
+
+  const actions = doc.createElement('div');
+  actions.className = 'agentic-comparison-tray-actions';
+
+  const compareButton = doc.createElement('button');
+  compareButton.type = 'button';
+  compareButton.className = 'agentic-toolbar-item';
+  compareButton.textContent = compareLabel;
+  compareButton.setAttribute('aria-expanded', 'false');
+
+  const clearButton = doc.createElement('button');
+  clearButton.type = 'button';
+  clearButton.className = 'agentic-toolbar-item';
+  clearButton.textContent = clearLabel;
+
+  function setExpanded(next) {
+    if (typeof next !== 'boolean') throw new TypeError('Comparison tray expanded state must be boolean');
+    expanded = next;
+    compareButton.setAttribute('aria-expanded', String(expanded));
+    if (expanded) element.setAttribute('data-agentic-expanded', 'true');
+    else element.removeAttribute?.('data-agentic-expanded');
+    return expanded;
+  }
+
+  compareButton.addEventListener('click', () => {
+    setExpanded(!expanded);
+    onCompare?.(expanded);
+  });
+  clearButton.addEventListener('click', () => {
+    setExpanded(false);
+    onClear?.();
+  });
+
+  actions.append(compareButton, clearButton);
+  bar.append(status, actions);
+  element.append(bar, items);
+  return { element, items, status, compareButton, clearButton, setExpanded };
+}

@@ -7,18 +7,18 @@ import { verifyUpstreamAssets } from '../scripts/check-design-upstream.mjs';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('the editor uses the sealed owner styles and native named targets', async () => {
-  const [html, toolbar, panel, sheet, sealed, iconsJson] = await Promise.all([
-    read('sheets/index.html'), read('design/toolbar.css'), read('design/floating-panel.css'),
-    read('sheets/styles.css'), read('sheets/dist/styles.css'), read('design/icons.json'),
+  const [html, sheet, sealed, iconsJson] = await Promise.all([
+    read('sheets/index.html'), read('sheets/styles.css'), read('sheets/dist/styles.css'), read('design/icons.json'),
   ]);
   const validIcons = new Set(Object.keys(JSON.parse(iconsJson).icons));
-  const styles = [toolbar, panel, await read('design/panel-section.css'),
-    await read('design/collection-layout.css'), await read('design/skills-commands.css')];
-  const ownerImports = /^@import "\.\/[\w/-]+\.css";\s*/gmu;
-  assert.doesNotMatch(sealed, /@import\b/u);
-  assert.equal(sealed, [...styles.map(css => css.replace(ownerImports, '')), sheet].join('\n'));
+  assert.equal(sealed, sheet);
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
     ['./shared-ui-profile.css', './styles.css']);
+  const deliveredHtml = await read('sheets/dist/index.html');
+  const sharedNames = ['toolbar.css', 'floating-panel.css', 'panel-section.css', 'collection-layout.css', 'skills-commands.css'];
+  assert.deepEqual([...deliveredHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
+    ['./shared-ui-profile.css', ...sharedNames.map(name => './' + name), './styles.css']);
+  for (const name of sharedNames) assert.equal(await read('sheets/dist/' + name), await read('design/' + name), name);
   assert.doesNotMatch(html, /<style\b|\sstyle\s*=/i);
   assert.match(html, /<body data-agentic-typography\b/);
   assert.match(html, /<main(?=[^>]*id="workbook")(?=[^>]*aria-labelledby="workbook-title")(?=[^>]*data-selection-target="workbook-editor")[^>]*>/);
@@ -120,7 +120,7 @@ test('the Functions tab and inline editor use their pinned implementations', asy
   assert.match(html, /data-panel-tab="functions" data-panel-label="Functions"/);
   assert.match(html, /id="function-list" class="agentic-collection" data-layout="list"/);
   assert.match(app + workbench, /item\.className = 'agentic-collection-item'/);
-  assert.ok((await read('sheets/dist/styles.css')).includes((await read('design/collection-layout.css')).replace(/^@import "\.\/toolbar\.css";\s*/u, '')));
+  assert.equal(await read('sheets/dist/collection-layout.css'), await read('design/collection-layout.css'));
   assert.doesNotMatch(html + app + workbench, /<style\b|\sstyle\s*=|<details|agentic-base-floating-panel|agentic-floating-panel-tab|role="tablist"/i);
 });
 
