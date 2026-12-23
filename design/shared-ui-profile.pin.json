@@ -3,8 +3,8 @@
   "profile": {
     "id": "shared-ui",
     "owner": "github.com/huijoohwee/agentic-design-system",
-    "sourceRevision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
-    "registryRevision": "2fa8633ce34230b4005c480fd55df562dc00d67e",
+    "sourceRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7",
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7",
     "sourcePath": "site/tokens/shared-ui-profile.json",
     "sourceSha256": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
     "projectionPath": "site/vendor/shared-ui-profile.css",
@@ -30,71 +30,71 @@
   "toolbar": {
     "sourcePath": "site/toolbar.css",
     "sha256": "sha256:6ead52ee55adea8d6a5601f3dd9d16d5bf9dd5726f5bb86c7eb3cc5ac0992dba",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "inlineEditor": {
     "sourcePath": "site/inline-editor.js",
     "sha256": "sha256:a9ccad9e2538324367b41aaf4e30d46a60c55482a5e4e43434c4226814685739",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "floatingPanel": {
     "sourcePath": "site/floating-panel.js",
     "sha256": "sha256:f8da1233a39f893deddd5b4472ad3f38dbd71254897c5867f7460439433a1e4a",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "floatingPanelStyles": {
     "sourcePath": "site/floating-panel.css",
     "sha256": "sha256:1255c4ca836c1b523e1f24467e4b5ca7822431927589d26f7e4aaf128e120bb5",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "panelControls": {
     "sourcePath": "site/toolbar-icons.js",
-    "sha256": "sha256:5738d4e8e5f46c7209aaa5ef3385477cbdfc1786bf94831ec8985a68d604857c",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:1edca6062f81e86a556ff47af2126ba83a40dfdb5e9fe7e87dd63242d11361f4",
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "icons": {
     "sourcePath": "site/icons.json",
-    "sha256": "sha256:0ff7210da4c9594adca2807b7e439abbcfe32771115d3d9327d5c22cfdd40ef6",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:fd21a836bf6d0101752749a7454203ea5efe3866d9489341895a1eba7a420f6b",
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "notices": {
     "sourcePath": "site/THIRD-PARTY-NOTICES.txt",
     "sha256": "sha256:41132c26b4dd9fbbf82cd340684e51ada63be1f1856983e6accd4a0c358ac73e",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "skillsCommands": {
     "sourcePath": "site/skills-commands.js",
     "sha256": "sha256:46e9f367696bc8b04e085f88e8385c4aece40817e4f2c6cb8a8cf7d1319e7fe4",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "skillsCommandsStyles": {
     "sourcePath": "site/skills-commands.css",
     "sha256": "sha256:8f9da9ffbdc942ee9cf87dbac4ef8aa5e52fcf193f9c388b88b5399d7116c67e",
-    "registryRevision": "e54ada5b79d0475f0b4c39a08087ad3872a525a1"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "collectionLayoutStyles": {
     "sourcePath": "site/collection-layout.css",
-    "sha256": "sha256:4829dcff17a6700935ed0eb9445a5ae9e8cffaffb97e87a4cf0002b3c5285123",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:3109bf737a886742f92c23a2ad52434e87e1e87fc0c138848ac8d9ae9700daf5",
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "panelSection": {
     "sourcePath": "site/panel-section.js",
     "sha256": "sha256:9d17e8269261e53b4ecd0bb222bccdad713a66849dae6912321a86c727480db0",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "panelSectionStyles": {
     "sourcePath": "site/panel-section.css",
     "sha256": "sha256:99ead8a6d1952ce197bdac58f885cd39c47c735bd7aad15c24ff33a3ae639cd4",
-    "registryRevision": "71ceda4edd433371ad41c0151255efbfa97a9fd4"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "collectionLayout": {
     "sourcePath": "site/collection-layout.js",
-    "sha256": "sha256:a45cfab4e1884cd84007db9f55659375d88c26c23409e67513384fcb3ea90d85",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "sha256": "sha256:17e2f46749aad641b710ef34ae5f4041ccec591347eea3ff17355fb6ab0ef93e",
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "panelStyles": {
     "sourcePath": "site/panels.css",
     "sha256": "sha256:bb407f689a0a74f824c89646463c74a059fcc44b8fa12157e09f84f471547717",
-    "registryRevision": "054c6eeced28a145ff262f05e47af97c0657855d"
+    "registryRevision": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   }
 }

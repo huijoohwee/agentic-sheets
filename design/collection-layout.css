@@ -134,6 +134,17 @@ table[data-agentic-table-fit="container"] {
   .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
     min-block-size: var(--agentic-row-height-touch);
   }
+  .agentic-collection-leading {
+    inline-size: var(--agentic-control-height-touch);
+    block-size: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
+  min-block-size: var(--agentic-row-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-leading {
+  inline-size: var(--agentic-control-height-touch);
+  block-size: var(--agentic-control-height-touch);
 }
 
 .agentic-sticky-header[data-agentic-collection-toolbar] {
@@ -189,3 +200,69 @@ table[data-agentic-table-fit="container"] {
   scrollbar-width: thin;
 }
 .agentic-table-toolbar > * { flex-shrink: 0; }
+
+.agentic-comparison-tray,
+.agentic-inspector-drawer {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+  padding: var(--agentic-control-padding-inline);
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-panel-radius);
+  background: var(--agentic-panel-background);
+  color: var(--agentic-panel-foreground);
+  box-shadow: var(--agentic-toolbar-shadow);
+}
+.agentic-comparison-tray[hidden],
+.agentic-inspector-drawer[hidden] { display: none; }
+.agentic-comparison-tray-bar,
+.agentic-inspector-drawer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+}
+.agentic-comparison-tray-status {
+  margin: 0;
+  font-weight: 600;
+  color: var(--agentic-panel-foreground);
+}
+.agentic-comparison-tray-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+}
+.agentic-comparison-tray[data-agentic-expanded="true"] > .agentic-comparison-tray-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: var(--agentic-control-padding-inline);
+}
+.agentic-comparison-tray-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agentic-menu-gap);
+}
+.agentic-inspector-drawer {
+  align-content: start;
+  max-block-size: var(--agentic-inspector-max-block-size, 75dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .agentic-comparison-tray :is(button, a, [role="button"]),
+  .agentic-inspector-drawer :is(button, a, [role="button"]) {
+    min-inline-size: var(--agentic-control-height-touch);
+    min-block-size: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-comparison-tray, .agentic-inspector-drawer) :is(button, a, [role="button"]) {
+  min-inline-size: var(--agentic-control-height-touch);
+  min-block-size: var(--agentic-control-height-touch);
+}
