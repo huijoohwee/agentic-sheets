@@ -1,3 +1,6 @@
+/* Expanded choices use the same gap as adjacent menu rows. */
+.agentic-menu-section-children { margin-block-start: var(--agentic-menu-gap); }
+
 /* Compact toolbar surface, shared by native HTML and component hosts. */
 :root, :host {
   --agentic-toolbar-inset: var(--agentic-control-padding-inline);
@@ -93,7 +96,7 @@
 .agentic-disclosure-control {
   box-sizing: border-box; display: inline-grid; flex: none; place-items: center;
   inline-size: var(--agentic-control-height); block-size: var(--agentic-control-height);
-  border-radius: var(--agentic-control-radius); line-height: 0;
+  border-radius: var(--agentic-control-radius); line-height: 0; pointer-events: none;
 }
 button:not(.agentic-toolbar-item):is(:hover, :focus-visible) > .agentic-disclosure-control,
 button:is(:hover, :focus-visible) > .agentic-tree-slot > .agentic-disclosure-control,

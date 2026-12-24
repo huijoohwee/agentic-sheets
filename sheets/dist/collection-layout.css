@@ -266,3 +266,14 @@ table[data-agentic-table-fit="container"] {
   min-inline-size: var(--agentic-control-height-touch);
   min-block-size: var(--agentic-control-height-touch);
 }
+
+/* Card previews share the collection surface and retain a consistent frame height across orientations. */
+.agentic-collection-card-preview { min-inline-size: 0; overflow: hidden; }
+.agentic-collection-card-preview-body { padding: var(--agentic-control-padding-block); }
+.agentic-collection-card-preview-frame { display: block; overflow: hidden; }
+.agentic-collection-card-preview-frame[data-agentic-preview-aspect="16:9"] { aspect-ratio: 16 / 9; }
+.agentic-collection-card-preview-frame[data-agentic-preview-aspect="9:16"] {
+  aspect-ratio: 9 / 16;
+  inline-size: 56.25%;
+  margin-inline: auto;
+}
