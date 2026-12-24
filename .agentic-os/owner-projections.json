@@ -142,5 +142,25 @@
   "sheets/dist/styles.css": {
     "owner": "agentic-sheets",
     "source": "sheets/styles.css"
+  },
+  "sheets/dist/csv.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/csv.mjs"
+  },
+  "sheets/dist/formula-parser.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-parser.mjs"
+  },
+  "sheets/dist/schema.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/schema.mjs"
+  },
+  "sheets/dist/storage.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/storage.mjs"
+  },
+  "sheets/dist/workbook-model.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/workbook-model.mjs"
   }
 }
