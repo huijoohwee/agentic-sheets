@@ -11,12 +11,11 @@
 :is(.agentic-panel-tab-header, .agentic-skills-header) { box-sizing: border-box; flex: none; min-block-size: var(--agentic-toolbar-height); align-content: center; margin-inline: var(--agentic-menu-padding); padding: 0; border-block-end: var(--agentic-panel-border); }
 :is(.agentic-panel-tab-header, .agentic-skills-header) > h2 { margin: 0; font-size: inherit; }
 .agentic-panel-tab-header { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
-.agentic-panel-tab-header > h2 { font-weight: var(--agentic-heading-weight, 600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.agentic-panel-tab-header > h2 { padding-inline: var(--agentic-control-padding-inline); }
-.agentic-panel-tab-header > .agentic-panel-section-actions { grid-column: 2; grid-row: 1; min-inline-size: 0; max-inline-size: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
+.agentic-panel-tab-header > h2 { font-weight: var(--agentic-heading-weight, 600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: var(--agentic-control-padding-inline); }
+.agentic-panel-tab-header > .agentic-panel-section-actions { grid-column: 2; grid-row: 1; min-inline-size: 0; max-inline-size: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-inline-end: var(--agentic-control-padding-inline); }
 .agentic-panel-tab-header > .agentic-panel-section-actions > * { flex: none; }
 .agentic-panel-tab-header > .agentic-panel-section-actions > :first-child { margin-inline-start: auto; }
-.agentic-panel-tab-subtitle { margin-inline: var(--agentic-menu-padding); }
+.agentic-panel-tab-subtitle { margin: 0 var(--agentic-menu-padding); overflow-wrap: anywhere; }
 .agentic-skills-header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .agentic-skills-header > :is(h2, .agentic-skills-meta) { padding-inline: var(--agentic-control-padding-inline); }
 .agentic-skills-header > .agentic-skills-disclosure { grid-column: 2; grid-row: 1; }
@@ -40,6 +39,5 @@
 .agentic-panel-tab-body .agentic-panel-section, .agentic-panel-section.agentic-skills-group-section { padding-inline: 0; }
 .agentic-skills-group-section > :is(.agentic-panel-section-body, .agentic-collection) { padding-inline: var(--agentic-control-padding-inline); }
 .agentic-skills-group-label { display: inline-flex; align-items: baseline; gap: var(--agentic-control-padding-inline); margin: 0; font: inherit; font-weight: 600; text-transform: uppercase; }
-.agentic-panel-tab-subtitle { margin-block: 0; overflow-wrap: anywhere; }
 .agentic-skills-title, .agentic-skills-meta { margin: 0; overflow-wrap: anywhere; }
 .agentic-panel-tab-subtitle, .agentic-skills-meta { font-weight: normal; }

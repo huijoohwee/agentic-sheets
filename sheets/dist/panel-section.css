@@ -25,7 +25,6 @@
 .agentic-panel-icon { display: inline-grid; flex: none; place-items: center; line-height: 0; }
 .agentic-panel-section-toggle .agentic-icon { flex-shrink: 0; }
 .agentic-panel-expand-collapse-all[data-icon-only] { display: inline-grid; place-items: center; padding: 0; }
-.agentic-panel-tab-header > .agentic-panel-section-actions { padding-inline-end: var(--agentic-control-padding-inline); }
 :root {
   --agentic-heading-action-size: var(--agentic-control-height);
   --agentic-heading-1-size: var(--kg-text-4xl, 2.25rem); --agentic-heading-1-line: var(--kg-text-4xl-line, 2.5rem);
