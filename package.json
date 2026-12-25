@@ -33,12 +33,13 @@
     "land": "agentic-os land",
     "successor": "agentic-os successor",
     "release:common": "agentic-os release-common",
-    "sync:canonical": "agentic-os canonical-sync"
+    "sync:canonical": "agentic-os canonical-sync",
+    "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
   "devDependencies": {
     "agentic-design-system": "github:huijoohwee/agentic-design-system#b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/82f4485b55a14c8fd66387674fdfcdd735527341",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/e0b11902bd463a7b70598e78d3d49cce15d8e3a6",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/02ba4c85d07ff95b30596e78322a7fef5851f216",
     "playwright": "1.62.1"
   }
 }
