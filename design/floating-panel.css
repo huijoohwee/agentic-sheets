@@ -75,8 +75,8 @@
 .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="viewport-overlay"] {
   position: fixed; z-index: var(--agentic-floating-panel-layer, 4); inset: 0; pointer-events: none;
 }
-.agentic-base-floating-panel-root[data-agentic-floating-panel-placement="viewport-overlay"] > .agentic-base-floating-panel { pointer-events: auto; }
 .agentic-base-floating-panel-root[data-agentic-floating-panel-placement="viewport-overlay"] > .agentic-base-floating-panel {
+  pointer-events: auto;
   --agentic-floating-panel-effective-block-start-offset: var(--agentic-floating-panel-block-start-offset, calc(max(var(--agentic-menu-edge-gap), env(safe-area-inset-top)) + var(--agentic-toolbar-height) + var(--agentic-menu-edge-gap)));
   --agentic-floating-panel-available-block-size: max(0px, calc(100dvh - var(--agentic-floating-panel-effective-block-start-offset) - var(--agentic-floating-panel-bottom-offset, 0px) - max(var(--agentic-menu-edge-gap), env(safe-area-inset-bottom))));
   position: absolute;
@@ -123,6 +123,7 @@
   font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
 }
 .agentic-editor-workspace-preview { box-sizing: border-box; inline-size: min(100%, 58rem); block-size: 28rem; padding: var(--agentic-panel-gap); border: var(--agentic-panel-border); border-radius: var(--agentic-panel-radius); background: var(--agentic-panel-background); }
+.agentic-editor-workspace-preview :is(.agentic-panel-main, .agentic-panel-bottom) { inline-size: 100%; }
 .agentic-editor-workspace-stage { grid-area: stage; min-inline-size: 0; min-block-size: 0; overflow: auto; }
 .agentic-editor-workspace :where(.agentic-panel-surface, .agentic-base-floating-panel) { min-inline-size: 0; min-block-size: 0; }
 .agentic-floating-panel-tabs {
@@ -258,9 +259,9 @@
   .agentic-panel-bottom-dock {
     max-block-size: min(var(--agentic-panel-bottom-height), 45dvh);
     scroll-margin-block-start: var(--agentic-floating-panel-block-start-offset, max(var(--agentic-menu-edge-gap), env(safe-area-inset-top)));
+    transition: block-size 200ms ease, max-block-size 200ms ease;
   }
   /* Phone sheet positions; the host sets data-agentic-sheet-position. half matches the 45dvh cap above. */
-  .agentic-panel-bottom-dock { transition: block-size 200ms ease, max-block-size 200ms ease; }
   .agentic-panel-bottom-dock[data-agentic-sheet-position="collapsed"] { block-size: var(--agentic-control-height-touch); max-block-size: var(--agentic-control-height-touch); }
   /* The handle is the only collapsed content, so it sets the collapsed height at the touch target size. */
   .agentic-sheet-handle {

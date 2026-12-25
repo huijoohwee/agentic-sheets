@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "e43993fc70a56468bf58ffe5e8f57d4293e7e7de52fe0b90ae890a9cb6b9a578",
+  "sourceDigest": "708167ee6bf2080248bcee5f56f17f05fc22f51582b7cfdb4b7d267c31d0a0da",
   "designSystem": {
-    "revision": "20a40e75df063c251e37d158ebe4b924843bac1a",
+    "revision": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
     "profileSource": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7",
     "profileSha256": "ae728fc416670d079917e60b2d85d5e1dd155b00e413ffbc7c2cb20433d0d209",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "19e53505eaadba1e1d4592c2bb3fd2687ebcb3fa8cafcd1927dbb8bfd143aaa2",
-  "totalBytes": 1077405,
-  "installAssetBytes": 356235,
+  "artifactDigest": "c2ce653d49a478b4e4d9363ea591e0e75cc804839818cdff30ce3b5200548273",
+  "totalBytes": 1077197,
+  "installAssetBytes": 356228,
   "baseRevision": "4fe1d47f6b8e8eb26fff2edaeae7216d0f465033",
   "inputs": [
     {
@@ -45,8 +45,8 @@
     },
     {
       "path": "design/floating-panel.css",
-      "bytes": 23944,
-      "sha256": "8712e2d68e1a20e52fb102463a4a5f78454678ca4e02729e5882b3c0093fc9ac"
+      "bytes": 23895,
+      "sha256": "b4582dae30cc5914627667f3535659ddeb35e7f5db94621ea79378ab985c9c03"
     },
     {
       "path": "design/floating-panel.js",
@@ -65,8 +65,8 @@
     },
     {
       "path": "design/panel-section.css",
-      "bytes": 8417,
-      "sha256": "21b6026d6b81ba104d35ff9a2489b36d003924ebc40b59a58340f529b0bb371a"
+      "bytes": 8295,
+      "sha256": "1083f50db1d66ef3b02f9a316f002d07cd466eae596a92ba786b992c1abb00f3"
     },
     {
       "path": "design/panel-section.js",
@@ -86,12 +86,12 @@
     {
       "path": "design/shared-ui-profile.pin.json",
       "bytes": 4189,
-      "sha256": "2d444232d1b68d4ac3feea9a0e78d10d3c08d183baa4e1402d509073bf8ab2ab"
+      "sha256": "c952a2114dd292980addc5dad80e45de82f7447ca88296520f587a9f3bb25157"
     },
     {
       "path": "design/skills-commands.css",
-      "bytes": 3792,
-      "sha256": "8f9da9ffbdc942ee9cf87dbac4ef8aa5e52fcf193f9c388b88b5399d7116c67e"
+      "bytes": 3762,
+      "sha256": "30e6fbbf80018010d98a4abbd46c3be84e759dd0f4627b9b521e981ba3ff5b1d"
     },
     {
       "path": "design/skills-commands.js",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4193,
-      "sha256": "9410c3a30ad82b1e7bfe44a0fe6066b439ef9f31769f9e0bccafa42fa48b53ab"
+      "sha256": "13dbf71cf64d6bc4a7d5188ed9b4307c32141a2467effc98b228206adb1ce390"
     },
     {
       "path": "package.json",
       "bytes": 1792,
-      "sha256": "82e7526988447f1d178d7fc19de5cab773d66e86809912fdfc025ad2debf45b8"
+      "sha256": "0ed5a59c8b5912561bb05678f2724a7ba687d6326da7ff47a4eca1b58796d770"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -196,7 +196,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8415,
-      "sha256": "fb30abe794762bae33104581503f1b0cce6b94d275d23b1dbda05723634b9382"
+      "sha256": "051630b455d90cb07255acf8fda3c4fde3225be9d70bd1af0575c39ba672c6d1"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -332,13 +332,13 @@
     },
     {
       "path": "floating-panel.css",
-      "bytes": 23944,
-      "sha256": "8712e2d68e1a20e52fb102463a4a5f78454678ca4e02729e5882b3c0093fc9ac"
+      "bytes": 23895,
+      "sha256": "b4582dae30cc5914627667f3535659ddeb35e7f5db94621ea79378ab985c9c03"
     },
     {
       "path": "floating-panel.css.gz",
-      "bytes": 3473,
-      "sha256": "272ae9a46324e65b2cdeab2bcf28e6f5d7ece09f6f7696bcfca55997df498e01"
+      "bytes": 3486,
+      "sha256": "5283d8403b40193e5dd7d3bebfff22fe8982b258db91a92a3ff538008f905cf8"
     },
     {
       "path": "floating-panel.js",
@@ -437,13 +437,13 @@
     },
     {
       "path": "panel-section.css",
-      "bytes": 8417,
-      "sha256": "21b6026d6b81ba104d35ff9a2489b36d003924ebc40b59a58340f529b0bb371a"
+      "bytes": 8295,
+      "sha256": "1083f50db1d66ef3b02f9a316f002d07cd466eae596a92ba786b992c1abb00f3"
     },
     {
       "path": "panel-section.css.gz",
-      "bytes": 1754,
-      "sha256": "5a7e23c31227e4808c2c4aae67f91fab75c0a861e85695b888ea108689eba9f0"
+      "bytes": 1733,
+      "sha256": "385725d726fe89818f1061b19ecf76bc42c58e026ce2bf604721fa5954a589ff"
     },
     {
       "path": "panel-section.js",
@@ -472,13 +472,13 @@
     },
     {
       "path": "skills-commands.css",
-      "bytes": 3792,
-      "sha256": "8f9da9ffbdc942ee9cf87dbac4ef8aa5e52fcf193f9c388b88b5399d7116c67e"
+      "bytes": 3762,
+      "sha256": "30e6fbbf80018010d98a4abbd46c3be84e759dd0f4627b9b521e981ba3ff5b1d"
     },
     {
       "path": "skills-commands.css.gz",
-      "bytes": 963,
-      "sha256": "6b59a6a12c3ae6276ebd12f580aea4f64a852118c492de1b1245ba9b774f06aa"
+      "bytes": 964,
+      "sha256": "42498f04b65a4f6e313d2dfca05f8faddd8c1b9f7904df0260bfb860ed921468"
     },
     {
       "path": "skills-commands.js",
@@ -503,7 +503,7 @@
     {
       "path": "sw.js",
       "bytes": 3992,
-      "sha256": "ebea3cedae8c24c6a297284b783a2177903411168803bb1e731ba9dd9fcb1a65"
+      "sha256": "3503770ed2544cfaf7b33bba6fd36967b1625ac1fa92c91b55afc8e2b0db99c5"
     },
     {
       "path": "toolbar-icons.js",
