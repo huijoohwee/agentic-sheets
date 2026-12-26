@@ -37,9 +37,9 @@
     "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
   "devDependencies": {
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#635022f7545b0e21ba409dce457a8bab629a800b",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/82f4485b55a14c8fd66387674fdfcdd735527341",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/02ba4c85d07ff95b30596e78322a7fef5851f216",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/1953a221edc51646105a79644d09aef1f5f017df",
     "playwright": "1.62.1"
   }
 }
