@@ -101,6 +101,7 @@ table[data-agentic-table-fit="container"] {
   outline: var(--agentic-control-focus-width) solid var(--agentic-control-selected-foreground);
   outline-offset: calc(-1 * var(--agentic-control-focus-width));
 }
+.agentic-collection-item:focus-visible { outline-color: var(--agentic-control-focus); }
 .agentic-collection-leading, .agentic-collection-preview {
   display: inline-flex;
   align-items: center;
@@ -126,10 +127,10 @@ table[data-agentic-table-fit="container"] {
 }
 .agentic-collection-title { font-weight: 600; }
 .agentic-collection-meta, .agentic-collection-trailing {
-  color: var(--agentic-base-muted, var(--kg-text-secondary, GrayText));
+  color: var(--agentic-text-subtle);
 }
-.agentic-collection-trailing { font-family: var(--agentic-font-mono, monospace); }
-.agentic-collection-term { font-family: var(--agentic-font-mono, monospace); font-weight: 600; margin: 0; }
+.agentic-collection-trailing { font-family: var(--agentic-font-mono); }
+.agentic-collection-term { font-family: var(--agentic-font-mono); font-weight: 600; margin: 0; }
 @media (pointer: coarse) {
   .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
     min-block-size: var(--agentic-row-height-touch);
@@ -172,6 +173,14 @@ table[data-agentic-table-fit="container"] {
   z-index: 1;
   background: var(--agentic-panel-background);
 }
+/* Plain and grid cells line up with their column headings. A cell or row with a host class keeps its own layout. */
+:where(table[data-agentic-table-fit]) { border-collapse: collapse; }
+:where(table[data-agentic-table-fit] > tbody > tr > :is(td, th):is(:not([class]), [class="agentic-grid-cell"])) {
+  /* Padding gives the shared row height, so a dense table that sets its own padding stays dense. */
+  padding-block: calc((var(--agentic-row-height) - var(--agentic-line-height-body) - var(--agentic-control-border-width)) / 2);
+  padding-inline: var(--agentic-control-padding-inline); text-align: start; border-block-end: var(--agentic-panel-border);
+}
+:where(table[data-agentic-table-fit] > tbody > tr:not([class]):hover) { background: var(--agentic-control-hover-background); }
 /* Data views align their control strip and column headings with the main toolbar. */
 .agentic-table-toolbar,
 .agentic-table-column-header[scope="col"] {

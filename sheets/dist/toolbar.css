@@ -57,7 +57,7 @@
   min-block-size: var(--agentic-toolbar-height);
   gap: var(--agentic-control-padding-block);
   padding: 0 var(--agentic-control-padding-inline);
-  color: var(--kg-text-primary, var(--agentic-base-text, CanvasText));
+  color: var(--kg-text-primary, var(--agentic-panel-foreground));
 }
 .agentic-toolbar[data-scroll] {
   overflow-x: auto;
@@ -80,7 +80,7 @@
   border: 0;
   border-radius: var(--agentic-control-radius);
   background: transparent;
-  color: var(--kg-text-secondary, var(--agentic-base-text, CanvasText));
+  color: var(--kg-text-secondary, var(--agentic-panel-foreground));
   text-decoration: none;
   cursor: pointer;
 }
@@ -113,7 +113,7 @@ details[open] > summary .agentic-disclosure-control[data-direction="down"] .agen
   background: var(--agentic-control-hover-background);
 }
 .agentic-toolbar-item:focus-visible {
-  outline: var(--agentic-control-focus-width) solid var(--kg-accent, Highlight);
+  outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus);
   outline-offset: calc(-1 * var(--agentic-control-focus-width));
 }
 .agentic-toolbar-status { color: var(--kg-text-secondary, GrayText); }
