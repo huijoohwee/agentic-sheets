@@ -1,8 +1,8 @@
 {
   "owner": "huijoohwee/agentic-os",
-  "revision": "7b32592fe1f30eba66e484230444e809a883e491",
+  "revision": "6bedbd9540c9e184b9d5623219664cf412f4eced",
   "path": "catalog/invocation.json",
-  "sourceSha256": "sha256:48c49efa288a83cbb0e9050f11cce8bd8a21b0abbc169ee51406393fb48dfe74",
+  "sourceSha256": "sha256:6d73289535ddd406b2443efd6349a2e0dc7f04af916d4d7293e093a473ef26bc",
   "entries": [
     {
       "token": "/setup",
