@@ -455,7 +455,7 @@ const editing = bindGridEditing({
   bounds: () => ({ rows: gridRows, columns: gridColumns }), selection: () => ({ selected, rangeEnd }),
   sheet: () => workbench.isActive() ? workbench.gridSource() : { sheetId: workbook.sheetId, cells: workbook.cells, display: address => cells.get(address)?.textContent ?? '' },
   land: address => workbench.landing(address),
-  select(anchor, end, focus) { if (selectRange(anchor, end, focus)) reveal(end); },
+  select(anchor, end, focus, follow = true) { if (selectRange(anchor, end, focus) && follow) reveal(end); },
   async apply(changes, range) {
     if (!changes.length || !settled()) return;
     if (!await writeCells(changes)) return;

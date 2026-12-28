@@ -56,7 +56,7 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   ]);
   const grid = new Set([
     '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section tbody th',
-    '#grid-section [data-agentic-table-frozen]',
+    '#grid-section tr > th:first-child',
     '#grid-section td', '#grid-section td[colspan]',
     '#grid-section td:is([data-kind="number"], [data-kind="formula"])',
     '#grid-section td[data-align="start"]', '#grid-section td[data-align="center"]', '#grid-section td[data-align="end"]',

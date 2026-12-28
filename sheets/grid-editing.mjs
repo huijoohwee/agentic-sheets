@@ -82,7 +82,8 @@ const clamp = (value, last) => Math.max(0, Math.min(last, value));
 
 /**
  * Connect clipboard, keyboard and heading selection to one grid. The host supplies the active worksheet and applies changes.
- * `host`: grid, bounds(), sheet(), selection(), select(anchor, end, focus), land(address), edit(text), apply(changes, range), move(range, to), report(error), isReady().
+ * `host`: grid, bounds(), sheet(), selection(), select(anchor, end, focus, follow), land(address), edit(text), apply(changes, range), move(range, to), report(error), isReady().
+ * Whole rows, columns and sheets select with `follow` false, so the view stays where it is.
  * `land` returns where a cell address is shown: the first cell of its merge, or null in a hidden row.
  */
 export function bindGridEditing(host) {
@@ -146,9 +147,9 @@ export function bindGridEditing(host) {
     } else if (key === 'PageUp' || key === 'PageDown') go(from.row + (key === 'PageUp' ? -10 : 10), from.column);
     else if (key === ' ' && (event.ctrlKey || event.shiftKey)) {
       const { row, column } = coordinate(selected);
-      if (event.ctrlKey) host.select(addressOf(0, column), addressOf(rows - 1, column), true); else host.select(addressOf(row, 0), addressOf(row, columns - 1), true);
+      if (event.ctrlKey) host.select(addressOf(0, column), addressOf(rows - 1, column), true, false); else host.select(addressOf(row, 0), addressOf(row, columns - 1), true, false);
     } else if ((key === 'Delete' || key === 'Backspace') && !command) attempt(clear);
-    else if (command && key.toLowerCase() === 'a') host.select('A1', addressOf(rows - 1, columns - 1), true);
+    else if (command && key.toLowerCase() === 'a') host.select('A1', addressOf(rows - 1, columns - 1), true, false);
     else if (command && key.toLowerCase() === 'd') fill('down');
     else if (command && key.toLowerCase() === 'r' && !event.shiftKey) fill('right');
     else if (key === 'Enter' || key === 'F2') host.edit();
@@ -174,9 +175,9 @@ export function bindGridEditing(host) {
   grid.addEventListener('click', event => {
     const heading = event.target.closest?.('th'); if (!heading || !host.isReady()) return;
     const { rows, columns } = host.bounds(), index = heading.cellIndex - 1, { selected } = host.selection(), start = coordinate(selected);
-    if (heading.scope === 'row') { const row = heading.parentElement.sectionRowIndex; host.select(addressOf(event.shiftKey ? start.row : row, 0), addressOf(row, columns - 1), true); }
-    else if (index < 0) host.select('A1', addressOf(rows - 1, columns - 1), true);
-    else host.select(addressOf(0, event.shiftKey ? start.column : index), addressOf(rows - 1, index), true);
+    if (heading.scope === 'row') { const row = heading.parentElement.sectionRowIndex; host.select(addressOf(event.shiftKey ? start.row : row, 0), addressOf(row, columns - 1), true, false); }
+    else if (index < 0) host.select('A1', addressOf(rows - 1, columns - 1), true, false);
+    else host.select(addressOf(0, event.shiftKey ? start.column : index), addressOf(rows - 1, index), true, false);
   });
   return { fill, clear: () => attempt(clear) };
 }

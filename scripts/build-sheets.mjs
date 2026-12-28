@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(root, 'sheets/dist');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
-const packedModules = ['formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
+const packedModules = ['formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
 export async function buildSheetsArtifact() {
   const files = new Map(), inputs = [];
   async function input(path) {
@@ -105,7 +105,7 @@ export async function buildSheetsArtifact() {
   const names = ['browser-data-view.js', 'browser-data-view.css'];
   if (basePin.repository !== 'github.com/huijoohwee/agentic-base' || !/^[a-f0-9]{40}$/.test(basePin.revision))
     throw new Error('Invalid record view owner');
-  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'storage.mjs', ...panelStyles];
+  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'storage.mjs', 'collection-layout.js', 'floating-panel.js', ...panelStyles];
   const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-manifest.json').map(name => './' + name);
   const packedDigests = { ...basePin.files };
   for (const name of names) {

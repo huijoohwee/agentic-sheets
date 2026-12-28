@@ -212,6 +212,123 @@ export function createStickyTableHeader(table, scrollContainers) {
   };
 }
 
+const FROZEN = 'data-agentic-table-frozen';
+const FROZEN_OFFSETS = ['--agentic-table-frozen-inline', '--agentic-table-frozen-block'];
+
+/**
+ * Keep a table's leading rows and columns in view while its frame scrolls. Column headings and row headings stay pinned
+ * with them. An axis is released while its pinned part would cover most of the frame, so a small screen can still scroll.
+ */
+export function createFrozenPanes(table) {
+  const frame = table?.closest?.('.agentic-table-frame'), view = table?.ownerDocument.defaultView, header = table?.tHead, body = table?.tBodies[0];
+  if (!frame || !view || !header?.rows.length || !body) throw new TypeError('Frozen panes require a framed table with headings');
+  const MAX_SHARE = 0.6, marked = new Map();
+  let wanted = { rows: 0, columns: 0 }, pinned = { rows: 0, columns: 0 };
+
+  function release() {
+    for (const [cell, original] of marked) {
+      if (original === null) cell.removeAttribute(FROZEN); else cell.setAttribute(FROZEN, original);
+      for (const property of FROZEN_OFFSETS) cell.style.removeProperty(property);
+    }
+    marked.clear();
+  }
+  function layout() {
+    release();
+    const headings = [...header.rows[0].cells].filter(cell => !cell.hidden), lead = headings.filter(cell => cell.hasAttribute(FROZEN)).length;
+    const rtl = view.getComputedStyle(table).direction === 'rtl', bounds = table.getBoundingClientRect();
+    // Offsets come from the table's own box, since a selected or pinned cell has another offset parent.
+    const startOf = cell => { const box = cell.getBoundingClientRect(); return rtl ? bounds.right - box.right : box.left - bounds.left; };
+    const edgeOf = index => headings.slice(0, index + 1).reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0);
+    const columns = Math.min(wanted.columns, headings.length - lead), inlineEdge = edgeOf(lead + columns - 1);
+    const rows = [...body.rows].slice(0, wanted.rows), headingHeight = header.offsetHeight;
+    const blockEdge = headingHeight + rows.reduce((sum, row) => sum + row.offsetHeight, 0);
+    pinned = {
+      columns: columns && inlineEdge <= frame.clientWidth * MAX_SHARE ? columns : 0,
+      rows: rows.length && blockEdge <= frame.clientHeight * MAX_SHARE ? rows.length : 0,
+    };
+    // Read every position before writing one, so a large table is measured once.
+    const plan = [];
+    let block = headingHeight;
+    const mark = (cell, inRow) => {
+      const heading = cell.getAttribute(FROZEN) === 'start', start = heading ? 0 : startOf(cell);
+      const inColumn = heading || (pinned.columns > 0 && start + cell.offsetWidth <= inlineEdge + 1);
+      if (cell.hidden || (!inRow && (heading || !inColumn))) return;
+      plan.push([cell, inRow ? inColumn ? 'both' : 'block' : 'start', inColumn ? start : null, inRow ? block : null]);
+    };
+    if (pinned.columns) for (const cell of headings) mark(cell, false);
+    [...body.rows].forEach((row, index) => {
+      const inRow = index < pinned.rows;
+      if (inRow || pinned.columns) for (const cell of row.cells) {
+        if (!inRow && !cell.hidden && startOf(cell) >= inlineEdge) break;
+        mark(cell, inRow);
+      }
+      if (inRow) block += row.offsetHeight;
+    });
+    for (const [cell, value, inline, blockStart] of plan) {
+      marked.set(cell, cell.getAttribute(FROZEN));
+      cell.setAttribute(FROZEN, value);
+      if (inline !== null) cell.style.setProperty(FROZEN_OFFSETS[0], `${inline}px`);
+      if (blockStart !== null) cell.style.setProperty(FROZEN_OFFSETS[1], `${blockStart}px`);
+    }
+    // Moving focus must not leave a cell underneath the pinned part.
+    frame.style.scrollPaddingInlineStart = `${pinned.columns ? inlineEdge : edgeOf(lead - 1)}px`;
+    frame.style.scrollPaddingBlockStart = `${pinned.rows ? blockEdge : headingHeight}px`;
+    return { ...pinned };
+  }
+  const observer = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(() => { if (wanted.rows || wanted.columns) layout(); }) : null;
+  observer?.observe(frame); observer?.observe(table);
+  return {
+    /** Returns the rows and columns that are pinned now. Call again after the table's cells are replaced. */
+    update({ rows = 0, columns = 0 } = {}) {
+      if (![rows, columns].every(count => Number.isInteger(count) && count >= 0)) throw new TypeError('Frozen rows and columns must be counts');
+      wanted = { rows, columns };
+      return layout();
+    },
+    destroy() {
+      observer?.disconnect(); release();
+      frame.style.removeProperty('scroll-padding-inline-start'); frame.style.removeProperty('scroll-padding-block-start');
+    },
+  };
+}
+
+/** A column edge that resizes by pointer or arrow keys. The host owns the width, and `onReset` handles a double-click. */
+export function createColumnResizeHandle(doc, { label, width, min = 48, max = 640, step = 16, tabIndex = 0, onPreview, onCommit, onReset }) {
+  if (!label || typeof label !== 'string' || ![width, min, max, step].every(Number.isFinite) || min > max
+    || typeof onPreview !== 'function' || typeof onCommit !== 'function') throw new TypeError('Invalid column resize binding');
+  const element = doc.createElement('button');
+  element.type = 'button'; element.className = 'agentic-column-resize-handle'; element.tabIndex = tabIndex;
+  element.setAttribute('role', 'separator'); element.setAttribute('aria-orientation', 'vertical'); element.setAttribute('aria-label', label);
+  element.setAttribute('aria-valuemin', String(min)); element.setAttribute('aria-valuemax', String(max));
+  let current, drag = null;
+  const setWidth = value => { current = Math.round(Math.max(min, Math.min(max, value))); element.setAttribute('aria-valuenow', String(current)); return current; };
+  const sign = () => doc.defaultView.getComputedStyle(element).direction === 'rtl' ? -1 : 1;
+  setWidth(width);
+  element.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault(); event.stopPropagation();
+    drag = { x: event.clientX, width: current, sign: sign() };
+    element.setPointerCapture(event.pointerId); element.setAttribute('data-agentic-resizing', '');
+  });
+  element.addEventListener('pointermove', event => { if (drag) onPreview(setWidth(drag.width + (event.clientX - drag.x) * drag.sign)); });
+  const finish = commit => {
+    if (!drag) return;
+    const before = drag.width; drag = null; element.removeAttribute('data-agentic-resizing');
+    if (!commit) onPreview(setWidth(before)); else if (current !== before) onCommit(current);
+  };
+  element.addEventListener('pointerup', () => finish(true));
+  element.addEventListener('pointercancel', () => finish(false));
+  element.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && drag) { event.preventDefault(); event.stopPropagation(); finish(false); return; }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault(); event.stopPropagation();
+    onCommit(setWidth(current + (event.key === 'ArrowRight' ? step : -step) * sign()));
+  });
+  element.addEventListener('dblclick', event => { event.stopPropagation(); onReset?.(); });
+  // A click on the edge must not also activate the heading it sits on.
+  element.addEventListener('click', event => event.stopPropagation());
+  return { element, setWidth, destroy() { drag = null; element.remove(); } };
+}
+
 /**
  * Headless, device-local comparison tray shell. The host owns the selected records,
  * populates `items` and `status`, and toggles visibility (`element.hidden`) as needed.

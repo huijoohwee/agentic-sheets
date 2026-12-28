@@ -7,6 +7,7 @@ import { openArchive, CSV_MIME, DOCX_MIME, PPTX_MIME, XLSX_MIME, exportDocumentD
 import { mountRelationalTableView } from './record-views.mjs';
 import { createSheetCharts } from './sheet-charts.mjs';
 import { createTableSummary } from './table-summary.mjs';
+import { createGridPanes } from './grid-panes.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -442,6 +443,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     );
   }
 
+  const panes = createGridPanes($('grid-body').closest('table'), { limits: COLUMN_WIDTH, onError, onWidth: (column, width) => dispatch({ type: 'setColumnWidth', column, width }) });
   function showCharts(sheet) {
     const list = (sheet.charts || []).map(chart => ({ key: `${sheet.sheetId}:${chart.id}`, chart, ...chartSeries(officeBook, sheet.sheetId, chart, evalCache) }));
     if (!list.length && !charts) return;
@@ -478,7 +480,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     isActive: () => Boolean(officeBook),
     getBook: () => officeBook,
     activeSheet: () => officeBook ? officeBook.sheets[officeBook.activeSheetId] : null,
-    reset() { officeBook = null; evalCache = null; sheetView = null; charts?.update([]); },
+    reset() { officeBook = null; evalCache = null; sheetView = null; charts?.update([]); if ($('column-head').rows.length) panes.update(null); },
     inspectDraft(source, caret, bounds) {
       const info = inspectOfficeFormulaDraft(source, caret, bounds);
       return { references: info.references.filter(r => !r.sheet), functionMeta: info.functionMeta || officeByName.get(info.functionName) || null };
@@ -521,7 +523,6 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
         tr.hidden = hiddenRows.has(rIdx);
         if (tr.firstElementChild) { if (sh.freezeRows > 0 && rIdx === sh.freezeRows - 1) tr.firstElementChild.dataset.frozenBlock = 'true'; else delete tr.firstElementChild.dataset.frozenBlock; }
       });
-      [...$('column-head').rows[0].cells].slice(1).forEach((heading, column) => { const width = sh.columnWidths[column]; heading.style.inlineSize = heading.style.minInlineSize = width ? `${width}px` : ''; });
       for (const [address, td] of cellsMap) {
         const pos = coordinate(address), span = mergeMaster.get(address), cell = sh.cells?.[address], res = sheetRes[address], vCell = view.cells?.[address] || {}, st = sh.styles?.[address] || {};
         td.hidden = Boolean(view.mergedHidden?.[address]); td.colSpan = span?.colSpan ?? 1; td.rowSpan = span?.rowSpan ?? 1;
@@ -551,6 +552,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
       }
       syncBarControls(true, officeBook.sheetOrder.map(id => officeBook.sheets[id]).filter(s => s && !s.hidden), sh.sheetId, (sh.freezeRows || 0) > 0 || (sh.freezeColumns || 0) > 0);
       this.renderSelection(cellsMap, { selected, rangeEnd });
+      panes.update({ rows: sh.freezeRows, columns: sh.freezeColumns, widths: sh.columnWidths });
       showCharts(sh);
       void refreshTablesStudio(); refreshDocumentsStudio(); refreshSlidesStudio();
     },

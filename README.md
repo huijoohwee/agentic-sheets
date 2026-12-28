@@ -58,6 +58,8 @@ const xlsxBytes = exportWorkbookXlsx(api.getActiveWorkbook().save());
 
 The office workbook is saved on this device after each edit and reopens on reload. A second tab can read it, and a save that would overwrite another tab's newer version is refused. Loading or importing another workbook is one undo step. Inserted and deleted rows and columns keep formulas, defined names, rules, charts, comments and document bindings on the same data. Charts use the renderer in the pinned `agentic-base` bundle.
 
+Freeze panes holds the rows above and the columns left of the selected cell in view. On a small screen, an axis that would cover most of the grid scrolls normally. Drag a column's edge to resize it, or double-click the edge to reset it. Pinning and resizing come from the pinned Design System.
+
 ## Source and delivery
 
 The Sheets v1 engine, browser adapter, and compatibility tests originate at `huijoohwee/agentic-base@5b28d4b46505de115dcef1eaa60937a0db4eb5f4` under the retained MIT license. Shared controls, typography, FloatingPanel, inline editor, and icons are verified against `design/shared-ui-profile.pin.json` from `huijoohwee/agentic-design-system`, and record views are verified against `design/base-views/pin.json` from `huijoohwee/agentic-base`. Auxiliary Office Suite modules are gzip-packed and SHA-256 verified during service worker installation so total offline install transfer stays below `400,000` bytes. The site release owner in `huijoohwee/agentic-graph` owns the `airvio.co/agentic-sheets/` route.
