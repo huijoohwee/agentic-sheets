@@ -39,7 +39,7 @@
   "devDependencies": {
     "agentic-design-system": "github:huijoohwee/agentic-design-system#18b786747aada86515dc76e7fc1912de56df695e",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/82f4485b55a14c8fd66387674fdfcdd735527341",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/6bedbd9540c9e184b9d5623219664cf412f4eced",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/f32545f0c2feb027c988cbbdca70e7c053eaf0df",
     "playwright": "1.62.1"
   }
 }
