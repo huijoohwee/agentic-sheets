@@ -179,5 +179,13 @@
   "sheets/dist/structural-edit.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/structural-edit.mjs"
+  },
+  "sheets/dist/grid-panes.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/grid-panes.mjs"
+  },
+  "sheets/dist/table-summary.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/table-summary.mjs"
   }
 }
