@@ -167,11 +167,43 @@ table[data-agentic-table-fit="container"] {
   z-index: 30;
   isolation: isolate;
 }
-.agentic-table-frame [data-agentic-table-frozen="start"] {
-  position: sticky;
-  inset-inline-start: 0;
+.agentic-table-frame [data-agentic-table-frozen] {
   z-index: 1;
   background: var(--agentic-panel-background);
+}
+/* A selected grid cell positions its own outline. Pinning outranks that, and a pinned cell still contains the outline. */
+.agentic-table-frame [data-agentic-table-frozen][data-agentic-table-frozen][data-agentic-table-frozen][data-agentic-table-frozen] { position: sticky; }
+/* Row headings need no offset. createFrozenPanes sets one for each further pinned column and row. */
+.agentic-table-frame [data-agentic-table-frozen]:is([data-agentic-table-frozen="start"], [data-agentic-table-frozen="both"]) {
+  inset-inline-start: var(--agentic-table-frozen-inline, 0px);
+}
+.agentic-table-frame [data-agentic-table-frozen]:is([data-agentic-table-frozen="block"], [data-agentic-table-frozen="both"]) {
+  inset-block-start: var(--agentic-table-frozen-block, 0px);
+  z-index: 2;
+}
+.agentic-table-frame [data-agentic-table-frozen="both"][data-agentic-table-frozen] { z-index: 3; }
+/* A column edge that can be dragged or moved with the arrow keys. */
+.agentic-column-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: var(--agentic-control-padding-inline);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-inline-end: var(--agentic-control-focus-width) solid transparent;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+.agentic-column-resize-handle:is(:hover, :focus-visible, [data-agentic-resizing]) {
+  border-inline-end-color: var(--agentic-control-selected-foreground);
+  outline: none;
+}
+@media (forced-colors: active) {
+  .agentic-column-resize-handle:is(:hover, :focus-visible, [data-agentic-resizing]) { border-inline-end-color: Highlight; }
 }
 /* Plain and grid cells line up with their column headings. A cell or row with a host class keeps its own layout. */
 :where(table[data-agentic-table-fit]) { border-collapse: collapse; }
