@@ -65,6 +65,17 @@ const checks = {
     await page.click('#office-demo'); await text('B13', ''); await page.click('#undo-action'); await text('B13', '11');
     assert.deepEqual(errors, []); await context.close();
   },
+  async 'table summary'() {
+    const { context, page, errors } = await open();
+    await page.click('#office-demo'); await page.click('#open-office'); await page.getByRole('tab', { name: 'Tables' }).click();
+    const host = page.locator('#table-summary-host'), text = expected => page.waitForFunction(value => document.querySelector('#table-summary-host').shadowRoot?.textContent.includes(value), expected);
+    await page.getByLabel('Summary rows').selectOption({ label: 'Rows: Region' }); await page.getByLabel('Summary columns').selectOption({ label: 'Columns: Stage' }); await text('$517,000');
+    assert.match(await host.locator('tr', { hasText: 'Americas' }).innerText(), /\$145,000[\s\S]*\$64,000[\s\S]*\$209,000/);
+    await page.getByLabel('Summary measure').selectOption('count'); assert.equal(await page.getByLabel('Summary values').isHidden(), true);
+    await page.waitForFunction(() => !document.querySelector('#table-summary-host').shadowRoot.textContent.includes('$'));
+    await page.locator('#table-select').selectOption({ label: 'Enterprise Accounts' }); await text('Strategic');
+    assert.deepEqual(errors, []); await context.close();
+  },
   async 'phone'() {
     const { context, page, errors, cell, text, selected } = await open({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, colorScheme: 'dark' });
     await page.tap('#sample'); await text('D4', '80'); await cell('B2').tap(); await cell('B2').tap(); await page.keyboard.type('3'); await page.keyboard.press('Enter');
