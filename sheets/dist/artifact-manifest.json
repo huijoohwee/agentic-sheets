@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "fa93c5a4e1b8342fd6ec2f37cab0c927cae6e64a6975a67c58c7802cc692b09d",
+  "sourceDigest": "c91a4205e0de8789c0f49928bf9c7d853341e66bbd6451dd645a7e1f383f6bb8",
   "designSystem": {
     "revision": "18b786747aada86515dc76e7fc1912de56df695e",
     "profileSource": "18b786747aada86515dc76e7fc1912de56df695e",
     "profileSha256": "18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "ef2055b7aaf05461436571fa836028f8a3d08fb71046f2a8b1b09de487aa93ad",
-  "totalBytes": 1085158,
-  "installAssetBytes": 363034,
+  "artifactDigest": "748c58dbc28fa24ef8ccf02695c15ac08c92977e71cec45ea62c8ed50af758d5",
+  "totalBytes": 1085436,
+  "installAssetBytes": 363312,
   "baseRevision": "fe76b261601cdf9e13ee322c25bfea6f0ef9c7e0",
   "inputs": [
     {
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4193,
-      "sha256": "5e21ff2cc76cbdebd7ae097650d702e99985c6ee9a4fb4be4f8d722d146782f1"
+      "sha256": "275033d4370a66e754ece8b7d370b1f915ce1cd8b7ff3a3a30537f287848b2b1"
     },
     {
       "path": "package.json",
       "bytes": 1869,
-      "sha256": "9f29dbc7d72d18565c6c26b071658aef45d0a39dffbba8aab07691d367b5dd51"
+      "sha256": "e0cbb18873852324fb4b5888f88dc318e3c7c4a60aab80824aba5a0c8c437828"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -195,8 +195,8 @@
     },
     {
       "path": "sheets/invocation-catalog.json",
-      "bytes": 8415,
-      "sha256": "9c6b2f3766fb2309196bddb77ad2cb1da7bbfb186cafd8ccf853167a1f3661a1"
+      "bytes": 8743,
+      "sha256": "fe3a650a033b329b4bfea92899f8d9ace940080cb417e3cfff00b78491d83ebd"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -347,8 +347,8 @@
     },
     {
       "path": "floating-panel.mjs",
-      "bytes": 7010,
-      "sha256": "7597833c846b1e07a627eec47a69b895422dbb100f66a018d1119b8d63dacdaf"
+      "bytes": 7288,
+      "sha256": "d8c68832a46a58167cbe981c3cc01561de0feca7e5fbda9deb808d0a1925ccfb"
     },
     {
       "path": "formula-catalog.mjs",
@@ -503,7 +503,7 @@
     {
       "path": "sw.js",
       "bytes": 3992,
-      "sha256": "d2f6f1e005c6b3b47b2aa746a5d44620a279ffb9bbb625db555f35716ff79a31"
+      "sha256": "ab856a937f43563f58a76027c46d85e7f6a6e3d9e1d0ea1ee574b5b73d6d2619"
     },
     {
       "path": "toolbar-icons.js",

@@ -1,8 +1,8 @@
 {
   "owner": "huijoohwee/agentic-os",
-  "revision": "fa9138e767e6309985c6de0e74a52ec90614e95e",
+  "revision": "aca315522725d1cc73a715b578c43c6b4e3d4680",
   "path": "catalog/invocation.json",
-  "sourceSha256": "sha256:6d73289535ddd406b2443efd6349a2e0dc7f04af916d4d7293e093a473ef26bc",
+  "sourceSha256": "sha256:08a58f2703df6cf7e6c627bf1b1c31479a1833ff73ca3b78f10c8f98648eaa5f",
   "entries": [
     {
       "token": "/setup",
@@ -250,11 +250,18 @@
       "object": "input"
     },
     {
+      "token": "@query:",
+      "summary": "Search packaged descriptions and IDs with up to 12 terms in 128 characters.",
+      "subject": "Binding",
+      "verb": "Unspecified",
+      "object": "query"
+    },
+    {
       "token": "/skill.discover",
-      "summary": "Read pinned portable skill metadata offline.",
+      "summary": "Find packaged skills and their referring roles offline by ID or query. Metadata only. No grants.",
       "subject": "Command",
       "verb": "skill",
-      "object": "skill"
+      "object": "skill, query"
     },
     {
       "token": "/skill.load",
@@ -265,10 +272,10 @@
     },
     {
       "token": "/agent.discover",
-      "summary": "Read pinned portable agent role metadata offline.",
+      "summary": "Find packaged roles and their required skills offline by ID or query. Metadata only. No grants.",
       "subject": "Command",
       "verb": "agent",
-      "object": "agent"
+      "object": "agent, query"
     },
     {
       "token": "/agent.load",
