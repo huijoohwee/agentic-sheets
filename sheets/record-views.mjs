@@ -86,7 +86,7 @@ export async function mountCellRecords(host, activate) {
   } };
 }
 
-export async function mountRelationalTableView(host, { onSelectRow } = {}) {
+export async function mountRelationalTableView(host, { onSelectRow, onTable } = {}) {
   const { createRecordRelation, mountDataView, mountRecordViewToolbar } = await import('./browser-data-view.js');
   const { controls, content, references, ready } = attachViewHost(host);
   references.setAttribute('aria-label', 'Foreign-key record relations');
@@ -103,6 +103,7 @@ export async function mountRelationalTableView(host, { onSelectRow } = {}) {
   function render() {
     references.replaceChildren();
     if (!current || !current.columns?.length) {
+      onTable?.(null);
       viewInst?.destroy(); viewInst = undefined;
       const tools = { label: 'Relational table views', layout, status: 'No relational table selected', actions: [], onLayoutChange(v) { layout = v; render(); } };
       if (toolbar) toolbar.update(tools); else toolbar = mountRecordViewToolbar(controls, tools);
@@ -133,6 +134,7 @@ export async function mountRelationalTableView(host, { onSelectRow } = {}) {
       }
       return { id, cells: current.columns.map(c => formatCell(r, c, lookupMap).replaceAll('\u0000', '␀')) };
     });
+    onTable?.(rows.length ? { id: current.id, name: current.name || 'Relational table', columns: cols, rows } : null);
     if (!selectedId && rows.length) selectedId = rows[0].id;
     const relation = createRecordRelation({ sources, targets, links });
     const tools = { label: current.name || 'Relational table', layout, status: `${rows.length} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };

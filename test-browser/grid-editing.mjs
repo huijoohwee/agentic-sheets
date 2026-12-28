@@ -40,6 +40,7 @@ const checks = {
     await press('Tab'); assert.equal(await selected(), 'B8'); await press('Escape', 'Tab');
     assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('[role="grid"]'))), false);
     await page.locator('#column-head th').nth(3).click(); assert.match(await page.textContent('#selection-summary'), /^Selection C1:C\d+: Count 7/);
+    assert.equal(await page.evaluate(() => document.querySelector('#grid-section').scrollTop), 0);
     const at = async address => { const box = await cell(address).boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
     await page.mouse.move(...await at('B3')); await page.mouse.down(); await page.mouse.move(...await at('C4')); await page.mouse.move(...await at('D5')); await page.mouse.up();
     assert.match(await page.textContent('#selection-summary'), /^Selection B3:D5: Count 9/); assert.equal(await page.evaluate(() => getSelection().toString()), '');
@@ -63,6 +64,42 @@ const checks = {
     await peer.waitForFunction(() => document.querySelector('#error').textContent.includes('CONFLICT'));
     await page.reload(); await text('B13', '11');
     await page.click('#office-demo'); await text('B13', ''); await page.click('#undo-action'); await text('B13', '11');
+    assert.deepEqual(errors, []); await context.close();
+  },
+  async 'frozen panes and column edges'() {
+    const { context, page, errors, cell, press, saved } = await open({ viewport: { width: 700, height: 600 }, colorScheme: 'dark' });
+    await page.click('#office-demo'); await page.locator('#cell-A2[data-agentic-table-frozen="start"]').waitFor();
+    await cell('B3').click(); const toggle = page.locator('#toggle-freeze'); if (await toggle.getAttribute('aria-pressed') === 'true') await toggle.click();
+    await page.locator('td[data-agentic-table-frozen]').first().waitFor({ state: 'detached' }); await toggle.click(); await page.locator('#cell-A2[data-agentic-table-frozen="both"]').waitFor();
+    const place = id => page.evaluate(name => { const box = document.getElementById(name).getBoundingClientRect(), port = document.querySelector('#grid-section').getBoundingClientRect(); return [Math.round(box.left - port.left), Math.round(box.top - port.top)]; }, 'cell-' + id);
+    const still = await place('A2'), beside = await place('A6'), above = await place('C2');
+    await page.evaluate(() => { const port = document.querySelector('#grid-section'); port.scrollTop = 90; port.scrollLeft = 120; });
+    assert.deepEqual(await place('A2'), still); assert.equal((await place('A6'))[0], beside[0]); assert.notEqual((await place('A6'))[1], beside[1]);
+    assert.equal((await place('C2'))[1], above[1]); assert.notEqual((await place('C2'))[0], above[0]);
+    await cell('D8').click(); await press('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft');
+    const [left, top] = await place('B3'), pinned = await cell('A2').boundingBox(); assert.ok(left >= still[0] + pinned.width - 2 && top >= still[1] + pinned.height - 2, 'a pinned pane covers the selected cell');
+    await page.evaluate(() => { document.querySelector('#grid-section').scrollLeft = 0; });
+    const edge = page.getByRole('separator', { name: 'Resize column B' }), wide = async () => Math.round((await cell('B3').boundingBox()).width);
+    await edge.scrollIntoViewIfNeeded(); const box = await edge.boundingBox();
+    const chosen = await page.locator('#selection-summary').textContent();
+    await page.mouse.move(box.x + 3, box.y + 9); await page.mouse.down(); await page.mouse.move(box.x + 43, box.y + 9, { steps: 4 }); await page.mouse.up(); await saved();
+    const grown = await wide(); assert.equal(grown, Number(await edge.getAttribute('aria-valuenow'))); assert.ok(grown > 150, String(grown));
+    assert.equal(await page.locator('#selection-summary').textContent(), chosen);
+    await page.reload(); await page.locator('#cell-A2[data-agentic-table-frozen="both"]').waitFor(); assert.equal(await wide(), grown);
+    await edge.dblclick(); await page.waitForFunction(width => Math.round(document.querySelector('#cell-B3').getBoundingClientRect().width) !== width, grown);
+    assert.deepEqual(errors, []); await context.close();
+    const phone = await open({ viewport: { width: 375, height: 812 } }); await phone.page.click('#office-demo'); await phone.page.locator('#cell-A1[data-agentic-table-frozen="block"]').waitFor();
+    assert.equal(await phone.page.locator('#cell-A5').getAttribute('data-agentic-table-frozen'), null); await phone.context.close();
+  },
+  async 'table summary'() {
+    const { context, page, errors } = await open();
+    await page.click('#office-demo'); await page.click('#open-office'); await page.getByRole('tab', { name: 'Tables' }).click();
+    const host = page.locator('#table-summary-host'), text = expected => page.waitForFunction(value => document.querySelector('#table-summary-host').shadowRoot?.textContent.includes(value), expected);
+    await page.getByLabel('Summary rows').selectOption({ label: 'Rows: Region' }); await page.getByLabel('Summary columns').selectOption({ label: 'Columns: Stage' }); await text('$517,000');
+    assert.match(await host.locator('tr', { hasText: 'Americas' }).innerText(), /\$145,000[\s\S]*\$64,000[\s\S]*\$209,000/);
+    await page.getByLabel('Summary measure').selectOption('count'); assert.equal(await page.getByLabel('Summary values').isHidden(), true);
+    await page.waitForFunction(() => !document.querySelector('#table-summary-host').shadowRoot.textContent.includes('$'));
+    await page.locator('#table-select').selectOption({ label: 'Enterprise Accounts' }); await text('Strategic');
     assert.deepEqual(errors, []); await context.close();
   },
   async 'phone'() {

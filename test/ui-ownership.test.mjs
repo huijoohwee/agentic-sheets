@@ -51,12 +51,12 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   const layout = new Set(['display', 'grid-template-columns', 'justify-items', 'align-items', 'gap', 'margin', 'min-inline-size', 'inline-size', 'overflow-wrap']);
   const hosts = new Set([
     '#editor-fieldset', '#snapshots', '#sheet-bar', '#cell-input', '#formula-row', '#sheet-charts', '#sheet-switcher-row', '#name-box-row',
-    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host',
+    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host', '#table-summary-host',
     '#snapshot-title', '#workbook-details', '#doc-preview', '#slide-lint-report',
   ]);
   const grid = new Set([
     '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section tbody th',
-    '#grid-section [data-agentic-table-frozen]',
+    '#grid-section tr > th:first-child',
     '#grid-section td', '#grid-section td[colspan]',
     '#grid-section td:is([data-kind="number"], [data-kind="formula"])',
     '#grid-section td[data-align="start"]', '#grid-section td[data-align="center"]', '#grid-section td[data-align="end"]',
