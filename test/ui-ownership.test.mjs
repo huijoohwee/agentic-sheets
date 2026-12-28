@@ -17,7 +17,8 @@ test('the editor uses the sealed owner styles and native named targets', async (
   const deliveredHtml = await read('sheets/dist/index.html');
   const sharedNames = ['toolbar.css', 'floating-panel.css', 'panel-section.css', 'collection-layout.css', 'skills-commands.css'];
   assert.deepEqual([...deliveredHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
-    ['./shared-ui-profile.css', ...sharedNames.map(name => './' + name), './styles.css']);
+    ['./shared-ui-profile.css', ...sharedNames.map(name => './' + name), './hover.css', './styles.css']);
+  assert.equal(await read('sheets/dist/hover.css'), await readFile(new URL(import.meta.resolve('agentic-design-system/hover.css')), 'utf8'));
   for (const name of sharedNames) assert.equal(await read('sheets/dist/' + name), await read('design/' + name), name);
   assert.doesNotMatch(html, /<style\b|\sstyle\s*=/i);
   assert.match(html, /<body data-agentic-typography\b/);
@@ -47,9 +48,9 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   const css = (await read('sheets/styles.css')).replace(/\/\*[\s\S]*?\*\//g, '').trim();
   // The workbook owns cell geometry. The shared collection stylesheet sizes the grid and frame.
   // Shared components and their interaction states are styled by the two sealed projections.
-  const layout = new Set(['display', 'grid-template-columns', 'justify-items', 'gap', 'margin', 'min-inline-size', 'inline-size', 'overflow-wrap']);
+  const layout = new Set(['display', 'grid-template-columns', 'justify-items', 'align-items', 'gap', 'margin', 'min-inline-size', 'inline-size', 'overflow-wrap']);
   const hosts = new Set([
-    '#editor-fieldset', '#snapshots', '#sheet-bar', '#cell-input', '#sheet-switcher-row', '#name-box-row',
+    '#editor-fieldset', '#snapshots', '#sheet-bar', '#cell-input', '#formula-row', '#sheet-charts', '#sheet-switcher-row', '#name-box-row',
     '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host',
     '#snapshot-title', '#workbook-details', '#doc-preview', '#slide-lint-report',
   ]);

@@ -162,5 +162,22 @@
   "sheets/dist/workbook-model.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/workbook-model.mjs"
+  },
+  "sheets/dist/structural-edit.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/structural-edit.mjs"
+  },
+  "sheets/dist/grid-editing.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/grid-editing.mjs"
+  },
+  "sheets/dist/sheet-charts.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/sheet-charts.mjs"
+  },
+  "sheets/dist/hover.css": {
+    "owner": "agentic-design-system",
+    "source": "site/hover.css",
+    "pin": "18b786747aada86515dc76e7fc1912de56df695e"
   }
 }

@@ -1,5 +1,6 @@
 import { applyPrepared, prepareCommand, validateWorkbook, SheetsError } from './core.mjs';
 import { requireValue } from './schema.mjs';
+import { OFFICE_CONTRACT } from './formula-catalog.mjs';
 const abortError = () => new SheetsError('CANCELLED', 'Operation cancelled; read the accepted revision before retrying');
 function storageError(error) {
   if (error instanceof SheetsError) return error;
@@ -65,6 +66,33 @@ export function createSheetsStore({ indexedDB = globalThis.indexedDB, name = 'ag
       tx.onerror = tx.onabort = () => { cleanup(); reject(storageError(failure ?? tx.error)); };
     });
   }
+  /** The office workbook has its own record beside the v1 one, so neither replaces the other. */
+  async function loadOffice() {
+    await permitted('read');
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('workbooks', 'readonly'), request = tx.objectStore('workbooks').get('office');
+      tx.oncomplete = () => resolve(request.result?.book?.contract === OFFICE_CONTRACT ? request.result : null);
+      tx.onerror = tx.onabort = () => reject(storageError(tx.error));
+    });
+  }
+  /** Save when `expected` still names the stored version. Another tab's newer save is never overwritten. A null book removes the record. */
+  async function saveOffice(book, expected) {
+    await permitted('write');
+    const db = await open(), version = book ? crypto.randomUUID() : null;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('workbooks', 'readwrite'), store = tx.objectStore('workbooks');
+      let failure;
+      store.get('office').onsuccess = event => {
+        try {
+          requireValue((event.target.result?.version ?? null) === expected, 'CONFLICT', 'This workbook changed in another tab. Download a snapshot to keep your edits, then reload');
+          if (book) store.put({ version, book }, 'office'); else store.delete('office');
+        } catch (error) { failure = error; tx.abort(); }
+      };
+      tx.oncomplete = () => resolve(version);
+      tx.onerror = tx.onabort = () => reject(storageError(failure ?? tx.error));
+    });
+  }
   async function close() { if (database) (await database).close(); database = null; }
-  return { load, commit, close };
+  return { load, commit, loadOffice, saveOffice, close };
 }

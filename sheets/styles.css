@@ -12,7 +12,14 @@ body {
   margin: 0;
   min-inline-size: 0;
 }
-#cell-input, #sheet-switcher-row, #name-box-row, #doc-editor, #slide-editor, #slide-notes, #slide-viewport, #slide-stage-svg, #relational-table-host {
+#formula-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--agentic-control-padding-inline);
+}
+#sheet-charts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+#formula-row, #sheet-charts, #cell-input, #sheet-switcher-row, #name-box-row, #doc-editor, #slide-editor, #slide-notes, #slide-viewport, #slide-stage-svg, #relational-table-host {
   inline-size: 100%;
   min-inline-size: 0;
 }

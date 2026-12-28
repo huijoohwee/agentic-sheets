@@ -1,4 +1,4 @@
-import { addressOf } from './schema.mjs';
+import { addressOf, columnLabel } from './schema.mjs';
 
 export const OFFICE_LIMITS = Object.freeze({ sheets: 32, rows: 512, columns: 128, tableRows: 2000, undoDepth: 64, formulaBytes: 1024, textBytes: 8192, steps: 65536 });
 export function parseA1Ref(token, bounds = OFFICE_LIMITS) {
@@ -47,4 +47,51 @@ export function tokenizeOfficeFormula(source, lenient = false, onError = code =>
     else if (lenient) break; else onError('PARSE');
   }
   return tokens;
+}
+
+const refText = (ref, row, column) => `${ref.absCol ? '$' : ''}${columnLabel(column)}${ref.absRow ? '$' : ''}${row + 1}`;
+/**
+ * Rewrite every cell or range reference in a formula. A range is passed as one unit, so both corners keep its sheet.
+ * `map({ sheet, start, end })` returns `{ start, end }` positions, or null when the reference no longer exists.
+ */
+export function mapFormulaReferences(formula, map) {
+  if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;
+  let tokens; try { tokens = tokenizeOfficeFormula(formula); } catch { return formula; }
+  const isOp = (index, value) => tokens[index]?.kind === 'op' && tokens[index].value === value;
+  const refAt = index => tokens[index]?.kind === 'id' && !tokens[index].raw.startsWith('@') && !isOp(index + 1, '(') ? parseA1Ref(tokens[index].value) : null;
+  let out = '=', cursor = 1;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i], start = refAt(i);
+    out += formula.slice(cursor, token.start); cursor = token.end;
+    if (!start) { out += token.raw; continue; }
+    const end = isOp(i + 1, ':') ? refAt(i + 2) : null;
+    const next = map({ sheet: tokens[i - 1]?.kind === 'sheet' ? tokens[i - 1].value : null, start, end: end ?? start });
+    const fits = at => at.row >= 0 && at.column >= 0 && at.row < OFFICE_LIMITS.rows && at.column < OFFICE_LIMITS.columns;
+    if (end) { i += 2; cursor = tokens[i].end; }
+    if (!next || !fits(next.start) || !fits(next.end)) out += '#REF!';
+    else out += refText(start, next.start.row, next.start.column) + (end ? ':' + refText(end, next.end.row, next.end.column) : '');
+  }
+  return out + formula.slice(cursor);
+}
+/** Move the relative parts of each reference, as when a formula is copied or filled to another cell. */
+export function offsetFormulaReferences(formula, rows, columns) {
+  const move = ref => ({ row: ref.row + (ref.absRow ? 0 : rows), column: ref.column + (ref.absCol ? 0 : columns) });
+  return mapFormulaReferences(formula, ({ start, end }) => ({ start: move(start), end: move(end) }));
+}
+/** Where a span lands after `delta` rows or columns are inserted (positive) or deleted (negative) at `index`. */
+export function shiftSpan(first, last, index, delta) {
+  if (delta >= 0) return [first >= index ? first + delta : first, last >= index ? last + delta : last];
+  const stop = index - delta;
+  if (first >= index && last < stop) return null;
+  return [first < index ? first : Math.max(index, first + delta), last < index ? last : last < stop ? index - 1 : last + delta];
+}
+/** Shift an A1 range with its rows or columns. Returns null when the whole range was deleted. */
+export function shiftRangeText(text, axis, index, delta) {
+  const r = parseA1Range(text); if (!r) return text;
+  const span = axis === 'row' ? shiftSpan(r.startRow, r.endRow, index, delta) : shiftSpan(r.startCol, r.endCol, index, delta);
+  if (!span) return null;
+  const limit = axis === 'row' ? OFFICE_LIMITS.rows : OFFICE_LIMITS.columns; if (span[0] >= limit) return null;
+  const last = Math.min(span[1], limit - 1);
+  const start = axis === 'row' ? addressOf(span[0], r.startCol) : addressOf(r.startRow, span[0]), end = axis === 'row' ? addressOf(last, r.endCol) : addressOf(r.endRow, last);
+  return start === end && !text.includes(':') ? start : `${start}:${end}`;
 }

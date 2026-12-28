@@ -8,7 +8,7 @@ Use Node 22.22 or later. The core, Office Suite modules, browser workbench, buil
 
 For a local Lark CLI-backed preview path, set `AGENTIC_SHEETS_LARK_CLI_PREVIEW=1` together with the Gateway Lark env contract, then request `http://127.0.0.1:4177/agentic-sheets/lark-cli-preview.json`. The dev server resolves the sibling `agentic-gateway` repo by default or honors `AGENTIC_GATEWAY_ROOT` when provided.
 
-With the dev server running and Playwright available, run `node test-browser/formula-editor.mjs` to exercise inline formula editing and multi-tab conflict handling across desktop, touch, and forced-colors contexts. Run `node test-browser/function-discovery.mjs <candidate-url> [predecessor-url]` to verify offline multi-tab studio discovery, keyboard/touch editing, and snapshot compatibility across releases.
+With the dev server running and Playwright available, run `node test-browser/formula-editor.mjs` to exercise inline formula editing and multi-tab conflict handling across desktop, touch, and forced-colors contexts. Run `node test-browser/grid-editing.mjs` for clipboard, keyboard, saving, chart and row checks. Run `node test-browser/function-discovery.mjs <candidate-url> [predecessor-url]` to verify offline multi-tab studio discovery, keyboard/touch editing, and snapshot compatibility across releases.
 
 ## Headless use & Facade API
 
@@ -46,14 +46,17 @@ const xlsxBytes = exportWorkbookXlsx(api.getActiveWorkbook().save());
 ## Browser Workbench & Office Studio
 
 - **Create sample / Create blank**: Operates directly on the `sheets/workbook/v1` IndexedDB store (`512` populated cells, adaptive dimensions, explicit revision fencing).
-- **Load office suite**: Activates a multi-sheet `sheets/office-workbook/v2` workspace with linked worksheets, cross-sheet and named-range formulas, inline SVG sparklines, merged cells, freeze panes, conditional formatting, data validations, Undo/Redo, and rectangular Shift+Click / Shift+Arrow range statistics (`Count · Numeric · Sum · Avg · Min · Max`).
+- **Grid editing**: Copy, cut and paste work inside the workbook and with other spreadsheet apps. A pasted or filled formula follows its new position, and a cut keeps every formula, name and binding on the moved cells. Delete clears cells, Ctrl or Command with D or R fills, Enter and Tab save and move, and a heading click selects its row or column. Escape then Tab leaves the grid. Undo and Redo cover both workbook types.
+- **Load office suite**: Activates a multi-sheet `sheets/office-workbook/v2` workspace with linked worksheets, cross-sheet and named-range formulas, inline SVG sparklines, merged cells, freeze panes, conditional formatting, data validations, Undo/Redo, and rectangular drag / Shift+Click / Shift+Arrow range statistics (`Count · Numeric · Sum · Avg · Min · Max`).
 - **Workbook tools (`FloatingPanel`)**:
   - **Functions**: Browse and filter `listFunctions()` and 60+ `listOfficeFunctions()` across Math, Statistical, Logical, Lookup, Text, Date, Financial, and Information categories with one-click formula insertion.
-  - **Format & Data**: Apply number formats (`currency`, `percent`, `integer`, `decimal2`, `date`), text styles, merges, freeze panes, filter/sort predicates, validation rules, conditional formatting tones, Find & Replace, cell comment threads, and `.xlsx` / `.csv` import and export.
+  - **Format & Data**: Fill, continue a number series, insert or delete rows and columns, set column widths, and chart a selection. Apply number formats (`currency`, `percent`, `integer`, `decimal2`, `date`), text styles, merges, freeze panes, filter/sort predicates, validation rules, conditional formatting tones, Find & Replace, cell comment threads, and `.xlsx` / `.csv` import and export. Files from other apps open when they are compressed or use shared formulas. Cells past 512 rows or 128 columns are reported, not dropped silently. Charts, sparklines, validation and conditional rules stay in the workbook snapshot and are not written to `.xlsx`.
   - **Tables**: Promote worksheet ranges to typed relational tables rendered through the pinned `agentic-base` `mountDataView` (`Table`, `Multi-dimensional`, and `Kanban` layouts) with `createRecordRelation` foreign-key lookups.
   - **Documents**: Edit and preview Markdown documents with live `{{A1}}` and `{{Sheet!B2}}` workbook cell bindings, `H1..H6` Document Outline navigation, Find & Replace, threaded comments, and `.docx` export.
   - **Slides**: Navigate `1 / N` presentation decks with live cell bindings, a CSP-safe `960×540` SVG viewport, automated visual Slide Layout Lint (`off_stage`, `element_overlap`, `text_overflow`, `dense_bullets`, `empty_slide`), speaker notes, and `.pptx` export.
   - **Skills & Commands**: Browse the pinned Agentic OS invocation catalog alongside an interactive `window.__agenticSheetsFacade` / WebMCP tool runner.
+
+The office workbook is saved on this device after each edit and reopens on reload. A second tab can read it, and a save that would overwrite another tab's newer version is refused. Loading or importing another workbook is one undo step. Inserted and deleted rows and columns keep formulas, defined names, rules, charts, comments and document bindings on the same data. Charts use the renderer in the pinned `agentic-base` bundle.
 
 ## Source and delivery
 

@@ -10,7 +10,7 @@ try {
     ['forced colors', { forcedColors: 'active' }],
   ]) {
     const context = await browser.newContext(options);
-    const page = await context.newPage();
+    const page = await context.newPage(); page.setDefaultTimeout(8000);
     const errors = [], external = [];
     page.on('pageerror', error => errors.push(error.message));
     await context.route(/^https?:/, route => {
@@ -107,7 +107,9 @@ try {
     await inline.press('Enter');
     await page.waitForFunction(() => document.querySelector('#cell-E4')?.textContent === '5');
     assert.match(await page.locator('#status').textContent(), /revision 3 saved/);
-    await cell.press('Enter');
+    // Enter saves and moves down, so return to the cell first.
+    assert.equal(await page.locator('#cell-E5').getAttribute('aria-selected'), 'true');
+    await cell.click(); await cell.press('Enter');
     await inline.press('Enter');
     assert.match(await page.locator('#status').textContent(), /revision 3 saved/);
     assert.equal(await inline.count(), 0);
@@ -115,7 +117,7 @@ try {
       const peer = await context.newPage();
       await peer.goto(url);
       await peer.waitForFunction(() => document.querySelector('#cell-E4')?.textContent === '5');
-      await cell.press('F2');
+      await cell.click(); await cell.press('F2');
       await inline.fill('19');
       await peer.locator('#cell-E4').dblclick();
       const peerInput = peer.getByRole('textbox', { name: 'Edit cell E4' });

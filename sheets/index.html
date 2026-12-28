@@ -51,17 +51,18 @@
     <form id="editor-form" aria-labelledby="editor-title">
       <fieldset id="editor-fieldset" class="agentic-dashboard-card" disabled>
         <legend id="editor-title" class="agentic-panel-section-title">Cell editor</legend>
-        <label class="agentic-fact-label" for="cell-input"><output id="address">A1</output> · <span id="cell-kind">Empty cell</span></label>
-        <input id="cell-input" class="agentic-form-control" name="cell" aria-label="Cell value or formula" aria-describedby="syntax draft" autocomplete="off" spellcheck="false">
-        <button id="open-functions" class="agentic-form-control" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Functions</button>
+        <div id="formula-row">
+          <label class="agentic-fact-label" for="cell-input"><output id="address">A1</output> · <span id="cell-kind">Empty cell</span></label>
+          <input id="cell-input" class="agentic-form-control" name="cell" aria-label="Cell value or formula" aria-describedby="syntax draft" autocomplete="off" spellcheck="false">
+          <button id="open-functions" class="agentic-form-control" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Functions</button>
+        </div>
         <section id="cell-actions" role="toolbar" class="agentic-table-toolbar" aria-label="Cell actions">
           <button id="commit" class="agentic-form-control" type="submit">Commit cell</button>
           <button id="cancel" class="agentic-form-control" type="button">Cancel edit</button>
+          <output id="draft" class="agentic-dashboard-observation">Accepted value</output>
         </section>
         <div id="formula-references" class="agentic-reference-list" hidden><span>References</span></div>
         <div id="function-help" data-dashboard-primitive="text" hidden></div>
-        <output id="draft" class="agentic-dashboard-observation">Accepted value</output>
-        <p id="syntax" data-dashboard-primitive="text">Numbers, text, TRUE/FALSE, or formulas with 60+ spreadsheet functions, cross-sheet references (Sheet2!B4), and defined names. Shift+Click or Shift+Arrow selects ranges. Double-click, tap, or press F2 to edit in place.</p>
       </fieldset>
     </form>
     <section id="grid-section" class="agentic-table-frame" tabindex="0" aria-label="Scrollable workbook grid" data-selection-target="worksheet-grid">
@@ -69,6 +70,7 @@
         <thead id="column-head" class="agentic-table-head"></thead><tbody id="grid-body"></tbody>
       </table>
     </section>
+    <ul id="sheet-charts" class="agentic-collection" data-layout="grid" aria-label="Charts on this worksheet" hidden></ul>
     <section id="cell-records" hidden aria-label="Worksheet record browser"></section>
     <section id="snapshots" class="agentic-dashboard-card" aria-labelledby="snapshot-title">
       <h2 id="snapshot-title" class="agentic-panel-section-header">Restore a snapshot</h2>
@@ -82,6 +84,7 @@
       <output id="import-summary" class="agentic-dashboard-observation">No snapshot selected</output>
     </section>
     <footer id="workbook-details" aria-label="Workbook limits and identity">
+      <p id="syntax" data-dashboard-primitive="text">Enter numbers, text, TRUE/FALSE, or formulas with 60+ spreadsheet functions, cross-sheet references (Sheet2!B4), and defined names. Double-click, tap, or press F2 to edit in place. Enter saves and moves down, and Tab moves right. Hold Shift to select a range, or click a heading for a whole row or column. Copy, cut and paste work with other spreadsheet apps. Delete clears cells, and Ctrl or Command with D or R fills down or right. To leave the grid, press Escape, then Tab.</p>
       <output id="dimensions"></output>
       <p data-dashboard-primitive="text">Enter a value in the next row or column to grow the worksheet. Up to 512 populated cells per local v1 sheet, or multi-sheet Office Suite workbooks with .xlsx, .docx, and .pptx exchange.</p>
       <output id="identity" class="agentic-dashboard-observation"></output>
