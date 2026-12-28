@@ -1,5 +1,5 @@
 // A literal table reader for interchange. Workbook interpretation belongs to the caller.
-export function csvRows(text, {strict=true}={}) {
+export function csvRows(text, {strict=true, separator=','}={}) {
   if (typeof text !== 'string') throw TypeError('CSV text required');
   if (strict && (new TextEncoder().encode(text).length >= 500000 || text.includes('\0'))) throw Error('Invalid CSV size or data');
   const rows = [];
@@ -21,7 +21,7 @@ export function csvRows(text, {strict=true}={}) {
       if (ch !== '"') field += ch;
       else if (text[i+1] === '"') { field += '"'; i++; }
       else { quoted = false; closed = true; }
-    } else if (ch === ',') endCell();
+    } else if (ch === separator) endCell();
     else if (ch === '\r' || ch === '\n') {
       if (ch === '\r' && text[i+1] === '\n') i++;
       endRow();

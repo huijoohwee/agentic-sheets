@@ -1,6 +1,6 @@
-import { SheetsError, addressOf, byteLength, columnLabel, requireValue } from './schema.mjs';
+import { SheetsError, addressOf, byteLength, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, CATALOG_BY_NAME, listOfficeFunctions } from './formula-catalog.mjs';
-import { OFFICE_ERRORS, OFFICE_LIMITS, parseA1Range, parseA1Ref, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
+import { OFFICE_ERRORS, OFFICE_LIMITS, mapFormulaReferences, parseA1Range, parseA1Ref, shiftSpan, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
 import { summarizeSelectionRange } from './formula-stats.mjs';
 export { summarizeSelectionRange };
 export { OFFICE_CONTRACT, OFFICE_ERRORS, OFFICE_LIMITS, listOfficeFunctions, parseA1Range, parseA1Ref };
@@ -565,26 +565,15 @@ export function evaluateFormulaExpression(source, { cells = {}, rows = 64, colum
 }
 
 export function shiftFormulaTokens(formula, { sheetName = null, currentSheet = null, axis, index, delta }) {
-  if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;
-  let tokens; try { tokens = tokenizeOfficeFormula(formula, false); } catch { return formula; }
-  let out = '=', cursor = 1;
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]; out += formula.slice(cursor, t.start); cursor = t.end;
-    if (t.kind === 'id' && !t.raw.startsWith('@') && !(tokens[i + 1]?.kind === 'op' && tokens[i + 1].value === '(')) {
-      const prevSheet = tokens[i - 1]?.kind === 'sheet' ? tokens[i - 1].value : null;
-      const onTarget = prevSheet ? (sheetName && prevSheet.toLowerCase() === sheetName.toLowerCase()) : (!sheetName || sheetName === currentSheet);
-      const ref = onTarget ? parseA1Ref(t.value, OFFICE_LIMITS) : null;
-      if (ref) {
-        const pos = axis === 'row' ? ref.row : ref.column;
-        if (delta < 0 && pos >= index && pos < index - delta) { out += '#REF!'; continue; }
-        const np = pos >= index ? pos + delta : pos, nr = axis === 'row' ? np : ref.row, nc = axis === 'col' ? np : ref.column;
-        out += (nr < 0 || nc < 0 || nr >= OFFICE_LIMITS.rows || nc >= OFFICE_LIMITS.columns) ? '#REF!' : `${ref.absCol ? '$' : ''}${columnLabel(nc)}${ref.absRow ? '$' : ''}${nr + 1}`;
-        continue;
-      }
-    }
-    out += t.raw;
-  }
-  return out + formula.slice(cursor);
+  const target = (sheetName ?? currentSheet)?.toLowerCase();
+  return mapFormulaReferences(formula, ({ sheet, start, end }) => {
+    if ((sheet ?? currentSheet)?.toLowerCase() !== target) return { start, end };
+    const key = axis === 'row' ? 'row' : 'column', reversed = start[key] > end[key], [low, high] = reversed ? [end, start] : [start, end];
+    const span = shiftSpan(low[key], high[key], index, delta);
+    if (!span) return null;
+    const moved = [{ ...low, [key]: span[0] }, { ...high, [key]: span[1] }];
+    return reversed ? { start: moved[1], end: moved[0] } : { start: moved[0], end: moved[1] };
+  });
 }
 export function renameSheetInFormula(formula, oldName, newName) {
   if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;

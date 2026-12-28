@@ -14,7 +14,7 @@ export function projectCells(cells, results) {
     });
 }
 
-function attachViewHost(host) {
+export function attachViewHost(host) {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = new URL('./browser-data-view.css', import.meta.url).href;
@@ -29,7 +29,7 @@ function attachViewHost(host) {
     if (theme.matches) host.dataset.darkVariant = 'black'; else delete host.dataset.darkVariant;
   };
   applyTheme(); theme.addEventListener('change', applyTheme);
-  return { controls, content, references, ready };
+  return { controls, content, references, ready, destroy: () => theme.removeEventListener('change', applyTheme) };
 }
 
 export async function mountCellRecords(host, activate) {

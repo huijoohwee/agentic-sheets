@@ -1,7 +1,8 @@
 import {csvRows} from './csv.mjs';
 import { SheetsError, addressOf, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell } from './formula-engine.mjs';
-import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
+import { offsetFormulaReferences } from './formula-parser.mjs';
+import { COLUMN_WIDTH, applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -51,7 +52,7 @@ export function createStoreZip(fileMap) {
   return out;
 }
 
-export function readStoreZipEntries(inputBytes) {
+function listZipEntries(inputBytes) {
   const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes);
   requireValue(bytes.length >= 22 && bytes.length <= 8_388_608, 'LIMIT', 'Archive size out of bounds');
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -60,21 +61,45 @@ export function readStoreZipEntries(inputBytes) {
   requireValue(eocd >= 0, 'INVALID', 'Invalid ZIP archive');
   const count = v.getUint16(eocd + 10, true), cdOffset = v.getUint32(eocd + 16, true);
   requireValue(count <= 256, 'LIMIT', 'Too many archive entries');
-  const entries = new Map(); let p = cdOffset, total = 0;
+  const entries = []; let p = cdOffset, total = 0;
   for (let i = 0; i < count; i++) {
     requireValue(p + 46 <= bytes.length && v.getUint32(p, true) === 0x02014b50, 'INVALID', 'Corrupt central directory');
     const method = v.getUint16(p + 10, true), comp = v.getUint32(p + 20, true), uncomp = v.getUint32(p + 24, true);
     const nLen = v.getUint16(p + 28, true), xLen = v.getUint16(p + 30, true), cLen = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
-    requireValue(method === 0, 'UNSUPPORTED', 'Store-ZIP required');
     total += uncomp; requireValue(total <= 16_777_216, 'LIMIT', 'Uncompressed limit exceeded');
     const name = DEC.decode(bytes.subarray(p + 46, p + 46 + nLen));
     requireValue(off + 30 <= bytes.length && v.getUint32(off, true) === 0x04034b50, 'INVALID', 'Corrupt local header');
     const ds = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
     requireValue(ds + comp <= bytes.length, 'INVALID', 'Truncated entry');
-    entries.set(name.replace(/^\/+/, ''), bytes.subarray(ds, ds + comp));
+    entries.push({ name: name.replace(/^\/+/, ''), method, size: uncomp, data: bytes.subarray(ds, ds + comp) });
     p += 46 + nLen + xLen + cLen;
   }
   return entries;
+}
+export function readStoreZipEntries(inputBytes) {
+  return new Map(listZipEntries(inputBytes).map(({ name, method, data }) => {
+    requireValue(method === 0, 'UNSUPPORTED', 'This archive is compressed. Open it with openArchive first.');
+    return [name, data];
+  }));
+}
+/** Open an Office file from any app. Compressed entries are unpacked, and the result is a plain archive the readers accept. */
+export async function openArchive(inputBytes) {
+  const files = {};
+  for (const { name, method, data, size } of listZipEntries(inputBytes)) {
+    if (name.endsWith('/') || !/\.(?:xml|rels)$/i.test(name)) continue;
+    requireValue(method === 0 || method === 8, 'UNSUPPORTED', 'Unsupported archive compression');
+    if (method === 0) { files[name] = data; continue; }
+    const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [];
+    let length = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      length += value.length; parts.push(value);
+      if (length > size) { await reader.cancel(); throw new SheetsError('INVALID', 'Corrupt archive entry'); }
+    }
+    requireValue(length === size, 'INVALID', 'Corrupt archive entry');
+    files[name] = new Uint8Array(await new Blob(parts).arrayBuffer());
+  }
+  return createStoreZip(files);
 }
 
 export const escapeXml = val => String(val ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
@@ -124,8 +149,9 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdA
       return fXml ? `<c r="${a}" s="${sIdx}" t="str">${fXml}<v>${escapeXml(val ?? '')}</v></c>` : `<c r="${a}" s="${sIdx}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(val ?? '')}</t></is></c>`;
     }).join('')}</row>`).join('');
     const pane = (s.freezeRows > 0 || s.freezeColumns > 0) ? `<pane ${s.freezeColumns > 0 ? `xSplit="${s.freezeColumns}" ` : ''}${s.freezeRows > 0 ? `ySplit="${s.freezeRows}" ` : ''}topLeftCell="${addressOf(s.freezeRows, s.freezeColumns)}" activePane="bottomRight" state="frozen"/>` : '';
+    const cols = Object.entries(s.columnWidths || {}).sort(([a], [b]) => a - b).map(([c, px]) => `<col min="${+c + 1}" max="${+c + 1}" width="${((px - 5) / 7).toFixed(2)}" customWidth="1"/>`).join('');
     const merges = s.merges?.length ? `<mergeCells count="${s.merges.length}">${s.merges.map(m => `<mergeCell ref="${m.start}:${m.end}"/>`).join('')}</mergeCells>` : '';
-    sheetFiles[`xl/worksheets/sheet${n}.xml`] = `${XML}<worksheet xmlns="${OML}/spreadsheetml/2006/main"><dimension ref="A1:${addressOf(maxR, maxC)}"/><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetData>${rowsXml}</sheetData>${s.filter?.range ? `<autoFilter ref="${escapeXml(s.filter.range)}"/>` : ''}${merges}</worksheet>`;
+    sheetFiles[`xl/worksheets/sheet${n}.xml`] = `${XML}<worksheet xmlns="${OML}/spreadsheetml/2006/main"><dimension ref="A1:${addressOf(maxR, maxC)}"/><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${rowsXml}</sheetData>${s.filter?.range ? `<autoFilter ref="${escapeXml(s.filter.range)}"/>` : ''}${merges}</worksheet>`;
   });
 
   const definedXml = Object.entries(book.namedRanges || {}).map(([name, def]) => {
@@ -152,7 +178,8 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdA
 
 const attr = (tag, name) => { const m = new RegExp(`\\b${name}="([^"]*)"`, 'i').exec(tag); return m ? unescapeXml(m[1]) : null; };
 
-export function importWorkbookXlsx(bytes, { name = 'Imported Workbook' } = {}) {
+/** Cells past the worksheet limits cannot be kept. `onSkipped(count)` lets the host say so. */
+export function importWorkbookXlsx(bytes, { name = 'Imported Workbook', onSkipped } = {}) {
   const entries = readStoreZipEntries(bytes), readXml = p => entries.has(p) ? DEC.decode(entries.get(p)) : '';
   const wbXml = readXml('xl/workbook.xml'); requireValue(wbXml.includes('<sheets'), 'INVALID', 'Missing xl/workbook.xml');
   const bookName = unescapeXml(/<dc:title>([\s\S]*?)<\/dc:title>/.exec(readXml('docProps/core.xml'))?.[1] || '').trim() || name;
@@ -173,20 +200,27 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook' } = {}) {
     const st = {}; if (fm.bold) st.bold = true; if (fm.italic) st.italic = true; if (numfmt) st.numfmt = numfmt;
     xfStyles.push(st);
   }
-  const sheets = []; let idx = 0;
+  const sheets = []; let idx = 0, skipped = 0;
   for (const [tag] of wbXml.matchAll(/<sheet\b[^>]*>/g)) {
     const sName = attr(tag, 'name') || `Sheet${++idx}`, rId = attr(tag, 'r:id') || `rId${idx}`, hidden = attr(tag, 'state') === 'hidden';
-    const sXml = readXml(relMap.get(rId) || `xl/worksheets/sheet${idx || 1}.xml`), cells = {}, styles = {}, merges = [];
+    const sXml = readXml(relMap.get(rId) || `xl/worksheets/sheet${idx || 1}.xml`), cells = {}, styles = {}, merges = [], columnWidths = {}, sharedFormulas = new Map();
     const pane = /<pane\b[^>]*>/.exec(sXml)?.[0], freezeColumns = pane && attr(pane, 'state') === 'frozen' ? +(attr(pane, 'xSplit') || 0) : 0, freezeRows = pane && attr(pane, 'state') === 'frozen' ? +(attr(pane, 'ySplit') || 0) : 0;
     for (const [mTag] of sXml.matchAll(/<mergeCell\b[^>]*>/g)) { const r = parseA1Range(attr(mTag, 'ref') || '', OFFICE_LIMITS); if (r && r.start !== r.end) merges.push({ start: r.start, end: r.end }); }
+    for (const [col] of sXml.matchAll(/<col\b[^>]*>/g)) if (attr(col, 'customWidth') && +attr(col, 'width') > 0) {
+      for (let c = +attr(col, 'min') - 1; c < Math.min(+attr(col, 'max'), OFFICE_LIMITS.columns); c++) columnWidths[c] = Math.max(COLUMN_WIDTH.min, Math.min(COLUMN_WIDTH.max, Math.round(+attr(col, 'width') * 7 + 5)));
+    }
     const af = /<autoFilter\b[^>]*>/.exec(sXml)?.[0], filter = af && attr(af, 'ref') ? { range: attr(af, 'ref'), predicates: {} } : null;
     for (const [, cOpen, cBody] of sXml.matchAll(/<c\b([^>]*)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       if (!cBody) continue;
-      const rAddr = attr(cOpen, 'r'); if (!rAddr || !parseA1Ref(rAddr, OFFICE_LIMITS)) continue;
+      const rAddr = attr(cOpen, 'r'); const at = rAddr && parseA1Ref(rAddr, OFFICE_LIMITS);
+      if (!at) { if (/<(?:v|f|is)\b/.test(cBody)) skipped++; continue; }
       const t = attr(cOpen, 't') || 'n', st = xfStyles[+(attr(cOpen, 's') || 0)];
       if (st && Object.keys(st).length) styles[rAddr] = { ...st };
       const fM = /<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/.exec(cBody), vM = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(cBody);
-      if (fM && fM[1].trim()) { const ex = unescapeXml(fM[1].trim()); cells[rAddr] = { type: 'formula', value: ex.startsWith('=') ? ex : `=${ex}` }; }
+      const fOpen = /<f\b[^>]*>/.exec(cBody)?.[0], group = fOpen && attr(fOpen, 't') === 'shared' ? attr(fOpen, 'si') : null, main = sharedFormulas.get(group);
+      if (group !== null && fM?.[1].trim()) sharedFormulas.set(group, { at, formula: `=${unescapeXml(fM[1].trim())}` });
+      if (group !== null && main && !fM?.[1].trim()) cells[rAddr] = { type: 'formula', value: offsetFormulaReferences(main.formula, at.row - main.at.row, at.column - main.at.column) };
+      else if (fM && fM[1].trim()) { const ex = unescapeXml(fM[1].trim()); cells[rAddr] = { type: 'formula', value: ex.startsWith('=') ? ex : `=${ex}` }; }
       else if (t === 'inlineStr') cells[rAddr] = { type: 'text', value: [...cBody.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => unescapeXml(m[1])).join('') };
       else if (vM) {
         const rv = unescapeXml(vM[1]);
@@ -196,8 +230,9 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook' } = {}) {
         else if (Number.isFinite(+rv)) cells[rAddr] = { type: 'number', value: +rv };
       }
     }
-    sheets.push({ sheetId: `sheet_${sheets.length + 1}`, name: sName, hidden, freezeRows, freezeColumns, cells, styles, merges, filter });
+    sheets.push({ sheetId: `sheet_${sheets.length + 1}`, name: sName, hidden, freezeRows, freezeColumns, cells, styles, merges, filter, columnWidths });
   }
+  if (skipped) onSkipped?.(skipped);
   const namedRanges = {};
   for (const [, dOpen, dBody] of wbXml.matchAll(/<definedName\b([^>]*)>([\s\S]*?)<\/definedName>/g)) {
     const dn = attr(dOpen, 'name'), ex = unescapeXml(dBody).trim(); if (!dn || !ex.includes('!')) continue;
@@ -310,9 +345,10 @@ export function exportSheetCsv(inputBook, sheetId = null, { useDisplay = false }
 
 export function importSheetCsv(csvText, nameOrOpts = {}) {
   const opts = typeof nameOrOpts === 'string' ? { name: nameOrOpts, sheetName: nameOrOpts } : (nameOrOpts || {});
-  const { workbook = null, sheetId = 'sheet_1', sheetName = 'Imported CSV', name = sheetName } = opts;
+  const { workbook = null, sheetId = 'sheet_1', sheetName = 'Imported CSV', name = sheetName, onSkipped } = opts;
   const rows = csvRows(String(csvText ?? ''), {strict:false});
-  const cells = {};
-  rows.forEach((row, r) => row.forEach((val, c) => { if (r < OFFICE_LIMITS.rows && c < OFFICE_LIMITS.columns) { const p = parseOfficeCell(val); if (p) cells[addressOf(r, c)] = p; } }));
+  const cells = {}; let skipped = 0;
+  rows.forEach((row, r) => row.forEach((val, c) => { const p = parseOfficeCell(val); if (!p) return; if (r < OFFICE_LIMITS.rows && c < OFFICE_LIMITS.columns) cells[addressOf(r, c)] = p; else skipped++; }));
+  if (skipped) onSkipped?.(skipped);
   return workbook ? applyOfficeCommand(workbook, { type: 'addSheet', name: sheetName, cells }) : createOfficeWorkbook({ name, sheetId, sheetName, cells });
 }

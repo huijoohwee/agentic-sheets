@@ -44,15 +44,19 @@ export function mountInlineEditor(host, { value, label, describedBy, onInput, on
 
 import { CONTRACT, LIMITS, calculate, calculateWithReferences, decodeSnapshot, encodeSnapshot, inspectFormulaDraft, listFunctions, sampleCells } from './core.mjs';
 import { addressOf, columnLabel, coordinate, fitsGrid, parseInput, inputOf } from './schema.mjs';
-import { parseA1Range } from './formula-engine.mjs';
+import { parseA1Range, parseOfficeCell } from './formula-engine.mjs';
 import { createSheetsStore } from './storage.mjs';
 import { createOfficeWorkbench } from './workbench.mjs';
+import { applyOfficeCommand, upgradeV1ToOffice } from './workbook-model.mjs';
+import { bindGridEditing } from './grid-editing.mjs';
 const $ = id => document.getElementById(id);
 const store = createSheetsStore({ authorize: () => true }); // Local demo policy; not same-origin authentication.
 let workbook = null, selected = 'A1', rangeEnd = 'A1', dirty = false, busy = true, imported = null, importGeneration = 0;
 const cells = new Map();
 let recordBrowser, recordLoad, inlineEditor = null, gridRows = 0, gridColumns = 0;
 let panel = null, panelLoading = null, triggerSource = 'functions';
+let officeVersion = null, saveQueued = false, saveNote = '', saveChain = Promise.resolve(), opening = false;
+const history = { undo: [], redo: [] };
 const browse = $('browse-cells'), recordHost = $('cell-records'), officeTrigger = $('open-office');
 const formulaInput = $('cell-input'), referenceList = $('formula-references'), functionHelp = $('function-help'), functionsTrigger = $('open-functions');
 const functionsByName = new Map(listFunctions().map(fn => [fn.name, fn]));
@@ -65,7 +69,8 @@ const workbench = createOfficeWorkbench({
   setSelection: (addr, end = addr, focus = false) => selectRange(addr, end, focus),
   getV1Workbook: () => workbook,
   onBeforeEnterOffice: () => { gridRows = 0; gridColumns = 0; },
-  onOfficeChanged: () => render(),
+  onOfficeChanged: change => { render(); if (change !== 'setActiveSheet') queueOfficeSave(); },
+  fill: (direction, series) => editing.fill(direction, series), clear: () => editing.clear(),
   onError: error,
   insertIntoEditor(snippet) {
     if (!workbook && !workbench.isActive()) return;
@@ -73,6 +78,35 @@ const workbench = createOfficeWorkbench({
     formulaInput.setSelectionRange(snippet.length, snippet.length);
   },
 });
+
+/** Keep the office workbook on this device after every edit. Edits made while a save runs share the next one. */
+function queueOfficeSave() {
+  if (opening) return;
+  saveNote = ' · saving…'; state();
+  if (saveQueued) return;
+  saveQueued = true;
+  saveChain = saveChain.then(async () => {
+    saveQueued = false;
+    const book = workbench.isActive() ? workbench.snapshot() : null;
+    if (!book && officeVersion === null) return;
+    try { officeVersion = await store.saveOffice(book, officeVersion); if (!saveQueued) saveNote = ' · saved on this device'; }
+    catch (failure) { saveNote = ' · not saved'; error(failure); }
+    state();
+  });
+}
+/** Open whichever workbook was last in use. Opening alone never writes, so a second tab can look without causing a conflict. */
+async function openStored() {
+  await saveChain;
+  opening = true;
+  try {
+    workbench.reset(); gridRows = 0; gridColumns = 0; history.undo = []; history.redo = [];
+    workbook = await store.load();
+    const saved = await store.loadOffice();
+    officeVersion = saved?.version ?? null; saveNote = saved ? ' · saved on this device' : '';
+    if (saved) workbench.open(saved.book);
+  } finally { opening = false; }
+  render();
+}
 
 browse.addEventListener('click', async () => {
   recordHost.hidden = !recordHost.hidden;
@@ -96,6 +130,8 @@ function state() {
   browse.disabled = $('download').disabled = busy || !hasBook;
   $('reload').disabled = busy;
   $('editor-fieldset').disabled = busy || !hasBook;
+  $('undo-action').disabled = busy || !(officeActive ? workbench.canUndo() : history.undo.length);
+  $('redo-action').disabled = busy || !(officeActive ? workbench.canRedo() : history.redo.length);
   if (inlineEditor) inlineEditor.input.readOnly = busy;
   const activeId = officeActive ? workbench.getBook()?.workbookId : workbook?.workbookId;
   $('restore').disabled = busy || !imported || !activeId || imported.workbookId !== activeId;
@@ -103,7 +139,7 @@ function state() {
   $('snapshot-file').disabled = busy;
   $('grid-section').setAttribute('aria-busy', String(busy));
   $('draft').textContent = dirty ? `Unsaved draft for ${selected}` : 'Accepted value';
-  $('status').textContent = officeActive ? workbench.statusText(dirty, selected)
+  $('status').textContent = officeActive ? workbench.statusText(dirty, selected) + saveNote
     : workbook ? `${workbook.name} · revision ${workbook.revision} saved on this device${dirty ? ' · editor has an unsaved draft' : ''}`
     : 'Create a sample or blank workbook, load the office suite, or import a snapshot.';
 }
@@ -287,7 +323,7 @@ function selectRange(anchor, end, focus = false) {
     if (!recordHost.hidden) recordBrowser?.select(selected);
   }
   rangeEnd = cells.has(end) ? end : selected;
-  if (workbench.isActive()) workbench.renderGrid(cells, { selected, rangeEnd });
+  if (workbench.isActive()) workbench.renderSelection(cells, { selected, rangeEnd });
   else {
     const results = workbook ? calculate(workbook) : {};
     const box = selected !== rangeEnd ? parseA1Range(`${selected}:${rangeEnd}`, { rows: gridRows, columns: gridColumns }) : null;
@@ -308,7 +344,11 @@ function beginInlineEdit(replacement) {
       value: formulaInput.value, label: 'Edit cell ' + selected,
       describedBy: formulaInput.getAttribute('aria-describedby'),
       onInput: value => updateDraft(value),
-      onCommit: () => commitDraft(), onCancel: cancel,
+      onCommit: () => commitDraft([1, 0]), onCancel: cancel,
+    });
+    inlineEditor.input.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault(); void commitDraft([0, event.shiftKey ? -1 : 1]);
     });
     inlineEditor.input.addEventListener('focus', inspectEditor);
     inlineEditor.input.addEventListener('blur', () => showFormulaHints(null, null));
@@ -343,24 +383,6 @@ function buildGrid(rows, columns) {
         if (event.shiftKey && hasBook && !dirty) { selectRange(selected, address, true); return; }
         if (selected === address && rangeEnd === address && hasBook) beginInlineEdit(); else select(address, true);
       });
-      td.addEventListener('keydown', event => {
-        if (event.target !== td || busy || address !== selected || event.isComposing || event.keyCode === 229) return;
-        const hasBook = Boolean(workbook || workbench.isActive());
-        if (event.key === 'Enter' || event.key === 'F2') { event.preventDefault(); beginInlineEdit(); return; }
-        if (hasBook && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); beginInlineEdit(event.key); return; }
-        const offsets = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-        if (event.key in offsets) {
-          event.preventDefault(); const [dr, dc] = offsets[event.key];
-          if (event.shiftKey) {
-            const curEnd = coordinate(rangeEnd, { rows, columns });
-            const nextEnd = addressOf(Math.max(0, Math.min(rows - 1, curEnd.row + dr)), Math.max(0, Math.min(columns - 1, curEnd.column + dc)));
-            if (cells.has(nextEnd)) { selectRange(selected, nextEnd, false); cells.get(nextEnd).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-          } else {
-            const next = addressOf(Math.max(0, Math.min(rows - 1, row + dr)), Math.max(0, Math.min(columns - 1, column + dc)));
-            if (cells.has(next) && select(next, true)) cells.get(next).scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          }
-        }
-      });
       cells.set(address, td); tr.append(td);
     }
     $('grid-body').append(tr);
@@ -388,23 +410,73 @@ markWorksheet.addEventListener('click', () => {
 $('sample').addEventListener('click', () => { workbench.reset(); void act('create', { workbookId: uuid(), sheetId: uuid(), name: 'Line-item workbook', fitToCells: true, cells: sampleCells() }); });
 $('blank').addEventListener('click', () => { workbench.reset(); void act('create', { workbookId: uuid(), sheetId: uuid(), name: 'Local workbook', fitToCells: true }); });
 
-async function commitDraft() {
+/** Write cells to whichever workbook is open. The v1 workbook keeps the replaced cells so the edit can be undone. */
+async function writeCells(changes, { keep = 'undo' } = {}) {
+  if (workbench.isActive()) return workbench.applyChanges(changes);
+  const replaced = changes.map(({ address }) => ({ address, cell: workbook.cells[address] ?? null }));
+  const saved = await act('setCells', { workbookId: workbook.workbookId, sheetId: workbook.sheetId, changes: changes.map(({ address, cell }) => ({ address, cell })) });
+  if (saved) { history[keep] = [...history[keep].slice(-63), replaced]; state(); }
+  return Boolean(saved);
+}
+async function stepHistory(from, to) {
+  if (busy) return;
+  if (workbench.isActive()) { workbench[from](); return; }
+  const changes = history[from].at(-1); if (!changes) return;
+  if (await writeCells(changes, { keep: to })) { history[from] = history[from].slice(0, -1); state(); cells.get(selected)?.focus({ preventScroll: true }); }
+}
+$('undo-action').addEventListener('click', () => void stepHistory('undo', 'redo'));
+$('redo-action').addEventListener('click', () => void stepHistory('redo', 'undo'));
+
+function moveBy([rowStep, columnStep]) {
+  const { row, column } = coordinate(selected, { rows: gridRows, columns: gridColumns });
+  const next = addressOf(Math.max(0, Math.min(gridRows - 1, row + rowStep)), Math.max(0, Math.min(gridColumns - 1, column + columnStep)));
+  const landed = workbench.landing(next) ?? selected; if (select(landed, true)) reveal(landed);
+}
+/** Save the draft. `step` moves the selection afterwards, as Enter and Tab do inside a cell. */
+async function commitDraft(step) {
   if ((!workbook && !workbench.isActive()) || busy) return;
   const editingInCell = Boolean(inlineEditor);
-  if (editingInCell && !dirty) { cancel(); return; }
-  if (workbench.isActive()) {
-    const saved = workbench.commitCell(selected, formulaInput.value);
-    if (editingInCell && saved) cells.get(selected)?.focus({ preventScroll: true });
-    if (editingInCell && !saved) inlineEditor?.input.focus();
-    return;
-  }
+  if (editingInCell && !dirty) { cancel(); if (step) moveBy(step); return; }
+  let saved = false;
   try {
-    const cell = parseInput(formulaInput.value);
-    const saved = await act('setCells', { workbookId: workbook.workbookId, sheetId: workbook.sheetId, changes: [{ address: selected, cell }] });
-    if (editingInCell && saved) cells.get(selected).focus({ preventScroll: true });
-    if (editingInCell && !saved) inlineEditor?.input.focus();
-  } catch (failure) { error(failure); inlineEditor?.input.focus(); }
+    const cell = workbench.isActive() ? parseOfficeCell(formulaInput.value) : parseInput(formulaInput.value);
+    saved = await writeCells([{ address: selected, cell }]);
+    if (saved) history.redo = [];
+  } catch (failure) { error(failure); }
+  if (!saved) { if (editingInCell) inlineEditor?.input.focus(); return; }
+  if (editingInCell) cells.get(selected)?.focus({ preventScroll: true });
+  if (step) moveBy(step);
 }
+const reveal = address => cells.get(address)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+const settled = () => { if (dirty) error('Commit or cancel the current draft before changing cells.'); return !dirty; };
+const editing = bindGridEditing({
+  grid: $('grid-section').querySelector('[role="grid"]'), report: error, edit: text => beginInlineEdit(text),
+  isReady: () => !busy && Boolean(workbook || workbench.isActive()),
+  bounds: () => ({ rows: gridRows, columns: gridColumns }), selection: () => ({ selected, rangeEnd }),
+  sheet: () => workbench.isActive() ? workbench.gridSource() : { sheetId: workbook.sheetId, cells: workbook.cells, display: address => cells.get(address)?.textContent ?? '' },
+  land: address => workbench.landing(address),
+  select(anchor, end, focus) { if (selectRange(anchor, end, focus)) reveal(end); },
+  async apply(changes, range) {
+    if (!changes.length || !settled()) return;
+    if (!await writeCells(changes)) return;
+    history.redo = [];
+    const r = range && parseA1Range(range); if (r) selectRange(r.start, r.end, true); else cells.get(selected)?.focus({ preventScroll: true });
+    state();
+  },
+  async move(range, to) {
+    if (!settled()) return;
+    const from = parseA1Range(range), at = coordinate(to), end = addressOf(at.row + from.endRow - from.startRow, at.column + from.endCol - from.startCol);
+    if (workbench.isActive()) { if (!workbench.moveRange(range, to)) return; }
+    else {
+      const moved = applyOfficeCommand(upgradeV1ToOffice(workbook), { type: 'moveRange', range, to }).sheets[workbook.sheetId].cells;
+      const changes = [...new Set([...Object.keys(workbook.cells), ...Object.keys(moved)])].filter(address => inputOf(moved[address]) !== inputOf(workbook.cells[address]) || moved[address]?.type !== workbook.cells[address]?.type)
+        .map(address => ({ address, cell: moved[address] ?? null }));
+      if (!changes.length || !await writeCells(changes)) return;
+      history.redo = [];
+    }
+    selectRange(to, end, true); state();
+  },
+});
 $('editor-form').addEventListener('submit', event => { event.preventDefault(); void commitDraft(); });
 function updateDraft(value) {
   if (formulaInput.value !== value) formulaInput.value = value;
@@ -421,7 +493,7 @@ $('cancel').addEventListener('click', cancel);
 formulaInput.addEventListener('keydown', event => { if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); cancel(); } });
 $('reload').addEventListener('click', async () => {
   if (busy) return; busy = true; state();
-  try { workbench.reset(); gridRows = 0; gridColumns = 0; workbook = await store.load(); error(null); render(); }
+  try { await openStored(); error(null); }
   catch (failure) { error(failure); } finally { busy = false; state(); }
 });
 $('download').addEventListener('click', () => {
@@ -459,12 +531,12 @@ function restore(mode) {
   workbench.reset(); gridRows = 0; gridColumns = 0;
   const payload = { workbookId: workbook?.workbookId ?? imported.workbookId, snapshot: imported, mode };
   if (mode === 'clone') Object.assign(payload, { newWorkbookId: uuid(), newSheetId: uuid() });
-  void act('restore', payload);
+  void act('restore', payload).then(saved => { if (saved) { history.undo = []; history.redo = []; queueOfficeSave(); } });
 }
 $('restore').addEventListener('click', () => restore('replace'));
 $('clone').addEventListener('click', () => restore('clone'));
 render();
-try { workbook = await store.load(); render(); } catch (failure) { error(failure); }
+try { await openStored(); } catch (failure) { error(failure); }
 finally { busy = false; state(); }
 async function offline() {
   try {

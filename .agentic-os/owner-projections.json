@@ -162,5 +162,10 @@
   "sheets/dist/workbook-model.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/workbook-model.mjs"
+  },
+  "sheets/dist/hover.css": {
+    "owner": "agentic-design-system",
+    "source": "site/hover.css",
+    "pin": "18b786747aada86515dc76e7fc1912de56df695e"
   }
 }
