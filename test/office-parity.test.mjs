@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTRACT, calculate, executeWorkbook, sampleCells, validateWorkbook } from '../sheets/core.mjs';
+import { CURRENCIES } from '../sheets/schema.mjs';
 import { OFFICE_TOOLS, createWorkbookFacade } from '../sheets/facade.mjs';
 import {
   applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook,
@@ -400,4 +401,17 @@ test('deterministic OOXML (.xlsx, .docx, .pptx) and RFC 4180 CSV round-trips', (
   assert.equal(s.cells.C1.value, 42.5);
   assert.equal(s.cells.B2.value, true);
   assert.equal(s.cells.C2.value, 85);
+});
+
+test('amounts use the shared currency table', () => {
+  for (const [code, { symbol, decimals }] of Object.entries(CURRENCIES)) {
+    assert.match(code, /^[A-Z]{3}$/);
+    assert.ok(Object.isFrozen(CURRENCIES[code]));
+    // Node's own currency data is an independent source for the number of decimal places.
+    assert.equal(decimals, new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits, code);
+    assert.equal(formatCellValue(1234.5, 'currency', code), symbol + '1,234.50');
+    assert.equal(formatCellValue(-20, 'currency', code), '-' + symbol + '20');
+  }
+  assert.equal(formatCellValue(20, 'currency', 'MYR'), 'RM20');
+  for (const unknown of ['XXX', 'constructor', '']) assert.equal(formatCellValue(20, 'currency', unknown), '$20');
 });

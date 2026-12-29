@@ -2,6 +2,11 @@ export const CONTRACT = 'sheets/workbook/v1';
 export const STARTER_GRID = Object.freeze({ rows: 32, columns: 16 });
 export const LIMITS = Object.freeze({ rows: 512, columns: 128, gridCells: 4096, populatedCells: 512, formulas: 64, textBytes: 1024,
   formulaBytes: 256, bytes: 262144, tokens: 128, depth: 16, edges: 512, steps: 4096, operations: 64 });
+/** The shared currency table: symbol and decimal places by ISO 4217 code. Each product keeps its own list of accepted codes. */
+export const CURRENCIES = Object.freeze(Object.fromEntries(Object.entries({
+  AUD: ['A$', 2], CAD: ['C$', 2], EUR: ['€', 2], GBP: ['£', 2], HKD: ['HK$', 2],
+  JPY: ['¥', 0], MYR: ['RM', 2], NZD: ['NZ$', 2], SGD: ['S$', 2], USD: ['$', 2],
+}).map(([code, [symbol, decimals]]) => [code, Object.freeze({ symbol, decimals })])));
 export class SheetsError extends Error {
   constructor(code, message) { super(message); this.name = 'SheetsError'; this.code = code; }
 }
