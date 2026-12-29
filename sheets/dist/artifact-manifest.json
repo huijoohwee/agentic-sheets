@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "45ce2e450a5882dd4ca18261de4feaf81e7d795b48b71fdb2baeb2f8459efb46",
+  "sourceDigest": "896e00722ca8f4005fd2e6757b0f6883d9e89c8a51591cae1b6b19ded73e34f1",
   "designSystem": {
     "revision": "9d5bdbda7feeb7ef71a0dbc832852acc5d1d54fc",
     "profileSource": "18b786747aada86515dc76e7fc1912de56df695e",
     "profileSha256": "18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "e718590d6e5c69c13462d3847d699ec937b9ad85ea8b22b406419bc7d9750aaf",
+  "artifactDigest": "4c52f7b31122f27553ee7cda825f5af0f59982b101c3f6f36b56f513ea434fdd",
   "totalBytes": 1200714,
   "installAssetBytes": 362304,
   "baseRevision": "78e66aa21dcaf95c7a96d7cc46f80081e67391f8",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4193,
-      "sha256": "f21e19d99145e903620a9a5575f7a42943679ec9640db8787983758d6be17b58"
+      "sha256": "bd255fd4fd231455ac205bb29b8ac035c9c971d331bcc6ca69df023d56c1daad"
     },
     {
       "path": "package.json",
       "bytes": 1869,
-      "sha256": "4d6889b4a0c27d85a4f3f6ef112a7e7761ad749ea60addb1c4f20253a0bdb2b8"
+      "sha256": "f3f6a15e01275801baceecb72c9459ee8b6a37b7606e78fee48b894bb72a7f5c"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -206,7 +206,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8743,
-      "sha256": "b540301da08ce4e76c4184031acb2bf85c3a3ba7b9ff4f85af205e8b222125f5"
+      "sha256": "2aea07d52d095e796cc52093da695a46e349cb8cb68a58c41b065be2f18ed4b1"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -603,7 +603,7 @@
     {
       "path": "sw.js",
       "bytes": 4828,
-      "sha256": "8041ce3c0254e1db6a64e7ac5b81e2c0aeb9313e2cad774d74c36fa8c233ddad"
+      "sha256": "8c50e95d2eb24248ea53dc2a1af659a008db52286a3290988b69e2e701d188f7"
     },
     {
       "path": "table-summary.mjs",
