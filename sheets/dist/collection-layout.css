@@ -60,12 +60,23 @@ table[data-agentic-table-fit="container"] {
 .agentic-collection[data-layout="grid"] {
   gap: var(--agentic-control-padding-inline);
 }
+/* The one repeating-track formula for collections. Content and column options set its inputs and never write their own tracks. */
 .agentic-collection[data-layout="grid"] {
   --agentic-collection-max-columns: 3;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem,
+  --agentic-collection-min-column: 11rem;
+  --agentic-collection-fill: auto-fit;
+  grid-template-columns: repeat(var(--agentic-collection-fill), minmax(min(100%, max(var(--agentic-collection-min-column),
     (100% + var(--agentic-control-padding-inline)) / var(--agentic-collection-max-columns) - var(--agentic-control-padding-inline)
   )), 1fr));
 }
+/* Pictures and clips stay the same size however few there are, and fill the gaps around an opened entry. */
+.agentic-collection:where([data-layout="grid"])[data-content="media"] {
+  --agentic-collection-max-columns: 6;
+  --agentic-collection-min-column: 5rem;
+  --agentic-collection-fill: auto-fill;
+  grid-auto-flow: dense;
+}
+.agentic-collection[data-content="media"] > [data-agentic-collection-detail] { grid-column: 1 / -1; }
 .agentic-collection[data-columns="2"] { --agentic-collection-max-columns: 2; }
 .agentic-collection[data-columns="4"] { --agentic-collection-max-columns: 4; }
 
@@ -93,11 +104,73 @@ table[data-agentic-table-fit="container"] {
   gap: var(--agentic-control-padding-inline);
 }
 .agentic-collection-item[data-layout="grid"] { overflow: hidden; }
+/* A picture tile uses the same item and slots: preview fills it, trailing is its number and title is its words. */
+.agentic-collection-item[data-content="media"] {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  box-sizing: border-box;
+  background: var(--agentic-intent-neutral-bg);
+  overflow: hidden;
+}
+.agentic-collection-item[data-content="media"]:not(:has(> .agentic-collection-preview)) { border: var(--agentic-panel-border); }
+.agentic-collection-item[data-content="media"] > .agentic-collection-preview {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+}
+.agentic-collection-item[data-content="media"] > .agentic-collection-preview > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* A clip covers its still picture once it can play, so a clip that cannot leaves the picture. */
+.agentic-collection-preview > video[data-agentic-preview]:not([data-agentic-preview="ready"]) { visibility: hidden; }
+.agentic-collection-item[data-content="media"] > .agentic-collection-title {
+  position: absolute;
+  inset: var(--agentic-control-padding-inline) var(--agentic-control-padding-inline) auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: var(--agentic-text-subtle);
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1rem;
+  white-space: normal;
+}
+.agentic-collection-item[data-content="media"] > .agentic-collection-trailing {
+  position: absolute;
+  inset-block-end: var(--agentic-control-padding-inline);
+  inset-inline-start: var(--agentic-control-padding-inline);
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  border-radius: var(--agentic-control-radius);
+  background: var(--agentic-panel-background);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+}
+.agentic-collection-item[data-content="media"][data-emphasis="strong"] > .agentic-collection-trailing {
+  background: var(--agentic-control-selected-foreground);
+  color: var(--agentic-panel-background);
+}
+.agentic-collection-item[data-content="media"][data-emphasis="strong"] > .agentic-collection-title { color: var(--agentic-panel-foreground); }
+/* Quiet tiles step back until someone reaches for one. */
+.agentic-collection-item[data-content="media"][data-emphasis="soft"]:not(:hover, :focus-visible, [aria-expanded="true"]) > .agentic-collection-preview {
+  filter: grayscale(1);
+  opacity: .4;
+}
 .agentic-collection-item:is(button, [role="button"]):not(:disabled, [aria-disabled="true"]) { cursor: pointer; }
 .agentic-collection-item:is(button, [role="button"], a):not(:disabled, [aria-disabled="true"]):hover {
   background: var(--agentic-control-hover-background);
 }
-.agentic-collection-item:is(:focus-visible, [aria-current="true"], [aria-selected="true"]) {
+.agentic-collection-item:is(:focus-visible, [aria-current="true"], [aria-selected="true"], [data-content="media"][aria-expanded="true"]) {
   outline: var(--agentic-control-focus-width) solid var(--agentic-control-selected-foreground);
   outline-offset: calc(-1 * var(--agentic-control-focus-width));
 }
