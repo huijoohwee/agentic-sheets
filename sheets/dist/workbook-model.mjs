@@ -1,9 +1,8 @@
-import { CONTRACT, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, fitsGrid, requireValue, validateWorkbook } from './schema.mjs';
+import { CONTRACT, CURRENCIES, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, fitsGrid, requireValue, validateWorkbook } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell, renameSheetInFormula } from './formula-engine.mjs';
 import { mapLiveBindings, moveRange, structuralEdit } from './structural-edit.mjs';
 export { OFFICE_CONTRACT, OFFICE_LIMITS, parseA1Range, parseA1Ref, parseOfficeCell };
 
-const CURRENCY_SYMBOLS = Object.freeze({ USD: '$', EUR: '€', GBP: '£', JPY: '¥', SGD: 'S$', AUD: 'A$', CAD: 'C$', HKD: 'HK$' });
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30), clone = v => structuredClone(v);
 
 function normalizeSheet(raw = {}, index = 0) {
@@ -295,7 +294,7 @@ export function redoOffice(b) {
 export function formatCellValue(rawValue, numfmt = 'general', currency = 'USD') {
   if (rawValue === null || rawValue === undefined || rawValue === '') return '';
   if (typeof rawValue === 'boolean') return rawValue ? 'TRUE' : 'FALSE';
-  const fmt = String(numfmt || 'general'), sym = CURRENCY_SYMBOLS[currency] || '$';
+  const fmt = String(numfmt || 'general'), sym = CURRENCIES[currency]?.symbol ?? '$';
   if (fmt === 'date' || /yyyy/i.test(fmt)) {
     if (typeof rawValue === 'number' && Number.isFinite(rawValue)) { const d = new Date(Math.round(rawValue) * 86400000 + EXCEL_EPOCH); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
     return String(rawValue);

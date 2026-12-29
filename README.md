@@ -56,6 +56,8 @@ const xlsxBytes = exportWorkbookXlsx(api.getActiveWorkbook().save());
   - **Slides**: Navigate `1 / N` presentation decks with live cell bindings, a CSP-safe `960×540` SVG viewport, automated visual Slide Layout Lint (`off_stage`, `element_overlap`, `text_overflow`, `dense_bullets`, `empty_slide`), speaker notes, and `.pptx` export.
   - **Skills & Commands**: Browse the pinned Agentic OS invocation catalog alongside an interactive `window.__agenticSheetsFacade` / WebMCP tool runner.
 
+Currency symbols and decimal places come from `CURRENCIES` in `sheets/schema.mjs`. Other products read the same table and keep their own list of accepted currencies.
+
 The office workbook is saved on this device after each edit and reopens on reload. A second tab can read it, and a save that would overwrite another tab's newer version is refused. Loading or importing another workbook is one undo step. Inserted and deleted rows and columns keep formulas, defined names, rules, charts, comments and document bindings on the same data. Charts use the renderer in the pinned `agentic-base` bundle.
 
 Freeze panes holds the rows above and the columns left of the selected cell in view. On a small screen, an axis that would cover most of the grid scrolls normally. Drag a column's edge to resize it, or double-click the edge to reset it. Pinning and resizing come from the pinned Design System.
