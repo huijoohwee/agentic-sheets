@@ -36,6 +36,76 @@ export function mountCollectionLayoutPicker(host, { layout, label, labelPrefix =
   return { setLayout, destroy: () => controls.remove() };
 }
 
+/**
+ * Plays the clips of a picture grid while they are in view: muted, looping and on by default. A clip is `<video data-agentic-preview>`
+ * above its still picture, with its address in data-src, so nothing is fetched before it is seen. Clips start paused when a
+ * person prefers less motion. Give the grid a control that calls setPlaying, because these clips do not stop by themselves.
+ */
+export function bindCollectionPreviews(collection, { onChange } = {}) {
+  const view = collection.ownerDocument.defaultView;
+  const still = view.matchMedia('(prefers-reduced-motion: reduce)');
+  const clips = new Set(), seen = new Set();
+  let playing = !still.matches, chosen = false;
+
+  function apply(clip) {
+    if (!playing || !seen.has(clip)) { clip.pause(); return; }
+    if (!clip.getAttribute('src')) clip.src = clip.dataset.src;
+    // A browser that refuses to start a clip leaves the still picture in place.
+    clip.play()?.catch(() => {});
+  }
+  const ready = event => { event.currentTarget.dataset.agenticPreview = 'ready'; };
+  const failed = event => { const clip = event.currentTarget; if (clip.getAttribute('src')) { release(clip); clip.remove(); onChange?.(state()); } };
+  const observer = new view.IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) seen.add(target); else seen.delete(target);
+      if (clips.has(target)) apply(target);
+    }
+  }, { threshold: 0.25 });
+  function release(clip) {
+    observer.unobserve(clip); clips.delete(clip); seen.delete(clip); clip.pause();
+    clip.removeEventListener('playing', ready); clip.removeEventListener('error', failed);
+  }
+  const state = () => ({ playing, count: clips.size });
+  function setPlaying(next) {
+    if (typeof next !== 'boolean') throw new TypeError('Preview playback must be boolean');
+    chosen = true; playing = next;
+    for (const clip of clips) apply(clip);
+    onChange?.(state());
+  }
+  // A person's own choice outlives a later change of the system setting.
+  const motion = () => { if (chosen) return; playing = !still.matches; for (const clip of clips) apply(clip); onChange?.(state()); };
+  still.addEventListener('change', motion);
+  /** Call after the entries change. */
+  function update() {
+    const present = new Set(collection.querySelectorAll('.agentic-collection-preview > video[data-agentic-preview]'));
+    for (const clip of [...clips]) if (!present.has(clip)) release(clip);
+    for (const clip of present) if (!clips.has(clip)) {
+      Object.assign(clip, { muted: true, defaultMuted: true, loop: true, playsInline: true, preload: 'none', disablePictureInPicture: true, disableRemotePlayback: true, tabIndex: -1 });
+      clip.setAttribute('aria-hidden', 'true');
+      clip.addEventListener('playing', ready); clip.addEventListener('error', failed);
+      clips.add(clip); observer.observe(clip);
+    }
+    onChange?.(state());
+    return state();
+  }
+  update();
+  return {
+    update, setPlaying, get playing() { return playing; }, get count() { return clips.size; },
+    destroy() { still.removeEventListener('change', motion); for (const clip of [...clips]) release(clip); observer.disconnect(); },
+  };
+}
+
+const HOST_GEOMETRY = /(?:^|;)\s*(--agentic-collection-[\w-]+|display|grid(?:-(?:template|auto)[\w-]*)?|(?:(?:row|column)-)?gap|columns|aspect-ratio|object-fit|padding[\w-]*|border[\w-]*|filter|opacity)\s*:/gu;
+/** Lists what a host stylesheet changes about the shared collection. A host check expects an empty list, so no second grid can start. */
+export function collectionStyleConflicts(css) {
+  const found = [];
+  for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+    const owned = /\.agentic-collection(?![\w-]*(?:toolbar|scrollport))|\[data-(?:layout|content|emphasis)\b/u.test(selector);
+    for (const [, property] of body.matchAll(HOST_GEOMETRY)) if (owned || property.startsWith('--')) found.push(`${selector.trim()} sets ${property}`);
+  }
+  return found;
+}
+
 function usesScrollport(view, element, container) {
   for (let parent = element.parentElement; parent && parent !== container; parent = parent.parentElement) {
     if (/^(auto|scroll|overlay|hidden)$/.test(view.getComputedStyle(parent).overflowY)) return false;
