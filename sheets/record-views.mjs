@@ -86,8 +86,8 @@ export async function mountCellRecords(host, activate) {
   } };
 }
 
-export async function mountRelationalTableView(host, { onSelectRow, onTable } = {}) {
-  const { createRecordRelation, mountDataView, mountRecordViewToolbar } = await import('./browser-data-view.js');
+export async function mountRelationalTableView(host, { onSelectRow, onTable, arrange } = {}) {
+  const base = await import('./browser-data-view.js'), { createRecordRelation, mountDataView, mountRecordViewToolbar } = base;
   const { controls, content, references, ready } = attachViewHost(host);
   references.setAttribute('aria-label', 'Foreign-key record relations');
   await ready;
@@ -121,8 +121,7 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable } = 
       id: c.id, name: c.name || c.id,
       kind: c.kind === 'select' || c.kind === 'status' || idx === 1 ? 'select' : 'text',
     }));
-    const groupCol = cols.find(c => c.kind === 'select')?.id ?? cols[0].id;
-    const rows = (current.rows ?? []).map((r, idx) => {
+    const all = (current.rows ?? []).map((r, idx) => {
       const id = String(r.id ?? r.values?.[current.primaryKey || 'id'] ?? idx + 1);
       sources.add(id);
       for (const c of current.columns) {
@@ -134,10 +133,13 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable } = 
       }
       return { id, cells: current.columns.map(c => formatCell(r, c, lookupMap).replaceAll('\u0000', '␀')) };
     });
-    onTable?.(rows.length ? { id: current.id, name: current.name || 'Relational table', columns: cols, rows } : null);
-    if (!selectedId && rows.length) selectedId = rows[0].id;
+    const table = { id: current.id, name: current.name || 'Relational table', columns: cols, rows: all };
+    const { rows, boardColumn } = arrange?.(table, current.view, base) ?? { rows: all };
+    const groupCol = boardColumn || (cols.find(c => c.kind === 'select')?.id ?? cols[0].id);
+    onTable?.(all.length ? { ...table, rows } : null);
+    if (!rows.some(row => row.id === selectedId)) selectedId = rows[0]?.id ?? null;
     const relation = createRecordRelation({ sources, targets, links });
-    const tools = { label: current.name || 'Relational table', layout, status: `${rows.length} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
+    const tools = { label: current.name || 'Relational table', layout, status: `${rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
     if (toolbar) toolbar.update(tools); else toolbar = mountRecordViewToolbar(controls, tools);
     if (!rows.length) { viewInst?.destroy(); viewInst = undefined; return; }
     const spec = { columns: cols, rows, layout, selectedRowId: selectedId, ariaLabel: current.name || 'Relational table',
@@ -156,6 +158,7 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable } = 
   }
   return {
     setLayout(next) { layout = next; render(); },
+    refresh: render,
     update(tableDef, tablesById = {}) { current = tableDef; allTables = tablesById; selectedId = null; render(); },
   };
 }

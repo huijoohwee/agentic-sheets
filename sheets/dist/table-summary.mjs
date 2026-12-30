@@ -68,8 +68,8 @@ export function createTableSummary(controls, host, { onError }) {
   }
   async function draw() {
     valueField.hidden = measure.value === 'count';
-    const ready = table && (measure.value === 'count' || valueField.value);
-    message.textContent = ready ? '' : table ? 'This table has no column of numbers in one unit. Choose “Count of rows”.' : 'Select a table to summarize it.';
+    const empty = table && !table.rows.length, ready = table && !empty && (measure.value === 'count' || valueField.value);
+    message.textContent = ready ? '' : empty ? 'No records match the search or filter.' : table ? 'This table has no column of numbers in one unit. Choose “Count of rows”.' : 'Select a table to summarize it.';
     message.hidden = Boolean(ready); host.hidden = !ready;
     if (!ready) return;
     loading ??= import('./browser-data-view.js'); const base = await loading;
