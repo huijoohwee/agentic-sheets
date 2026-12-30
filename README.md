@@ -12,7 +12,9 @@ With the dev server running and Playwright available, run `node test-browser/for
 
 ## Headless use & Facade API
 
-Import `agentic-sheets` for both the `v1` single-sheet core (`CONTRACT`, `executeWorkbook`, `calculate`) and the `v2` Office Suite engine (`OFFICE_CONTRACT`, `createOfficeWorkbook`, `createRichSampleOfficeWorkbook`, `applyOfficeCommand`, `undoOffice`, `redoOffice`, `evaluateOfficeWorkbook`, `evaluateSheetView`, `listOfficeFunctions`, `summarizeSelectionRange`). Import `agentic-sheets/storage` for IndexedDB persistence, `agentic-sheets/facade` for fluent workbook automation (`createWorkbookFacade`), and `agentic-sheets/exchange` for deterministic OOXML/CSV import and export (`exportWorkbookXlsx`, `importWorkbookXlsx`, `exportDocumentDocx`, `exportPresentationPptx`, `exportSheetCsv`, `importSheetCsv`).
+Import `agentic-sheets` for the `v1` single-sheet core (`CONTRACT`, `executeWorkbook`, `calculate`). The `v2` Office Suite engine has its own entries, so the core stays small. Import `agentic-sheets/model` for workbooks and commands (`OFFICE_CONTRACT`, `createOfficeWorkbook`, `createRichSampleOfficeWorkbook`, `applyOfficeCommand`, `undoOffice`, `redoOffice`, `evaluateSheetView`) and `agentic-sheets/formula-engine` for calculation (`evaluateOfficeWorkbook`, `listOfficeFunctions`, `summarizeSelectionRange`).
+
+Import `agentic-sheets/storage` for IndexedDB persistence (`createSheetsStore`), `agentic-sheets/facade` for fluent workbook automation (`createWorkbookFacade`), and `agentic-sheets/exchange` for deterministic OOXML/CSV import and export (`exportWorkbookXlsx`, `importWorkbookXlsx`, `exportDocumentDocx`, `exportPresentationPptx`, `exportSheetCsv`, `importSheetCsv`).
 
 ```js
 import { CONTRACT, executeWorkbook, calculate } from 'agentic-sheets';
