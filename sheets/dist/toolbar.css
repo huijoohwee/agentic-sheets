@@ -80,9 +80,12 @@
   border: 0;
   border-radius: var(--agentic-control-radius);
   background: transparent;
-  color: var(--kg-text-secondary, var(--agentic-panel-foreground));
   text-decoration: none;
   cursor: pointer;
+}
+.agentic-toolbar-item,
+.agentic-panel-section-toggle > .agentic-disclosure-control {
+  color: var(--kg-text-secondary, var(--agentic-panel-foreground));
 }
 .agentic-toolbar-item[data-icon-only] {
   flex: none;
