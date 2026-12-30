@@ -91,7 +91,7 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable, arr
   const { controls, content, references, ready } = attachViewHost(host);
   references.setAttribute('aria-label', 'Foreign-key record relations');
   await ready;
-  let layout = 'table', orientation = 'rows', current = null, allTables = {}, selectedId = null, viewInst, toolbar;
+  let layout = 'table', orientation = 'rows', current = null, allTables = {}, selectedId = null, viewInst, toolbar, month, monthOf;
   function formatCell(row, col, lookupMap) {
     const raw = row.values ? row.values[col.id] : row[col.id];
     if (col.kind === 'relation' && raw) {
@@ -134,18 +134,22 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable, arr
       return { id, cells: current.columns.map(c => formatCell(r, c, lookupMap).replaceAll('\u0000', '␀')) };
     });
     const table = { id: current.id, name: current.name || 'Relational table', columns: cols, rows: all };
-    const { rows, boardColumn } = arrange?.(table, current.view, base) ?? { rows: all };
+    const { rows, boardColumn, calendar } = arrange?.(table, current.view, base) ?? { rows: all };
+    // A table without dates cannot be a calendar, and each calendar opens on its own month.
+    const shown = layout === 'calendar' && !calendar ? 'table' : layout, monthKey = `${current.id}:${calendar?.startColumnId}`;
+    if (calendar && monthOf !== monthKey) { monthOf = monthKey; month = calendar.month; }
     const groupCol = boardColumn || (cols.find(c => c.kind === 'select')?.id ?? cols[0].id);
-    onTable?.(all.length ? { ...table, rows } : null);
+    onTable?.(all.length ? { ...table, rows, hasDates: Boolean(calendar) } : null);
     if (!rows.some(row => row.id === selectedId)) selectedId = rows[0]?.id ?? null;
     const relation = createRecordRelation({ sources, targets, links });
-    const tools = { label: current.name || 'Relational table', layout, status: `${rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
+    const tools = { label: current.name || 'Relational table', layout: shown, layouts: ['table', 'multiDimensional', 'kanban', ...(calendar ? ['calendar'] : [])], status: `${rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
     if (toolbar) toolbar.update(tools); else toolbar = mountRecordViewToolbar(controls, tools);
     if (!rows.length) { viewInst?.destroy(); viewInst = undefined; return; }
-    const spec = { columns: cols, rows, layout, selectedRowId: selectedId, ariaLabel: current.name || 'Relational table',
+    const spec = { columns: cols, rows, layout: shown, selectedRowId: selectedId, ariaLabel: current.name || 'Relational table',
       onActivateRow(id) { selectedId = id; onSelectRow?.(id); render(); },
-      ...(layout === 'kanban' ? { groupByColumnId: groupCol } : {}),
-      ...(layout === 'multiDimensional' ? { orientation, onOrientationChange(v) { orientation = v; render(); } } : {}) };
+      ...(shown === 'kanban' ? { groupByColumnId: groupCol } : {}),
+      ...(shown === 'calendar' ? { calendar: { ...calendar, month, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }, onCalendarChange(next) { month = next.month; render(); } } : {}),
+      ...(shown === 'multiDimensional' ? { orientation, onOrientationChange(v) { orientation = v; render(); } } : {}) };
     if (viewInst) viewInst.update(spec); else viewInst = mountDataView(content, spec);
     if (selectedId && sources.has(selectedId)) {
       const linked = relation.from(selectedId).map(e => e.target);
