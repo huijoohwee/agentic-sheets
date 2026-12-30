@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "19c7a426f0565254df1be3558f972f90353b6cd7bc24295fa02ef26986d0cc16",
+  "sourceDigest": "d1da7d6dd52527eeabdbb99f918c09866bc841a53a936a252f058d51356bc501",
   "designSystem": {
-    "revision": "35940653277c12386dc2fc6cd2e78891c62bc216",
+    "revision": "b7dc2bed326823a49615bd506e1b7c8a70186b1f",
     "profileSource": "18b786747aada86515dc76e7fc1912de56df695e",
     "profileSha256": "18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "1e3494b71204f0d5681e70c4f25b9327d99a7682275c91127052b284f6995d40",
+  "artifactDigest": "e9ec8aa42c3cf99b0724f22099922586884b56b9285d7bf228ad6e35769d23d3",
   "totalBytes": 1265765,
   "installAssetBytes": 376742,
   "baseRevision": "2f123800661a9cf13c5c70339af0602a2eda0df8",
@@ -86,7 +86,7 @@
     {
       "path": "design/shared-ui-profile.pin.json",
       "bytes": 4189,
-      "sha256": "149294715b92c0619035ded9b85b9a9725d627fe76b35ac6798512028abfb2b2"
+      "sha256": "080c678d95795f73fa98a506ec4660a27a5282c1a70b8112d76152027d76f782"
     },
     {
       "path": "design/skills-commands.css",
@@ -121,12 +121,12 @@
     {
       "path": "package-lock.json",
       "bytes": 4193,
-      "sha256": "944a22391a448f652de4c49f3149e52f328855d8ee26b0de88d8bb4db9bebfc3"
+      "sha256": "9421813f95f7f1a6c4af5a057e69b5ea00d6384b8ece49edf27fc75bfcd7b3d7"
     },
     {
       "path": "package.json",
       "bytes": 1869,
-      "sha256": "c4c60aa06134d7b889d5383e8f3f3c24e375ec8a133275c63f6b1fa190d1a9bc"
+      "sha256": "7b48b9ad56731539f9b1ef8387fd87d3793ab6897302e1ff0cca40b4d5eadb15"
     },
     {
       "path": "scripts/build-sheets.mjs",
@@ -206,7 +206,7 @@
     {
       "path": "sheets/invocation-catalog.json",
       "bytes": 8743,
-      "sha256": "4bc241f1c2da70fdb437bddf2bf19ecba95f8626e623dbe75f86cb102de04a24"
+      "sha256": "d1c623f73f80f197c78ac31f33d8625e529998ff00f10ade0e2e01fec9c314c5"
     },
     {
       "path": "sheets/LICENSE.design-system",
@@ -608,7 +608,7 @@
     {
       "path": "sw.js",
       "bytes": 4912,
-      "sha256": "cf0076c466873340f2f2ad94f89f92022dff2c7b68e087438608a77617093749"
+      "sha256": "366b8265720fd168448202a678a4707b09e15f98595a55930aff8a90faad631c"
     },
     {
       "path": "table-summary.mjs",
