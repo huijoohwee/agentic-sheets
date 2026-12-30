@@ -308,7 +308,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     const head = el('header', 'agentic-panel-tab-header'), body = el('div', 'agentic-panel-tab-body'), sel = selEl([], 'Relational table');
     sel.id = 'table-select'; sel.addEventListener('change', () => { activeTableId = sel.value; void refreshTablesStudio(); });
     const layouts = el('div', 'agentic-dashboard-actions');
-    for (const [k, l] of [['table', 'Table view'], ['multiDimensional', 'Multi-dimensional'], ['kanban', 'Kanban']]) layouts.append(ctrlBtn(l, () => relView?.setLayout(k)));
+    for (const [k, l] of [['table', 'Table view'], ['multiDimensional', 'Multi-dimensional'], ['kanban', 'Kanban'], ['calendar', 'Calendar']]) { const button = ctrlBtn(l, () => relView?.setLayout(k)); layouts.append(button); if (k === 'calendar') { button.hidden = true; tblRefs.calendar = button; } }
     head.append(el('h2', 'agentic-panel-section-title', 'Relational Tables'), sel, layouts);
     const tName = inpEl('Table name (e.g. Orders)', 'New table name'), tRange = inpEl('Range (e.g. A1:E6)', 'Source worksheet range'), host = el('div'); host.id = 'relational-table-host';
     const arrangeControls = el('div', 'agentic-dashboard-actions'), summaryControls = el('div', 'agentic-dashboard-actions'), summaryHost = el('div'); summaryHost.id = 'table-summary-host';
@@ -404,7 +404,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     if (!ids.includes(activeTableId)) activeTableId = ids[0] ?? null;
     if (activeTableId) tblRefs.select.value = activeTableId;
     tblRefs.range.placeholder = `Range (${rangeNotation()})`;
-    relViewLoading ??= mountRelationalTableView(tblRefs.host, { arrange: tblRefs.arrangement.arrange, onTable: table => tblRefs.summary.update(table) });
+    relViewLoading ??= mountRelationalTableView(tblRefs.host, { arrange: tblRefs.arrangement.arrange, onTable: table => { tblRefs.calendar.hidden = !table?.hasDates; tblRefs.summary.update(table); } });
     relView = await relViewLoading;
     relView.update(activeTableId ? tables[activeTableId] : null, tables);
   }

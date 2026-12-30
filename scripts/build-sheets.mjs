@@ -126,7 +126,12 @@ export async function buildSheetsArtifact() {
           || boundary < profile.length + baseProfile.length || raw.indexOf(componentStart, boundary + 1) !== -1) {
         throw new Error('Unexpected Base component stylesheet boundary');
       }
-      const componentStyles = Buffer.concat([baseProfile, raw.subarray(boundary)]);
+      // The calendar's own rules come first in the block that is otherwise shared controls.
+      const calendar = raw.subarray(profile.length + baseProfile.length, boundary).toString(), calendarEnd = calendar.indexOf('.agentic-');
+      if (!calendar.startsWith('.base-data-calendar{') || !calendar.slice(0, calendarEnd).endsWith('}') || calendar.lastIndexOf('.base-calendar-') > calendarEnd) {
+        throw new Error('Unexpected Base calendar stylesheet boundary');
+      }
+      const componentStyles = Buffer.concat([baseProfile, Buffer.from(calendar.slice(0, calendarEnd)), raw.subarray(boundary)]);
       const componentGzip = Buffer.from(gzipSync(componentStyles, { level: 9 }));
       componentGzip[9] = 255;
       packedDigests[name] = digest(componentStyles);
