@@ -7,6 +7,7 @@ import { openArchive, CSV_MIME, DOCX_MIME, PPTX_MIME, XLSX_MIME, exportDocumentD
 import { mountRelationalTableView } from './record-views.mjs';
 import { createSheetCharts } from './sheet-charts.mjs';
 import { createTableSummary } from './table-summary.mjs';
+import { createTableArrangement } from './table-view.mjs';
 import { createGridPanes } from './grid-panes.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -310,8 +311,8 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     for (const [k, l] of [['table', 'Table view'], ['multiDimensional', 'Multi-dimensional'], ['kanban', 'Kanban']]) layouts.append(ctrlBtn(l, () => relView?.setLayout(k)));
     head.append(el('h2', 'agentic-panel-section-title', 'Relational Tables'), sel, layouts);
     const tName = inpEl('Table name (e.g. Orders)', 'New table name'), tRange = inpEl('Range (e.g. A1:E6)', 'Source worksheet range'), host = el('div'); host.id = 'relational-table-host';
-    const summaryControls = el('div', 'agentic-dashboard-actions'), summaryHost = el('div'); summaryHost.id = 'table-summary-host';
-    body.append(host, cardEl('Summary', summaryControls, summaryHost), cardEl('Promote Worksheet Range', tName, tRange, ctrlBtn('Promote range to table', () => {
+    const arrangeControls = el('div', 'agentic-dashboard-actions'), summaryControls = el('div', 'agentic-dashboard-actions'), summaryHost = el('div'); summaryHost.id = 'table-summary-host';
+    body.append(arrangeControls, host, cardEl('Summary', summaryControls, summaryHost), cardEl('Promote Worksheet Range', tName, tRange, ctrlBtn('Promote range to table', () => {
       const b = ensureOffice(), sh = b.sheets[b.activeSheetId], r = parseA1Range(tRange.value.trim() || rangeNotation(), sh);
       if (!r || r.endRow <= r.startRow) return onError('Select at least a header row and 1 data row.');
       const sEval = evalCache?.sheets?.[sh.sheetId] || {}, cols = [], rows = [];
@@ -324,6 +325,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
       if (dispatch({ type: 'upsertTable', table: { id, name: tName.value.trim() || `Table ${Object.keys(b.tables || {}).length + 1}`, sheetId: sh.sheetId, range: `${r.start}:${r.end}`, primaryKey: cols[0].id, columns: cols, rows } })) { activeTableId = id; void refreshTablesStudio(); }
     })));
     $('tables-studio').append(head, body); tblRefs.select = sel; tblRefs.host = host; tblRefs.range = tRange; tblRefs.summary = createTableSummary(summaryControls, summaryHost, { onError });
+    tblRefs.arrangement = createTableArrangement(arrangeControls, { onSearch: () => relView?.refresh(), onSave: view => dispatch({ type: 'upsertTable', table: { ...officeBook.tables[activeTableId], view } }) });
   })();
 
   (function buildDocumentsStudio() {
@@ -402,7 +404,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     if (!ids.includes(activeTableId)) activeTableId = ids[0] ?? null;
     if (activeTableId) tblRefs.select.value = activeTableId;
     tblRefs.range.placeholder = `Range (${rangeNotation()})`;
-    relViewLoading ??= mountRelationalTableView(tblRefs.host, { onTable: table => tblRefs.summary.update(table) });
+    relViewLoading ??= mountRelationalTableView(tblRefs.host, { arrange: tblRefs.arrangement.arrange, onTable: table => tblRefs.summary.update(table) });
     relView = await relViewLoading;
     relView.update(activeTableId ? tables[activeTableId] : null, tables);
   }
