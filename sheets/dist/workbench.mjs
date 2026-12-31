@@ -250,11 +250,11 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
       } catch (err) { onError(err); }
     });
     const mc = globalThis.navigator?.modelContext ?? globalThis.document?.modelContext;
-    if (typeof mc?.registerTool === 'function' && typeof mc?.unregisterTool === 'function') {
+    if (typeof mc?.registerTool === 'function' && typeof AbortController === 'function') {
       const label = 'Share selected values and formulas for read-only review';
       const toggle = ctrlBtn(label, () => {
         if (stopReview) { stopReview(); return; }
-        const registered = [];
+        const access = new AbortController();
         try {
           const b = ensureOffice(), { workbookId, revision, activeSheetId: sheetId } = b, range = rangeNotation();
           const review = facade.openReview({ workbookId, revision, sheetId, range });
@@ -262,9 +262,9 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
             review.revoke();
             stopReview = undefined;
             toggle.textContent = label;
-            for (const name of registered) try { mc.unregisterTool(name); } catch (error) { onError(error); }
+            access.abort();
           };
-          for (const tool of review.tools) { mc.registerTool(tool); registered.push(tool.name); }
+          for (const tool of review.tools) mc.registerTool(tool, { signal: access.signal });
           toggle.textContent = 'Stop sharing ' + b.sheets[sheetId].name + '!' + range + ' · revision ' + revision;
         } catch (err) { stopReview?.(); onError(err); }
       });
