@@ -1,6 +1,6 @@
 import {csvRows} from './csv.mjs';
-import { EXCEL_EPOCH, SheetsError, addressOf, isDateFormat, requireValue } from './schema.mjs';
-import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell, renameSheetInFormula } from './formula-engine.mjs';
+import { EXCEL_EPOCH, SheetsError, addressOf, dataCell, isDateFormat, requireValue } from './schema.mjs';
+import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, renameSheetInFormula } from './formula-engine.mjs';
 import { offsetFormulaReferences } from './formula-parser.mjs';
 import { COLUMN_WIDTH, NUMFMT_CODES, applyOfficeCommand, bindLiveTokens, chartLayout, columnsToFit, createOfficeWorkbook, evaluateSheetView, tableFromRange, upgradeV1ToOffice } from './workbook-model.mjs';
 
@@ -593,7 +593,7 @@ export function importSheetCsv(csvText, nameOrOpts = {}) {
   const { workbook = null, sheetId = 'sheet_1', sheetName = 'Imported CSV', name = sheetName, onSkipped } = opts;
   const rows = csvRows(String(csvText ?? ''), {strict:false});
   const cells = {}; let skipped = 0;
-  rows.forEach((row, r) => row.forEach((val, c) => { const p = parseOfficeCell(val); if (!p) return; if (r < OFFICE_LIMITS.rows && c < OFFICE_LIMITS.columns) cells[addressOf(r, c)] = p; else skipped++; }));
+  rows.forEach((row, r) => row.forEach((val, c) => { const p = dataCell(val); if (!p) return; if (r < OFFICE_LIMITS.rows && c < OFFICE_LIMITS.columns) cells[addressOf(r, c)] = p; else skipped++; }));
   if (skipped) onSkipped?.(skipped);
   return workbook ? applyOfficeCommand(workbook, { type: 'addSheet', name: sheetName, cells }) : createOfficeWorkbook({ name, sheetId, sheetName, cells });
 }

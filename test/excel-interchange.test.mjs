@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStoreZip, exportWorkbookXlsx, importWorkbookXlsx, readStoreZipEntries } from '../sheets/exchange.mjs';
+import { createStoreZip, exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx, readStoreZipEntries } from '../sheets/exchange.mjs';
 import { createOfficeWorkbook, evaluateSheetView, formatCellValue } from '../sheets/workbook-model.mjs';
 
 const parts = bytes => Object.fromEntries([...readStoreZipEntries(bytes)].map(([name, data]) => [name, new TextDecoder().decode(data)]));
@@ -65,4 +65,15 @@ test('font colours are written, read and kept, and other files are unchanged', (
 
   // Only a plain six-digit colour is written, so a style can never add markup to the file.
   assert.doesNotMatch(parts(exportWorkbookXlsx(book({ A1: { color: '"/><x' } })))['xl/styles.xml'], /<color|<x\b/u);
+});
+
+test('opening a CSV file never changes an ID, a postcode or a name', () => {
+  const kept = ['00123', '018956', '+6591234567', '0123456789', '1234567890123456789', '1E5', '1,200', '12%', '2026-03-01', '+Kafe Kopi', '-Dash', '@home', "'Ohana", '=1+1', '1.', '-'], quote = text => `"${text}"`;
+  const read = text => importSheetCsv(text).sheets.sheet_1.cells;
+  assert.deepEqual(Object.values(read(kept.map(quote).join('\n'))), kept.map(value => ({ type: 'text', value })));
+  assert.deepEqual(Object.values(read('5\n-5.50\n0\n0.05\n.5\n-0.000123456789012345\nTRUE')), [5, -5.5, 0, 0.05, 0.5, -0.000123456789012345, true].map(value => ({ type: typeof value, value })));
+  const book = importSheetCsv(kept.map(quote).join('\n'));
+  assert.deepEqual(read(exportSheetCsv(book)), book.sheets.sheet_1.cells);
+  const again = importWorkbookXlsx(exportWorkbookXlsx(book));
+  assert.deepEqual(again.sheets[again.sheetOrder[0]].cells, book.sheets.sheet_1.cells, 'and an Excel file keeps them too');
 });

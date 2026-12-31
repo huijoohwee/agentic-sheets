@@ -87,6 +87,8 @@ const bytes = exportWorkbookXlsx(workbook, { onDropped: list => console.warn('No
 const reopened = importWorkbookXlsx(await openArchive(bytes), { onDropped: list => console.warn('Not kept:', list) }); // openArchive unpacks files from any app
 ```
 
+Opening a CSV file never changes an ID. A value becomes a number only when the number says the same thing, so `018956`, `+6591234567`, `1E5` and IDs past 15 digits stay text. Text that starts with `=` stays text too.
+
 ### Literal interchange
 
 Use `agentic-sheets/csv` and `literalRecords(text)` for UTF-8 tables with unique identifier headers, including transit feeds. The strict reader preserves padded IDs, times past midnight and formula-like strings as text. It rejects malformed quotes, ragged rows, more than 128 columns and inputs of 500,000 bytes or more. Use the workbook importer only when spreadsheet cell interpretation is intended.

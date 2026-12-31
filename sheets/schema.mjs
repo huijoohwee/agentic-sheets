@@ -210,6 +210,16 @@ export function parseInput(text) {
   if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return validateCell({ type: 'number', value: Number(text) });
   return validateCell({ type: 'text', value: text });
 }
+/**
+ * The cell for a value from a data file. It is a number only when the number says the same thing, so a postcode such as 018956,
+ * a phone number, a code such as 1E5 and an ID longer than 15 digits stay text. A data file never brings a formula.
+ */
+export function dataCell(text) {
+  if (text === '' || text == null) return null;
+  if (/^(?:true|false)$/i.test(text)) return { type: 'boolean', value: text.toLowerCase() === 'true' };
+  const plain = /^-?(?:0|[1-9]\d*)?(?:\.\d+)?$/.test(text) && /\d/.test(text) && text.replace(/^-?0*\.?0*|\./g, '').length <= 15;
+  return plain ? { type: 'number', value: Number(text) } : { type: 'text', value: String(text) };
+}
 export function inputOf(cell) {
   if (!cell) return '';
   if (cell.type === 'text') return cell.value === '' || /^[=']|^(?:true|false)$|^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(cell.value) ? `'${cell.value}` : cell.value;
