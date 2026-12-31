@@ -50,3 +50,19 @@ test('a named currency survives opening, display and saving again', () => {
     assert.equal(reopened.sheets[reopened.sheetOrder[0]].styles.B1.numfmt, 'currency');
   }
 });
+
+test('font colours are written, read and kept, and other files are unchanged', () => {
+  const plain = parts(exportWorkbookXlsx(book()))['xl/styles.xml'];
+  assert.match(plain, /<fonts count="4">/u);
+  assert.doesNotMatch(plain, /<color/u);
+
+  const coloured = exportWorkbookXlsx(book({ A1: { bold: true, color: '008000' }, B1: { numfmt: 'percent', color: '0000ff' } })), styles = parts(coloured)['xl/styles.xml'];
+  assert.match(styles, /<fonts count="6">/u);
+  assert.match(styles, /<font><b\/><sz val="11"\/><color rgb="FF008000"\/><name val="Aptos"\/><\/font>/u);
+  const reopened = importWorkbookXlsx(coloured), sheet = reopened.sheets[reopened.sheetOrder[0]];
+  assert.deepEqual([sheet.styles.A1, sheet.styles.B1], [{ bold: true, color: '008000' }, { color: '0000FF', numfmt: 'percent' }]);
+  assert.deepEqual(exportWorkbookXlsx(reopened), exportWorkbookXlsx(importWorkbookXlsx(exportWorkbookXlsx(reopened))));
+
+  // Only a plain six-digit colour is written, so a style can never add markup to the file.
+  assert.doesNotMatch(parts(exportWorkbookXlsx(book({ A1: { color: '"/><x' } })))['xl/styles.xml'], /<color|<x\b/u);
+});

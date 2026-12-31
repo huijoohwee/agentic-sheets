@@ -116,11 +116,12 @@ const NUMFMT_CODES = Object.freeze({ currency: '$#,##0.00', accounting: '$#,##0.
 export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdAt = DEFAULT_ISO } = {}) {
   const book = inputBook?.contract === OFFICE_CONTRACT ? inputBook : upgradeV1ToOffice(inputBook);
   const evaluated = evaluateOfficeWorkbook(book);
-  const styleKeys = ['general|0|0'], styleMap = new Map([['general|0|0', 0]]), customFmts = new Map();
+  const styleKeys = ['general|0|0|'], styleMap = new Map([['general|0|0|', 0]]), customFmts = new Map(), fontKeys = ['0|0|', '1|0|', '0|1|', '1|1|'];
   const getStyleIdx = (st = {}) => {
-    const nf = st.numfmt || 'general', key = `${nf}|${st.bold ? 1 : 0}|${st.italic ? 1 : 0}`;
+    const nf = st.numfmt || 'general', font = `${st.bold ? 1 : 0}|${st.italic ? 1 : 0}|${/^[0-9A-F]{6}$/i.test(st.color ?? '') ? st.color.toUpperCase() : ''}`, key = `${nf}|${font}`;
     if (styleMap.has(key)) return styleMap.get(key);
     if (nf !== 'general' && !customFmts.has(nf)) customFmts.set(nf, 164 + customFmts.size);
+    if (!fontKeys.includes(font)) fontKeys.push(font);
     const idx = styleKeys.length; styleKeys.push(key); styleMap.set(key, idx); return idx;
   };
   for (const id of book.sheetOrder) for (const st of Object.values(book.sheets[id].styles || {})) getStyleIdx(st);
@@ -158,10 +159,10 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdA
     // Without the dollar signs, Excel moves a name's target along with the cell that uses it.
     return `<definedName name="${escapeXml(name)}">${escapeXml(q)}!${escapeXml(def.range.replace(/\$?([A-Z]+)\$?(\d+)/gi, '$$$1$$$2'))}</definedName>`;
   }).join('');
-  const fonts = ['', '<b/>', '<i/>', '<b/><i/>'].map(f => `<font>${f}<sz val="11"/><name val="Aptos"/></font>`);
+  const fonts = fontKeys.map(font => { const [b, it, color] = font.split('|'); return `<font>${+b ? '<b/>' : ''}${+it ? '<i/>' : ''}<sz val="11"/>${color ? `<color rgb="FF${color}"/>` : ''}<name val="Aptos"/></font>`; });
   const numFmtsXml = customFmts.size ? `<numFmts count="${customFmts.size}">${[...customFmts.entries()].map(([nf, id]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(NUMFMT_CODES[nf] || nf)}"/>`).join('')}</numFmts>` : '';
   const xfsXml = styleKeys.map(k => {
-    const [nf, b, it] = k.split('|'), fId = (+b ? 1 : 0) + (+it ? 2 : 0), fmtId = nf === 'general' ? 0 : customFmts.get(nf);
+    const [nf, ...font] = k.split('|'), fId = fontKeys.indexOf(font.join('|')), fmtId = nf === 'general' ? 0 : customFmts.get(nf);
     return `<xf numFmtId="${fmtId}" fontId="${fId}" fillId="0" borderId="0" xfId="0"${fmtId ? ' applyNumberFormat="1"' : ''}${fId ? ' applyFont="1"' : ''}/>`;
   }).join('');
 
@@ -171,7 +172,7 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdA
     'docProps/core.xml': coreProps(book.name, createdAt),
     'xl/workbook.xml': `${XML}<workbook xmlns="${OML}/spreadsheetml/2006/main" xmlns:r="${OD}/relationships"><sheets>${sheetEntries.join('')}</sheets>${definedXml ? `<definedNames>${definedXml}</definedNames>` : ''}</workbook>`,
     'xl/_rels/workbook.xml.rels': relsDoc(relEntries.join('') + relTag(`rId${book.sheetOrder.length + 1}`, `${OD}/relationships/styles`, 'styles.xml')),
-    'xl/styles.xml': `${XML}<styleSheet xmlns="${OML}/spreadsheetml/2006/main">${numFmtsXml}<fonts count="4">${fonts.join('')}</fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styleKeys.length}">${xfsXml}</cellXfs></styleSheet>`,
+    'xl/styles.xml': `${XML}<styleSheet xmlns="${OML}/spreadsheetml/2006/main">${numFmtsXml}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styleKeys.length}">${xfsXml}</cellXfs></styleSheet>`,
     ...sheetFiles,
   });
 }
@@ -194,11 +195,11 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook', onSkippe
     const code = attr(tag, 'formatCode') || '';
     fmtById.set(+attr(tag, 'numFmtId'), /yyyy/i.test(code) ? 'date' : code.includes('%') ? 'percent' : /\[\$[^\]$-]/.test(code) ? code : code.includes('$') ? 'currency' : code === '#,##0' ? 'integer' : code === '#,##0.00' ? 'decimal2' : code);
   }
-  for (const [, fb] of stylesXml.matchAll(/<font\b[^>]*>([\s\S]*?)<\/font>/g)) fontsMeta.push({ bold: /<b\b/.test(fb), italic: /<i\b/.test(fb) });
+  for (const [, fb] of stylesXml.matchAll(/<font\b[^>]*>([\s\S]*?)<\/font>/g)) fontsMeta.push({ bold: /<b\b/.test(fb), italic: /<i\b/.test(fb), color: /<color\b[^>]*\brgb="[0-9A-F]{2}([0-9A-F]{6})"/i.exec(fb)?.[1].toUpperCase() });
   for (const [tag] of (/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] || '').matchAll(/<xf\b[^>]*>/g)) {
     const fm = fontsMeta[+(attr(tag, 'fontId') || 0)] || {}, nfId = +(attr(tag, 'numFmtId') || 0);
     const numfmt = fmtById.get(nfId) || (nfId === 14 ? 'date' : (nfId === 9 || nfId === 10) ? 'percent' : null);
-    const st = {}; if (fm.bold) st.bold = true; if (fm.italic) st.italic = true; if (numfmt) st.numfmt = numfmt;
+    const st = {}; if (fm.bold) st.bold = true; if (fm.italic) st.italic = true; if (fm.color && fm.color !== '000000') st.color = fm.color; if (numfmt) st.numfmt = numfmt;
     xfStyles.push(st);
   }
   const sheets = []; let idx = 0, skipped = 0;
