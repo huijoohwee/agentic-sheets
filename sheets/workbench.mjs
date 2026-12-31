@@ -1,9 +1,9 @@
 import { addressOf, columnLabel, coordinate, inputOf } from './schema.mjs';
 import { listFunctions } from './core.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, inspectOfficeFormulaDraft, listOfficeFunctions, parseA1Range, parseOfficeCell, summarizeSelectionRange } from './formula-engine.mjs';
-import { CHART_KINDS, COLUMN_WIDTH, bindLiveTokens, chartSeries, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
+import { CHART_KINDS, COLUMN_WIDTH, bindLiveTokens, chartSeries, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, upgradeV1ToOffice } from './workbook-model.mjs';
 import { createWorkbookFacade } from './facade.mjs';
-import { openArchive, CSV_MIME, DOCX_MIME, PPTX_MIME, XLSX_MIME, exportDocumentDocx, exportPresentationPptx, exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';
+import { openArchive, CSV_MIME, DOCX_MIME, XLSX_MIME, exportDocumentDocx, exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';
 import { mountRelationalTableView } from './record-views.mjs';
 import { createSheetCharts } from './sheet-charts.mjs';
 import { createTableSummary } from './table-summary.mjs';
@@ -82,48 +82,11 @@ function renderMarkdownDom(host, markdown) {
   flushList(); flushTable();
 }
 
-function renderSlideStageSvg(host, rawSlide, lintedSlide, bindFn, slideIdx, totalSlides) {
-  host.replaceChildren();
-  const svg = svgEl('svg', { id: 'slide-stage-svg', viewBox: '0 0 960 540', role: 'img', 'aria-label': `Slide ${slideIdx + 1} of ${totalSlides}` });
-  svg.append(
-    svgEl('rect', { x: 2, y: 2, width: 956, height: 536, rx: 14, fill: 'var(--agentic-panel-background)', stroke: 'var(--agentic-panel-border-color)', 'stroke-width': 2 }),
-    svgEl('rect', { x: 2, y: 2, width: 956, height: 10, rx: 4, fill: 'var(--agentic-dashboard-primary)' }),
-  );
-  const addText = (x, y, size, fill, weight, txt) => { const t = svgEl('text', { x, y, fill, 'font-size': size, ...(weight ? { 'font-weight': weight } : {}), 'font-family': 'var(--agentic-font-sans)' }); t.textContent = txt; svg.append(t); return t; };
-  const metrics = rawSlide?.metrics || [];
-  if (metrics.length || rawSlide?.subtitle) {
-    addText(48, 72, 30, 'var(--agentic-panel-foreground)', 700, bindFn(rawSlide.title || `Slide ${slideIdx + 1}`).slice(0, 58));
-    if (rawSlide.subtitle) addText(48, 106, 18, 'var(--agentic-dashboard-primary)', 0, bindFn(rawSlide.subtitle).slice(0, 76));
-    let y = rawSlide.subtitle ? 142 : 124;
-    if (metrics.length) {
-      const cardW = Math.floor((864 - (metrics.length - 1) * 16) / metrics.length);
-      metrics.slice(0, 4).forEach((m, i) => {
-        const x = 48 + i * (cardW + 16);
-        svg.append(svgEl('rect', { x, y, width: cardW, height: 92, rx: 10, fill: 'var(--agentic-control-selected-background)', stroke: 'var(--agentic-panel-border-color)' }));
-        addText(x + 16, y + 32, 14, 'var(--agentic-panel-foreground)', 0, String(m.label || '').slice(0, 26));
-        addText(x + 16, y + 68, 25, 'var(--agentic-dashboard-primary)', 700, bindFn(m.value || '').slice(0, 22));
-      });
-      y += 124;
-    }
-    bindFn(rawSlide.body || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 7).forEach((ln, i) => addText(56, y + i * 36, 19, 'var(--agentic-panel-foreground)', 0, ln.replace(/^[-*+]\s+/, '• ').slice(0, 74)));
-  } else {
-    for (const elem of lintedSlide?.elements || []) {
-      if (elem.kind === 'heading') addText(elem.x, elem.y + elem.fontSize + 6, elem.fontSize, 'var(--agentic-panel-foreground)', 700, String(elem.text || '').slice(0, 62));
-      else {
-        svg.append(svgEl('rect', { x: elem.x, y: elem.y, width: elem.width, height: elem.height, rx: 10, fill: 'var(--agentic-control-selected-background)', stroke: 'var(--agentic-panel-border-color)' }));
-        String(elem.text || '').split('\n').filter(Boolean).slice(0, 8).forEach((ln, i) => addText(elem.x + 18, elem.y + 34 + i * Math.round((elem.fontSize || 18) * 1.75), elem.fontSize || 18, 'var(--agentic-panel-foreground)', 0, ln.slice(0, Math.max(24, Math.floor(elem.width / 10)))));
-      }
-    }
-  }
-  const foot = addText(912, 516, 14, 'var(--agentic-panel-foreground)', 0, `Slide ${slideIdx + 1} / ${totalSlides}`);
-  foot.setAttribute('text-anchor', 'end');
-  host.append(svg);
-}
-
 export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Workbook, onBeforeEnterOffice, onOfficeChanged, onError, insertIntoEditor, fill, clear }) {
   let officeBook = null, evalCache = null, syncingFacade = false, facadeSnap = null, sheetView = null, rangeMarks = new Set(), charts = null;
-  let activeTableId = null, activeDocId = null, activeDeckId = null, activeSlideIdx = 0, relView = null, relViewLoading = null;
+  let activeTableId = null, activeDocId = null, activeDeckId = null, activeSlideIdx = 0, relView = null, relViewLoading = null, slideTools = null, slidesLoading = null;
   const facade = createWorkbookFacade(createOfficeWorkbook({ name: 'Agentic Office Workbook' }), {
+    layoutPresentation: (deck, book) => slideTools?.layoutPresentation(deck, book),
     onChange(nextBook) { facadeSnap = nextBook; if (!syncingFacade && officeBook) { officeBook = nextBook; evalCache = evaluateOfficeWorkbook(officeBook); onOfficeChanged(); } },
   });
   globalThis.__agenticSheetsFacade = facade;
@@ -359,9 +322,9 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     nav.append(
       ctrlBtn('Previous slide', () => { activeSlideIdx = Math.max(0, activeSlideIdx - 1); refreshSlidesStudio(); }),
       counter,
-      ctrlBtn('Next slide', () => { const s = officeBook?.presentations?.[activeDeckId]?.slides || []; activeSlideIdx = Math.min(Math.max(0, s.length - 1), activeSlideIdx + 1); refreshSlidesStudio(); }),
+      ctrlBtn('Next slide', () => { activeSlideIdx += 1; refreshSlidesStudio(); }),
       ctrlBtn('+ Slide', () => { const b = ensureOffice(), d = b.presentations?.[activeDeckId]; if (!d) return; const n = (d.slides?.length || 0) + 1, slides = [...(d.slides || []), { id: `slide_${n}`, layout: 'content', title: `Slide ${n}`, elements: [{ id: `s${n}_title`, kind: 'heading', x: 56, y: 48, width: 848, height: 68, fontSize: 28, text: `Slide ${n}` }, { id: `s${n}_body`, kind: 'body', x: 56, y: 140, width: 848, height: 320, fontSize: 18, text: '• Bound metric: {{A1}}' }], speakerNotes: '' }]; if (dispatch({ type: 'upsertPresentation', presentation: { ...d, slides } })) { activeSlideIdx = slides.length - 1; refreshSlidesStudio(); } }),
-      ctrlBtn('Export .pptx', () => { const b = ensureOffice(), d = b.presentations?.[activeDeckId]; if (d) downloadBlob(exportPresentationPptx(d, b, evalCache), `${slugify(d.title)}.pptx`, PPTX_MIME); }),
+      ctrlBtn('Export .pptx', () => { const b = ensureOffice(), d = b.presentations?.[activeDeckId]; if (d && slideTools) downloadBlob(slideTools.exportPresentationPptx(d, b, evalCache), `${slugify(d.title)}.pptx`, slideTools.PPTX_MIME); }),
     );
     head.append(el('h2', 'agentic-panel-section-title', 'Presentation Studio'), sel, nav);
     const viewport = el('figure', 'agentic-dashboard-card'); viewport.id = 'slide-viewport'; viewport.setAttribute('aria-label', 'Slide stage');
@@ -423,6 +386,13 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     renderCommentsList(docRefs.cmtList, (officeBook.comments || []).filter(c => c.targetId === `doc:${activeDocId}` || c.targetKind === 'document'));
   }
 
+  // Slides load with the first workbook that has a deck, so other workbooks never download them.
+  function loadSlideTools() {
+    slideRefs.lint.textContent = 'Loading slides…';
+    return slidesLoading ??= import('./presentation.mjs').then(module => { slideTools = module; refreshSlidesStudio(); })
+      .catch(() => { slidesLoading = null; slideRefs.lint.textContent = 'Slides could not load. Go online once, then open this tab again.'; });
+  }
+
   function refreshSlidesStudio() {
     const decks = officeBook?.presentations || {}, ids = Object.keys(decks);
     slideRefs.select.replaceChildren(...ids.map(id => { const o = el('option', '', decks[id].title || id); o.value = id; return o; }));
@@ -430,12 +400,15 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     if (activeDeckId) slideRefs.select.value = activeDeckId;
     const deck = activeDeckId ? decks[activeDeckId] : null;
     if (!deck) { slideRefs.counter.textContent = 'Slide 0 / 0'; slideRefs.viewport.replaceChildren(); slideRefs.lint.textContent = 'Load office suite to preview presentation slides.'; return; }
-    const lint = lintPresentationDeck(deck, officeBook, evalCache), slides = lint.slides || [];
+    if (!slideTools) { void loadSlideTools(); return; }
+    const lint = slideTools.layoutPresentation(deck, officeBook, evalCache), { slides } = lint;
     if (!slides.length) { slideRefs.counter.textContent = 'Slide 0 / 0'; slideRefs.viewport.replaceChildren(); return; }
     activeSlideIdx = Math.max(0, Math.min(slides.length - 1, activeSlideIdx));
     slideRefs.counter.textContent = `Slide ${activeSlideIdx + 1} / ${slides.length}`;
     const rawSlide = deck.slides?.[activeSlideIdx] || slides[activeSlideIdx];
-    renderSlideStageSvg(slideRefs.viewport, rawSlide, slides[activeSlideIdx], s => bindLiveTokens(String(s || ''), officeBook, evalCache), activeSlideIdx, slides.length);
+    const stage = document.importNode(new DOMParser().parseFromString(slideTools.renderPresentationSlide(lint, activeSlideIdx), 'image/svg+xml').documentElement, true);
+    stage.id = 'slide-stage-svg'; stage.removeAttribute('width'); stage.removeAttribute('height');
+    slideRefs.viewport.replaceChildren(stage);
     const rawBody = rawSlide.elements?.find(e => e.kind !== 'heading')?.text ?? rawSlide.body ?? '';
     if (document.activeElement !== slideRefs.editor) slideRefs.editor.value = rawBody;
     if (document.activeElement !== slideRefs.notes) slideRefs.notes.value = rawSlide.speakerNotes ?? '';

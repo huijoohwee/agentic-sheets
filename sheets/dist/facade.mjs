@@ -1,6 +1,6 @@
 import { SheetsError, addressOf, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateFormulaExpression, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft, listOfficeFunctions, parseA1Range, summarizeSelectionRange } from './formula-engine.mjs';
-import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, redoOffice, undoOffice, upgradeV1ToOffice } from './workbook-model.mjs';
+import { applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, redoOffice, undoOffice, upgradeV1ToOffice } from './workbook-model.mjs';
 
 const mkTool = (name, description, required, properties) => Object.freeze({ name, description, inputSchema: Object.freeze({ type: 'object', ...(required.length ? { required: Object.freeze(required) } : {}), properties: Object.freeze(properties) }) });
 export const OFFICE_TOOLS = Object.freeze([
@@ -20,7 +20,8 @@ export const FACADE_ENUM = Object.freeze({
 });
 export const FACADE_EVENT = Object.freeze({ BeforeCommandExecute: 'BeforeCommandExecute', CommandExecuted: 'CommandExecuted', SelectionChanged: 'SelectionChanged' });
 
-export function createWorkbookFacade(initialBook = null, { onChange } = {}) {
+/** Slide checks need `layoutPresentation` from presentation.mjs. It is passed in, so products without slides need not load the slide code. */
+export function createWorkbookFacade(initialBook = null, { onChange, layoutPresentation = null } = {}) {
   const norm = x => !x ? createOfficeWorkbook() : x.contract === OFFICE_CONTRACT ? structuredClone(x) : x.contract === 'sheets/workbook/v1' ? upgradeV1ToOffice(x) : createOfficeWorkbook(x);
   let book = norm(initialBook), selection = { sheetId: book.activeSheetId, range: 'A1' };
   const beforeHooks = new Set(), afterHooks = new Set(), selectionHooks = new Set();
@@ -149,14 +150,14 @@ export function createWorkbookFacade(initialBook = null, { onChange } = {}) {
     createDocument(doc = {}) { const unit = { id: doc.id || `doc_${Object.keys(book.documents).length + 1}`, title: doc.title || 'Untitled Document', markdown: doc.markdown || '' }; executeCommand({ type: 'upsertDocument', document: unit }); return structuredClone(book.documents[unit.id]); },
     getDocuments: () => Object.values(book.documents).map(d => ({ ...structuredClone(d), rendered: bindLiveTokens(d.markdown || '', book) })),
     createPresentation(deck = {}) { const unit = { id: deck.id || `deck_${Object.keys(book.presentations).length + 1}`, title: deck.title || 'Untitled Presentation', stageWidth: deck.stageWidth || 960, stageHeight: deck.stageHeight || 540, ...(deck.slides ? { slides: deck.slides } : { markdown: deck.markdown || '# Slide 1' }) }; executeCommand({ type: 'upsertPresentation', presentation: unit }); return structuredClone(book.presentations[unit.id]); },
-    getPresentations: () => Object.values(book.presentations).map(p => ({ ...structuredClone(p), lint: lintPresentationDeck(p, book) })),
+    getPresentations: () => Object.values(book.presentations).map(p => ({ ...structuredClone(p), lint: layoutPresentation?.(p, book) })),
     getTables: () => structuredClone(Object.values(book.tables)),
     invokeTool(name, args = {}) {
       if (name === 'sheets_get_workbook') return { workbookId: book.workbookId, name: book.name, revision: book.revision, activeSheet: book.sheets[book.activeSheetId]?.name, sheets: book.sheetOrder.map(id => book.sheets[id].name), namedRanges: book.namedRanges, tables: Object.keys(book.tables), documents: Object.keys(book.documents), presentations: Object.keys(book.presentations) };
       if (name === 'sheets_read_range') { const s = resolveSheet(args.sheet) || book.sheets[book.activeSheetId], r = makeRange(s.sheetId, args.range || 'A1'), values = r.getValues(); return { sheet: s.name, range: r.getA1Notation(), values, displayValues: r.getDisplayValues(), formulas: r.getFormulas(), summary: summarizeSelectionRange(values) }; }
       if (name === 'sheets_write_range') { const s = resolveSheet(args.sheet) || book.sheets[book.activeSheetId], r = makeRange(s.sheetId, args.range || 'A1'); if (Array.isArray(args.values)) r.setValues(args.values); else r.setValue(args.value); return { ok: true, revision: book.revision, values: r.getValues() }; }
       if (name === 'sheets_execute_command') return executeCommand(args);
-      if (name === 'sheets_lint_presentation') { const deck = args.presentationId ? book.presentations[args.presentationId] : Object.values(book.presentations)[0]; requireValue(deck, 'INVALID', 'Presentation not found'); return lintPresentationDeck(deck, book); }
+      if (name === 'sheets_lint_presentation') { const deck = args.presentationId ? book.presentations[args.presentationId] : Object.values(book.presentations)[0]; requireValue(deck, 'INVALID', 'Presentation not found'); const lint = layoutPresentation?.(deck, book); requireValue(lint, 'INVALID', 'Slide checks are not loaded. Pass layoutPresentation from agentic-sheets/presentation, or open the Slides tab first'); return lint; }
       throw new SheetsError('INVALID', `Unknown office tool: ${name}`);
     },
   };

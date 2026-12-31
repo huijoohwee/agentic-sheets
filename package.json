@@ -16,6 +16,7 @@
     "./facade": "./sheets/facade.mjs",
     "./csv": "./sheets/csv.mjs",
     "./exchange": "./sheets/exchange.mjs",
+    "./presentation": "./sheets/presentation.mjs",
     "./storage": "./sheets/storage.mjs"
   },
   "scripts": {

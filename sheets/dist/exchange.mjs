@@ -2,11 +2,10 @@ import {csvRows} from './csv.mjs';
 import { SheetsError, addressOf, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell } from './formula-engine.mjs';
 import { offsetFormulaReferences } from './formula-parser.mjs';
-import { COLUMN_WIDTH, applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, lintPresentationDeck, upgradeV1ToOffice } from './workbook-model.mjs';
+import { COLUMN_WIDTH, applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, evaluateSheetView, upgradeV1ToOffice } from './workbook-model.mjs';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-export const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 export const CSV_MIME = 'text/csv;charset=utf-8';
 
 const ENC = new TextEncoder(), DEC = new TextDecoder();
@@ -287,47 +286,6 @@ export function extractDocumentTextFromDocx(bytes) {
   const title = unescapeXml(/<dc:title>([\s\S]*?)<\/dc:title>/.exec(DEC.decode(entries.get('docProps/core.xml') || new Uint8Array()))?.[1] || '');
   const paragraphs = [...docXml.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g)].map(([, p]) => [...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m => unescapeXml(m[1])).join('')).filter(Boolean);
   return { title, paragraphs };
-}
-
-const PPT_NS = `xmlns:a="${OML}/drawingml/2006/main" xmlns:r="${OD}/relationships" xmlns:p="${OML}/presentationml/2006/main"`;
-const PPT_GRP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
-
-export function exportPresentationPptx(deckUnit, officeBook = null, evalResult = null, { createdAt = DEFAULT_ISO } = {}) {
-  const title = String(deckUnit?.title || 'Presentation').trim(), linted = lintPresentationDeck(deckUnit, officeBook, evalResult);
-  const slides = linted.slides.length ? linted.slides : [{ id: 'slide_1', title, elements: [{ id: 's1_t', kind: 'heading', x: 56, y: 64, width: 848, height: 80, fontSize: 32, text: title }] }];
-  const sx = 12192000 / linted.stageWidth, sy = 6858000 / linted.stageHeight, slideFiles = {}, ctSlides = [], sldIds = [], sldRels = [];
-  slides.forEach((s, idx) => {
-    const n = idx + 1;
-    ctSlides.push(ovr(`/ppt/slides/slide${n}.xml`, 'presentationml.slide'));
-    sldIds.push(`<p:sldId id="${256 + idx}" r:id="rId${idx + 2}"/>`);
-    sldRels.push(relTag(`rId${idx + 2}`, `${OD}/relationships/slide`, `slides/slide${n}.xml`));
-    const shapes = s.elements.map((el, j) => {
-      const paras = String(el.text || '').split('\n').map(l => `<a:p><a:r><a:rPr lang="en-US" sz="${Math.round((el.fontSize || 18) * 100)}"${el.kind === 'heading' ? ' b="1"' : ''}/><a:t>${escapeXml(l)}</a:t></a:r></a:p>`).join('');
-      return `<p:sp><p:nvSpPr><p:cNvPr id="${j + 2}" name="${escapeXml(el.id)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${Math.round(el.x * sx)}" y="${Math.round(el.y * sy)}"/><a:ext cx="${Math.round(el.width * sx)}" cy="${Math.round(el.height * sy)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${paras}</p:txBody></p:sp>`;
-    }).join('');
-    slideFiles[`ppt/slides/slide${n}.xml`] = `${XML}<p:sld ${PPT_NS}><p:cSld name="${escapeXml(s.title || `Slide ${n}`)}"><p:spTree>${PPT_GRP}${shapes}</p:spTree></p:cSld></p:sld>`;
-    slideFiles[`ppt/slides/_rels/slide${n}.xml.rels`] = relsDoc(relTag('rId1', `${OD}/relationships/slideLayout`, '../slideLayouts/slideLayout1.xml'));
-  });
-  return createStoreZip({
-    '[Content_Types].xml': contentTypes(ovr('/ppt/presentation.xml', 'presentationml.presentation.main') + ovr('/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster') + ovr('/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout') + ctSlides.join('')),
-    '_rels/.rels': rootRels('ppt/presentation.xml'),
-    'docProps/core.xml': coreProps(title, createdAt),
-    'ppt/presentation.xml': `${XML}<p:presentation ${PPT_NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${sldIds.join('')}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
-    'ppt/_rels/presentation.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/slideMaster`, 'slideMasters/slideMaster1.xml') + sldRels.join('')),
-    'ppt/slideMasters/slideMaster1.xml': `${XML}<p:sldMaster ${PPT_NS}><p:cSld name="Master"><p:spTree>${PPT_GRP}</p:spTree></p:cSld><p:clrMap accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" bg1="lt1" bg2="lt2" folHlink="folHlink" hlink="hlink" tx1="dk1" tx2="dk2"/><p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`,
-    'ppt/slideMasters/_rels/slideMaster1.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/slideLayout`, '../slideLayouts/slideLayout1.xml')),
-    'ppt/slideLayouts/slideLayout1.xml': `${XML}<p:sldLayout ${PPT_NS} type="blank"><p:cSld name="Blank"><p:spTree>${PPT_GRP}</p:spTree></p:cSld></p:sldLayout>`,
-    'ppt/slideLayouts/_rels/slideLayout1.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/slideMaster`, '../slideMasters/slideMaster1.xml')),
-    ...slideFiles,
-  });
-}
-
-export function extractPresentationFromPptx(bytes) {
-  const entries = readStoreZipEntries(bytes), slides = [];
-  for (const name of [...entries.keys()].filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
-    slides.push({ path: name, texts: [...DEC.decode(entries.get(name)).matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map(m => unescapeXml(m[1])) });
-  }
-  return { slideCount: slides.length, slides };
 }
 
 export function exportSheetCsv(inputBook, sheetId = null, { useDisplay = false } = {}) {
