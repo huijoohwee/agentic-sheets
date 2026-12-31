@@ -326,10 +326,13 @@ export function formatCellValue(rawValue, numfmt = 'general', currency = 'USD') 
   if (typeof rawValue === 'boolean') return rawValue ? 'TRUE' : 'FALSE';
   const fmt = String(numfmt || 'general');
   if (typeof rawValue !== 'number' || !Number.isFinite(rawValue)) return String(rawValue);
+  if (fmt === 'accounting') requireValue(Object.hasOwn(CURRENCIES, currency), 'INVALID', 'Unknown currency');
+  const digits = CURRENCIES[currency]?.decimals, fraction = digits ? '.' + '0'.repeat(digits) : '';
   const sym = `"${CURRENCIES[currency]?.symbol ?? '$'}"`;
   // The two named money styles follow the currency. A code from a file says for itself what to show.
   if (fmt === 'currency') return formatNumber(rawValue, `${sym}#,##0${Number.isInteger(rawValue) ? '' : '.00'}`);
-  if (fmt === 'accounting') return formatNumber(rawValue, `${sym}#,##0.00;(${sym}#,##0.00);${sym} -`);
+  if (fmt === 'accounting' && !digits) requireValue(Number.isInteger(rawValue), 'INVALID', 'Fractional amount for a zero-decimal currency');
+  if (fmt === 'accounting') return formatNumber(rawValue, `${sym}#,##0${fraction};(${sym}#,##0${fraction});${sym} -`);
   return formatNumber(rawValue, NUMFMT_CODES[fmt] ?? (currency === 'USD' ? fmt : fmt.replace(/(?<!\[)\$/g, sym)));
 }
 

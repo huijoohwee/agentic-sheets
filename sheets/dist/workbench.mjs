@@ -90,11 +90,9 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     onChange(nextBook) { facadeSnap = nextBook; if (!syncingFacade && officeBook) { officeBook = nextBook; evalCache = evaluateOfficeWorkbook(officeBook); onOfficeChanged(); } },
   });
   globalThis.__agenticSheetsFacade = facade;
-  try {
-    const mc = globalThis.navigator?.modelContext ?? globalThis.document?.modelContext, tools = facade.OFFICE_TOOLS ?? [];
-    if (mc && typeof mc.registerTool === 'function') for (const t of tools) mc.registerTool({ name: t.name, description: t.description, inputSchema: t.inputSchema, execute: args => facade.invokeTool(t.name, args) });
-    else if (mc && typeof mc.provideContext === 'function') mc.provideContext({ tools: tools.map(t => ({ ...t, execute: args => facade.invokeTool(t.name, args) })) });
-  } catch { /* Optional WebMCP registration */ }
+  let stopReview;
+  facade.onCommandExecuted(() => stopReview?.());
+  globalThis.addEventListener?.('pagehide', () => stopReview?.());
 
   function setOfficeWorkbook(next, selAddr = null, selEnd = null) {
     onBeforeEnterOffice?.();
@@ -189,7 +187,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
   (function buildFormatStudio() {
     const head = el('header', 'agentic-panel-tab-header'), body = el('div', 'agentic-panel-tab-body');
     head.append(el('h2', 'agentic-panel-section-title', 'Format, Rules & Exchange'));
-    const numSel = selEl([['general', 'General'], ['currency', 'Currency ($#,##0.00)'], ['percent', 'Percent (0.0%)'], ['integer', 'Integer (#,##0)'], ['decimal2', 'Decimal (0.00)'], ['date', 'ISO Date']], 'Number format');
+    const numSel = selEl([['general', 'General'], ['currency', 'Currency ($#,##0.00)'], ['accounting', 'Accounting (USD)'], ['percent', 'Percent (0.0%)'], ['integer', 'Integer (#,##0)'], ['decimal2', 'Decimal (0.00)'], ['date', 'ISO Date']], 'Number format');
     numSel.addEventListener('change', () => dispatch({ type: 'setNumberFormat', sheetId: ensureOffice().activeSheetId, range: rangeNotation(), numfmt: numSel.value }));
     const alignSel = selEl([['start', 'Align start'], ['center', 'Align center'], ['end', 'Align end']], 'Horizontal alignment');
     alignSel.addEventListener('change', () => dispatch({ type: 'setStyle', sheetId: ensureOffice().activeSheetId, range: rangeNotation(), style: { align: alignSel.value } }));
@@ -251,6 +249,27 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
         onError([skipped && `${skipped} cells past ${OFFICE_LIMITS.rows} rows or ${OFFICE_LIMITS.columns} columns were not imported.`, dropped.length && `Not kept from this file: ${dropped.join(', ')}.`].filter(Boolean).join(' ') || null);
       } catch (err) { onError(err); }
     });
+    const mc = globalThis.navigator?.modelContext ?? globalThis.document?.modelContext;
+    if (typeof mc?.registerTool === 'function' && typeof AbortController === 'function') {
+      const label = 'Share selected values and formulas for read-only review';
+      const toggle = ctrlBtn(label, () => {
+        if (stopReview) { stopReview(); return; }
+        const access = new AbortController();
+        try {
+          const b = ensureOffice(), { workbookId, revision, activeSheetId: sheetId } = b, range = rangeNotation();
+          const review = facade.openReview({ workbookId, revision, sheetId, range });
+          stopReview = () => {
+            review.revoke();
+            stopReview = undefined;
+            toggle.textContent = label;
+            access.abort();
+          };
+          for (const tool of review.tools) mc.registerTool(tool, { signal: access.signal });
+          toggle.textContent = 'Stop sharing ' + b.sheets[sheetId].name + '!' + range + ' · revision ' + revision;
+        } catch (err) { stopReview?.(); onError(err); }
+      });
+      ioBtns.append(toggle);
+    }
     ioBtns.append(
       ctrlBtn('Export .xlsx', () => { const b = ensureOffice(); let dropped = []; downloadBlob(exportWorkbookXlsx(b, { onDropped: list => { dropped = list; } }), `${slugify(b.name)}.xlsx`, XLSX_MIME); onError(dropped.length ? `Not in the .xlsx file: ${dropped.join(', ')}. Save the workbook itself to keep them.` : null); }),
       ctrlBtn('Export .csv', () => { const b = ensureOffice(); downloadBlob(exportSheetCsv(b, b.activeSheetId), `${slugify(b.sheets[b.activeSheetId].name)}.csv`, CSV_MIME); }),
@@ -449,7 +468,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     isActive: () => Boolean(officeBook),
     getBook: () => officeBook,
     activeSheet: () => officeBook ? officeBook.sheets[officeBook.activeSheetId] : null,
-    reset() { officeBook = null; evalCache = null; sheetView = null; charts?.update([]); if ($('column-head').rows.length) panes.update(null); },
+    reset() { stopReview?.(); officeBook = null; evalCache = null; sheetView = null; charts?.update([]); if ($('column-head').rows.length) panes.update(null); },
     inspectDraft(source, caret, bounds) {
       const info = inspectOfficeFormulaDraft(source, caret, bounds);
       return { references: info.references.filter(r => !r.sheet), functionMeta: info.functionMeta || officeByName.get(info.functionName) || null };

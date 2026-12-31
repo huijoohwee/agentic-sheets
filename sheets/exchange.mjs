@@ -573,7 +573,7 @@ export function extractDocumentTextFromDocx(bytes) {
 
 export function exportSheetCsv(inputBook, sheetId = null, { useDisplay = false } = {}) {
   const book = inputBook?.contract === OFFICE_CONTRACT ? inputBook : upgradeV1ToOffice(inputBook);
-  const sheet = book.sheets[sheetId || book.activeSheetId] || Object.values(book.sheets).find(s => s.name === sheetId) || book.sheets[book.sheetOrder[0]];
+  const sheet = Object.hasOwn(book.sheets, sheetId ?? book.activeSheetId) ? book.sheets[sheetId ?? book.activeSheetId] : Object.values(book.sheets).find(s => s.name === sheetId);
   requireValue(sheet, 'REFERENCE', 'Worksheet not found');
   const view = evaluateSheetView(book, sheet.sheetId);
   let maxR = -1, maxC = -1;

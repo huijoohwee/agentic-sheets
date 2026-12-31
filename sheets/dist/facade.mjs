@@ -44,7 +44,19 @@ export function createWorkbookFacade(initialBook = null, { onChange, layoutPrese
     Object.defineProperty(book, 'executed', { value: true, configurable: true });
     return book;
   }
-  const resolveSheet = ref => !ref ? book.sheets[book.activeSheetId] : typeof ref?.getSheetId === 'function' ? book.sheets[ref.getSheetId()] : book.sheets[ref] || Object.values(book.sheets).find(s => s.name.toLowerCase() === String(ref).toLowerCase()) || null;
+  const resolveSheet = ref => {
+    const key = typeof ref?.getSheetId === 'function' ? ref.getSheetId() : ref;
+    if (key === undefined) return book.sheets[book.activeSheetId];
+    if (typeof key !== 'string' || !key.trim()) return null;
+    if (Object.hasOwn(book.sheets, key)) return book.sheets[key];
+    const matches = Object.values(book.sheets).filter(s => s.name.toLowerCase() === key.toLowerCase());
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const requireSheet = ref => {
+    const sheet = resolveSheet(ref);
+    requireValue(sheet, 'REFERENCE', 'Worksheet not found or ambiguous');
+    return sheet;
+  };
 
   function makeRange(sheetId, a1OrRow, col, numRows = 1, numCols = 1) {
     const sh = () => { const s = book.sheets[sheetId]; requireValue(s, 'REFERENCE', 'Worksheet missing'); return s; };
@@ -144,7 +156,7 @@ export function createWorkbookFacade(initialBook = null, { onChange, layoutPrese
     onBeforeCommandExecute: fn => sub(beforeHooks, fn),
     onCommandExecuted: fn => sub(afterHooks, fn),
     onSelectionChange: fn => sub(selectionHooks, fn),
-    setSelection(range, sheetId = book.activeSheetId) { const s = resolveSheet(sheetId) || book.sheets[book.activeSheetId]; selection = { sheetId: s.sheetId, range: String(range || 'A1').toUpperCase() }; for (const fn of [...selectionHooks]) fn({ ...selection }); return { ...selection }; },
+    setSelection(range, sheetId = book.activeSheetId) { const s = requireSheet(sheetId); selection = { sheetId: s.sheetId, range: String(range || 'A1').toUpperCase() }; for (const fn of [...selectionHooks]) fn({ ...selection }); return { ...selection }; },
     getSelection: () => ({ ...selection }),
     getFormula: () => ({ listFunctions: listOfficeFunctions, evaluate: opts => evaluateOfficeWorkbook(book, opts), evaluateExpression: evaluateFormulaExpression, inspectDraft: inspectOfficeFormulaDraft, extractReferences: extractOfficeReferences }),
     createDocument(doc = {}) { const unit = { id: doc.id || `doc_${Object.keys(book.documents).length + 1}`, title: doc.title || 'Untitled Document', markdown: doc.markdown || '' }; executeCommand({ type: 'upsertDocument', document: unit }); return structuredClone(book.documents[unit.id]); },
@@ -152,10 +164,39 @@ export function createWorkbookFacade(initialBook = null, { onChange, layoutPrese
     createPresentation(deck = {}) { const unit = { id: deck.id || `deck_${Object.keys(book.presentations).length + 1}`, title: deck.title || 'Untitled Presentation', stageWidth: deck.stageWidth || 960, stageHeight: deck.stageHeight || 540, ...(deck.slides ? { slides: deck.slides } : { markdown: deck.markdown || '# Slide 1' }) }; executeCommand({ type: 'upsertPresentation', presentation: unit }); return structuredClone(book.presentations[unit.id]); },
     getPresentations: () => Object.values(book.presentations).map(p => ({ ...structuredClone(p), lint: layoutPresentation?.(p, book) })),
     getTables: () => structuredClone(Object.values(book.tables)),
+    // Expose only this returned handle to the reviewer. The editing facade stays with the host.
+    openReview({ workbookId, revision, sheetId, range }) {
+      const original = book;
+      requireValue(workbookId === book.workbookId && revision === book.revision, 'STALE', 'Workbook or revision changed');
+      requireValue(typeof sheetId === 'string' && Object.hasOwn(book.sheets, sheetId) &&
+        !book.sheets[sheetId].hidden && parseA1Range(range), 'REFERENCE', 'Select a visible sheet ID and range');
+      const scope = Object.freeze({ workbookId, revision, sheetId, range: makeRange(sheetId, range).getA1Notation() });
+      let revoked = false;
+      const names = ['sheets_get_workbook', 'sheets_read_range'];
+      const invokeTool = (name, args = {}) => {
+        requireValue(!revoked && book === original && book.revision === revision && book.workbookId === workbookId,
+          'STALE', 'Review access expired');
+        requireValue(names.includes(name) && args && typeof args === 'object' && !Array.isArray(args), 'ACCESS', 'Read-only review');
+        if (name === names[0]) {
+          requireValue(!Object.keys(args).length, 'ACCESS', 'Metadata takes no arguments');
+          return { ...scope, sheet: book.sheets[sheetId].name };
+        }
+        requireValue(Object.keys(args).length === 4 && Object.entries(scope).every(([k, v]) =>
+          Object.hasOwn(args, k) && args[k] === v), 'ACCESS', 'Read only the approved workbook revision, sheet ID and range');
+        return { ...api.invokeTool(name, { sheet: sheetId, range: scope.range }), ...scope };
+      };
+      const properties = Object.fromEntries(Object.entries(scope).map(([k,v]) => [k, { type: typeof v === 'number' ? 'integer' : 'string', const: v }]));
+      const tools = OFFICE_TOOLS.filter(t => names.includes(t.name)).map(t => Object.freeze({
+        ...t, description: t.name === names[0] ? 'Read the approved review coordinates.' : t.description,
+        inputSchema: t.name === names[0] ? t.inputSchema : { type: 'object', properties, required: Object.keys(scope), additionalProperties: false },
+        execute: args => invokeTool(t.name, args),
+      }));
+      return Object.freeze({ tools: Object.freeze(tools), invokeTool, revoke() { revoked = true; } });
+    },
     invokeTool(name, args = {}) {
       if (name === 'sheets_get_workbook') return { workbookId: book.workbookId, name: book.name, revision: book.revision, activeSheet: book.sheets[book.activeSheetId]?.name, sheets: book.sheetOrder.map(id => book.sheets[id].name), namedRanges: book.namedRanges, tables: Object.keys(book.tables), documents: Object.keys(book.documents), presentations: Object.keys(book.presentations) };
-      if (name === 'sheets_read_range') { const s = resolveSheet(args.sheet) || book.sheets[book.activeSheetId], r = makeRange(s.sheetId, args.range || 'A1'), values = r.getValues(); return { sheet: s.name, range: r.getA1Notation(), values, displayValues: r.getDisplayValues(), formulas: r.getFormulas(), summary: summarizeSelectionRange(values) }; }
-      if (name === 'sheets_write_range') { const s = resolveSheet(args.sheet) || book.sheets[book.activeSheetId], r = makeRange(s.sheetId, args.range || 'A1'); if (Array.isArray(args.values)) r.setValues(args.values); else r.setValue(args.value); return { ok: true, revision: book.revision, values: r.getValues() }; }
+      if (name === 'sheets_read_range') { const s = requireSheet(args.sheet), r = makeRange(s.sheetId, args.range || 'A1'), values = r.getValues(); return { sheet: s.name, range: r.getA1Notation(), values, displayValues: r.getDisplayValues(), formulas: r.getFormulas(), summary: summarizeSelectionRange(values) }; }
+      if (name === 'sheets_write_range') { const s = requireSheet(args.sheet), r = makeRange(s.sheetId, args.range || 'A1'); if (Array.isArray(args.values)) r.setValues(args.values); else r.setValue(args.value); return { ok: true, revision: book.revision, values: r.getValues() }; }
       if (name === 'sheets_execute_command') return executeCommand(args);
       if (name === 'sheets_lint_presentation') { const deck = args.presentationId ? book.presentations[args.presentationId] : Object.values(book.presentations)[0]; requireValue(deck, 'INVALID', 'Presentation not found'); const lint = layoutPresentation?.(deck, book); requireValue(lint, 'INVALID', 'Slide checks are not loaded. Pass layoutPresentation from agentic-sheets/presentation, or open the Slides tab first'); return lint; }
       throw new SheetsError('INVALID', `Unknown office tool: ${name}`);
