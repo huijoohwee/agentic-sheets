@@ -1,9 +1,9 @@
-import { CONTRACT, CURRENCIES, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, fitsGrid, requireValue, validateWorkbook } from './schema.mjs';
+import { CONTRACT, CURRENCIES, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, columnLabel, fitsGrid, formatNumber, requireValue, validateWorkbook } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell, renameSheetInFormula } from './formula-engine.mjs';
 import { mapLiveBindings, moveRange, structuralEdit } from './structural-edit.mjs';
 export { OFFICE_CONTRACT, OFFICE_LIMITS, parseA1Range, parseA1Ref, parseOfficeCell };
 
-const EXCEL_EPOCH = Date.UTC(1899, 11, 30), clone = v => structuredClone(v);
+const clone = v => structuredClone(v);
 
 function normalizeSheet(raw = {}, index = 0) {
   const sheetId = String(raw.sheetId || `sheet_${index + 1}`), defName = `Sheet${index + 1}`;
@@ -82,24 +82,52 @@ export function projectActiveSheetToV1(officeBook) {
 
 export const COLUMN_WIDTH = Object.freeze({ min: 48, max: 640 });
 export const CHART_KINDS = Object.freeze(['column', 'line', 'area']), CHART_TONES = Object.freeze(['blue', 'green', 'amber', 'rose', 'slate']);
-/** Read a chart's labels and numbers from its range. A first column with text supplies labels, and a first row with text names each series. */
-export function chartSeries(book, sheetId, chart, evaluated = evaluateOfficeWorkbook(book)) {
-  const sheet = book.sheets[sheetId], r = parseA1Range(chart.range, sheet), results = evaluated.sheets[sheetId] || {};
-  if (!r) return { names: [], points: [] };
+/** Find a chart's parts in its range. A first column with text supplies labels, and a first row with text names each series. */
+export function chartLayout(book, sheetId, chart, evaluated = evaluateOfficeWorkbook(book)) {
+  const r = parseA1Range(chart.range, book.sheets[sheetId]), results = evaluated.sheets[sheetId] || {}; if (!r) return null;
   const at = (row, column) => results[addressOf(row, column)], text = cell => cell && !cell.error && typeof cell.value === 'string' && cell.value.trim() !== '';
   const lines = Array.from({ length: r.endRow - r.startRow + 1 }, (_, i) => r.startRow + i), fields = Array.from({ length: r.endCol - r.startCol + 1 }, (_, i) => r.startCol + i);
   const header = lines.length > 1 && fields.slice(-1).every(c => text(at(r.startRow, c))), body = header ? lines.slice(1) : lines;
   const labelled = fields.length > 1 && body.some(row => text(at(row, r.startCol))), values = labelled ? fields.slice(1) : fields;
-  const names = values.map(c => header && text(at(r.startRow, c)) ? at(r.startRow, c).value : `Column ${addressOf(0, c).slice(0, -1)}`);
-  const column = values[Math.min(chart.series || 0, values.length - 1)], seen = new Set(), numfmt = row => sheet.styles[addressOf(row, column)]?.numfmt || 'general';
+  return { nameRow: header ? r.startRow : null, body, lastRow: r.endRow, labelColumn: labelled ? r.startCol : null, values, column: values[Math.min(chart.series || 0, values.length - 1)] };
+}
+/** Read a chart's labels and numbers. */
+export function chartSeries(book, sheetId, chart, evaluated = evaluateOfficeWorkbook(book)) {
+  const sheet = book.sheets[sheetId], layout = chartLayout(book, sheetId, chart, evaluated), results = evaluated.sheets[sheetId] || {};
+  if (!layout) return { names: [], points: [] };
+  const { nameRow, body, labelColumn, values, column } = layout, at = (row, c) => results[addressOf(row, c)], seen = new Set(), heading = c => { const cell = nameRow === null ? null : at(nameRow, c); return cell && !cell.error && typeof cell.value === 'string' && cell.value.trim() ? cell.value : `Column ${addressOf(0, c).slice(0, -1)}`; };
+  const names = values.map(heading), numfmt = row => sheet.styles[addressOf(row, column)]?.numfmt || 'general';
   const points = body.flatMap(row => {
     const value = at(row, column)?.value; if (typeof value !== 'number' || !Number.isFinite(value)) return [];
-    const base = (labelled && at(row, r.startCol)?.value != null ? formatCellValue(at(row, r.startCol).value, sheet.styles[addressOf(row, r.startCol)]?.numfmt).trim() : '') || addressOf(row, column), short = base.slice(0, 200);
+    const base = (labelColumn !== null && at(row, labelColumn)?.value != null ? formatCellValue(at(row, labelColumn).value, sheet.styles[addressOf(row, labelColumn)]?.numfmt).trim() : '') || addressOf(row, column), short = base.slice(0, 200);
     let label = short; for (let count = 2; seen.has(label); count++) label = `${short} (${count})`;
     seen.add(label);
     return [{ label, tickLabel: short, value, ...(numfmt(row) === 'general' ? {} : { detail: formatCellValue(value, numfmt(row)) }) }];
   });
   return { names, points };
+}
+
+/** How many characters each column needs so that no amount or label is cut off. Text may run on over empty cells, so it does not count there. */
+export function columnsToFit(book, sheetId, evaluated = evaluateOfficeWorkbook(book)) {
+  const sheet = book.sheets[sheetId], results = evaluated.sheets[sheetId] || {}, merged = new Set((sheet.merges || []).flatMap(m => parseA1Range(`${m.start}:${m.end}`)?.addresses ?? [])), fit = {};
+  const heads = [sheet.filter, ...Object.values(book.tables || {}).filter(table => table.sheetId === sheetId)].map(item => parseA1Range(String(item?.range ?? ''))).filter(Boolean);
+  for (const [address, cell] of Object.entries(sheet.cells)) {
+    const at = parseA1Ref(address), found = results[address], value = found?.error ? found.display : found?.value ?? cell.value, numfmt = sheet.styles[address]?.numfmt; if (merged.has(address)) continue;
+    if (typeof value === 'string' && !sheet.cells[addressOf(at.row, Math.min(at.column + 1, OFFICE_LIMITS.columns - 1))] && !heads.some(head => head.startRow === at.row)) continue;
+    const text = typeof value === 'number' ? formatNumber(value, NUMFMT_CODES[numfmt] ?? numfmt ?? 'General') : String(value ?? ''), longest = Math.max(...text.split('\n').map(line => [...line].length));
+    const button = heads.some(head => head.startRow === at.row && at.column >= head.startCol && at.column <= head.endCol) ? 3 : 0;
+    fit[at.column] = Math.max(fit[at.column] ?? 0, Math.min(60, longest * (sheet.styles[address]?.bold ? 1.1 : 1) + 2 + button));
+  }
+  return fit;
+}
+
+/** Make a relational table from a worksheet range whose first row names the columns. */
+export function tableFromRange(book, sheetId, range, { id, name }, evaluated = evaluateOfficeWorkbook(book)) {
+  const sheet = book.sheets[sheetId], r = parseA1Range(String(range ?? ''), sheet); if (!r || r.endRow <= r.startRow) return null;
+  const results = evaluated.sheets[sheetId] || {}, shown = address => { const found = results[address]; return found?.error ? found.display : formatCellValue(found?.value ?? sheet.cells[address]?.value, sheet.styles[address]?.numfmt); }, fields = Array.from({ length: r.endCol - r.startCol + 1 }, (_, i) => r.startCol + i);
+  const columns = fields.map((column, i) => ({ id: `col_${i}`, name: String(shown(addressOf(r.startRow, column)) || columnLabel(column)), kind: i === 1 ? 'select' : 'text' }));
+  const rows = Array.from({ length: r.endRow - r.startRow }, (_, i) => ({ id: `r${r.startRow + 1 + i}`, values: Object.fromEntries(columns.map((column, c) => [column.id, shown(addressOf(r.startRow + 1 + i, fields[c]))])) }));
+  return { id, name, sheetId, range: `${r.start}:${r.end}`, primaryKey: columns[0].id, columns, rows };
 }
 
 const stripHistory = book => { const { undoStack: _u, redoStack: _r, ...rest } = book; return clone(rest); };
@@ -291,25 +319,18 @@ export function redoOffice(b) {
   return { ...clone(b.redoStack.at(-1)), revision: b.revision + 1, redoStack: b.redoStack.slice(0, -1), undoStack: [...(b.undoStack || []).slice(-(OFFICE_LIMITS.undoDepth - 1)), stripHistory(b)] };
 }
 
+/** The named number styles and the format codes they stand for. */
+export const NUMFMT_CODES = Object.freeze({ general: 'General', currency: '$#,##0.00', accounting: '$#,##0.00;($#,##0.00);"-"', percent: '0.0%', integer: '#,##0', decimal2: '#,##0.00', date: 'yyyy-mm-dd' });
 export function formatCellValue(rawValue, numfmt = 'general', currency = 'USD') {
   if (rawValue === null || rawValue === undefined || rawValue === '') return '';
   if (typeof rawValue === 'boolean') return rawValue ? 'TRUE' : 'FALSE';
-  const fmt = String(numfmt || 'general'), named = /\[\$([^\]$-][^\]-]*)[^\]]*\](\s?)/.exec(fmt), sym = named ? named[1] + named[2] : CURRENCIES[currency]?.symbol ?? '$';
-  if (fmt === 'date' || /yyyy/i.test(fmt)) {
-    if (typeof rawValue === 'number' && Number.isFinite(rawValue)) { const d = new Date(Math.round(rawValue) * 86400000 + EXCEL_EPOCH); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
-    return String(rawValue);
-  }
+  const fmt = String(numfmt || 'general');
   if (typeof rawValue !== 'number' || !Number.isFinite(rawValue)) return String(rawValue);
-  const grp = (n, dec) => { const [ip, fp] = Math.abs(n).toFixed(dec).split('.'); return `${ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${fp !== undefined ? '.' + fp : ''}`; };
-  if (fmt === 'general') return Object.is(rawValue, -0) ? '0' : String(Number(rawValue.toPrecision(12)));
-  if (fmt === 'currency') return `${rawValue < 0 ? '-' : ''}${sym}${grp(rawValue, Number.isInteger(rawValue) ? 0 : 2)}`;
-  if (fmt === 'accounting') return rawValue === 0 ? `${sym} -` : rawValue < 0 ? `(${sym}${grp(rawValue, 2)})` : `${sym}${grp(rawValue, 2)}`;
-  if (fmt === 'percent') return `${(rawValue * 100).toFixed(1)}%`;
-  if (fmt === 'integer') return `${rawValue < 0 ? '-' : ''}${grp(rawValue, 0)}`;
-  if (fmt === 'decimal2') return `${rawValue < 0 ? '-' : ''}${grp(rawValue, 2)}`;
-  if (fmt.endsWith('%')) return `${(rawValue * 100).toFixed((fmt.split('.')[1] || '').replace(/[^0#]/g, '').length)}%`;
-  const dec = (fmt.split('.')[1] || '').replace(/[^0#]/g, '').length;
-  return `${rawValue < 0 ? '-' : ''}${fmt.includes('$') ? sym : ''}${fmt.includes(',') ? grp(rawValue, dec) : Math.abs(rawValue).toFixed(dec)}`;
+  const sym = `"${CURRENCIES[currency]?.symbol ?? '$'}"`;
+  // The two named money styles follow the currency. A code from a file says for itself what to show.
+  if (fmt === 'currency') return formatNumber(rawValue, `${sym}#,##0${Number.isInteger(rawValue) ? '' : '.00'}`);
+  if (fmt === 'accounting') return formatNumber(rawValue, `${sym}#,##0.00;(${sym}#,##0.00);${sym} -`);
+  return formatNumber(rawValue, NUMFMT_CODES[fmt] ?? (currency === 'USD' ? fmt : fmt.replace(/(?<!\[)\$/g, sym)));
 }
 
 function checkValidation(val, rule) {

@@ -1,4 +1,4 @@
-import { SheetsError, addressOf, byteLength, requireValue } from './schema.mjs';
+import { EXCEL_EPOCH, SheetsError, addressOf, byteLength, formatNumber, isDateFormat, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, CATALOG_BY_NAME, listOfficeFunctions } from './formula-catalog.mjs';
 import { OFFICE_ERRORS, OFFICE_LIMITS, mapFormulaReferences, parseA1Range, parseA1Ref, shiftSpan, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
 import { summarizeSelectionRange } from './formula-stats.mjs';
@@ -159,9 +159,8 @@ export function inspectOfficeFormulaDraft(source, caret = source?.length, bounds
   return { references: [...refs.values()], functionName: fnName, functionMeta: fnName ? CATALOG_BY_NAME.get(fnName) : null, knownCall, unknownCall, invalidTail, tokenCount: tokens.length };
 }
 
-const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 function parseDateParts(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) { const ms = Math.round(v) * 86400000 + EXCEL_EPOCH, d = new Date(ms); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), ms }; }
+  if (typeof v === 'number' && Number.isFinite(v)) { const ms = Math.floor(v) * 86400000 + EXCEL_EPOCH, d = new Date(ms); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), ms }; }
   if (typeof v === 'string') {
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(v.trim());
     if (m) { const y = +m[1], mo = +m[2], da = +m[3], ms = Date.UTC(y, mo - 1, da), dt = new Date(ms); if (dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === mo && dt.getUTCDate() === da) return { y, m: mo, d: da, ms }; }
@@ -184,11 +183,7 @@ const toStr = v => v === null || v === undefined ? '' : typeof v === 'boolean' ?
 const toBool = v => typeof v === 'boolean' ? v : typeof v === 'number' ? v !== 0 : typeof v === 'string' && /^(true|false)$/i.test(v.trim()) ? v.trim().toLowerCase() === 'true' : fail('VALUE');
 function formatWithPattern(val, pat) {
   const p = String(pat || '');
-  if (/yyyy/i.test(p)) { const dt = parseDateParts(val); return isoDate(dt.y, dt.m, dt.d); }
-  const n = toNum(val), dec = (p.split('.')[1] || '').replace(/[^0#]/g, '').length;
-  if (p.endsWith('%')) return `${(n * 100).toFixed(dec)}%`;
-  const [ip, fp] = Math.abs(n).toFixed(dec).split('.'), grouped = p.includes(',') ? ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ip;
-  return `${n < 0 ? '-' : ''}${p.startsWith('$') ? '$' : ''}${grouped}${fp !== undefined ? '.' + fp : ''}`;
+  return formatNumber(isDateFormat(p) && typeof val !== 'number' ? (parseDateParts(val).ms - EXCEL_EPOCH) / 86400000 : toNum(val), p);
 }
 function compareScalars(a, b) {
   const na = a === null ? (typeof b === 'string' ? '' : typeof b === 'boolean' ? false : 0) : a;
