@@ -1,7 +1,7 @@
-import { addressOf, columnLabel, coordinate, inputOf } from './schema.mjs';
+import { addressOf, coordinate, inputOf, textOnFill } from './schema.mjs';
 import { listFunctions } from './core.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, inspectOfficeFormulaDraft, listOfficeFunctions, parseA1Range, parseOfficeCell, summarizeSelectionRange } from './formula-engine.mjs';
-import { CHART_KINDS, COLUMN_WIDTH, bindLiveTokens, chartSeries, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, upgradeV1ToOffice } from './workbook-model.mjs';
+import { CHART_KINDS, COLUMN_WIDTH, bindLiveTokens, chartSeries, createOfficeWorkbook, createRichSampleOfficeWorkbook, evaluateSheetView, formatCellValue, upgradeV1ToOffice, tableFromRange } from './workbook-model.mjs';
 import { createWorkbookFacade } from './facade.mjs';
 import { openArchive, CSV_MIME, DOCX_MIME, XLSX_MIME, exportDocumentDocx, exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';
 import { mountRelationalTableView } from './record-views.mjs';
@@ -245,14 +245,14 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     ioFile.addEventListener('change', async e => {
       const f = e.target.files?.[0]; if (!f) return;
       try {
-        let skipped = 0; const onSkipped = count => { skipped = count; };
+        let skipped = 0, dropped = []; const onSkipped = count => { skipped = count; }, onDropped = list => { dropped = list; };
         if (f.name.toLowerCase().endsWith('.csv')) setOfficeWorkbook(importSheetCsv(await f.text(), { workbook: officeBook, sheetName: f.name.replace(/\.csv$/i, ''), onSkipped }), 'A1', 'A1');
-        else setOfficeWorkbook(importWorkbookXlsx(await openArchive(new Uint8Array(await f.arrayBuffer())), { name: f.name.replace(/\.xlsx$/i, ''), onSkipped }), 'A1', 'A1');
-        onError(skipped ? `${skipped} cells past ${OFFICE_LIMITS.rows} rows or ${OFFICE_LIMITS.columns} columns were not imported.` : null);
+        else setOfficeWorkbook(importWorkbookXlsx(await openArchive(new Uint8Array(await f.arrayBuffer())), { name: f.name.replace(/\.xlsx$/i, ''), onSkipped, onDropped }), 'A1', 'A1');
+        onError([skipped && `${skipped} cells past ${OFFICE_LIMITS.rows} rows or ${OFFICE_LIMITS.columns} columns were not imported.`, dropped.length && `Not kept from this file: ${dropped.join(', ')}.`].filter(Boolean).join(' ') || null);
       } catch (err) { onError(err); }
     });
     ioBtns.append(
-      ctrlBtn('Export .xlsx', () => { const b = ensureOffice(); downloadBlob(exportWorkbookXlsx(b), `${slugify(b.name)}.xlsx`, XLSX_MIME); }),
+      ctrlBtn('Export .xlsx', () => { const b = ensureOffice(); let dropped = []; downloadBlob(exportWorkbookXlsx(b, { onDropped: list => { dropped = list; } }), `${slugify(b.name)}.xlsx`, XLSX_MIME); onError(dropped.length ? `Not in the .xlsx file: ${dropped.join(', ')}. Save the workbook itself to keep them.` : null); }),
       ctrlBtn('Export .csv', () => { const b = ensureOffice(); downloadBlob(exportSheetCsv(b, b.activeSheetId), `${slugify(b.sheets[b.activeSheetId].name)}.csv`, CSV_MIME); }),
     );
     body.append(
@@ -278,14 +278,8 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     body.append(arrangeControls, host, cardEl('Summary', summaryControls, summaryHost), cardEl('Promote Worksheet Range', tName, tRange, ctrlBtn('Promote range to table', () => {
       const b = ensureOffice(), sh = b.sheets[b.activeSheetId], r = parseA1Range(tRange.value.trim() || rangeNotation(), sh);
       if (!r || r.endRow <= r.startRow) return onError('Select at least a header row and 1 data row.');
-      const sEval = evalCache?.sheets?.[sh.sheetId] || {}, cols = [], rows = [];
-      for (let c = r.startCol; c <= r.endCol; c++) cols.push({ id: `col_${c - r.startCol}`, name: String(sEval[addressOf(r.startRow, c)]?.display || sh.cells[addressOf(r.startRow, c)]?.value || columnLabel(c)), kind: c === r.startCol + 1 ? 'select' : 'text' });
-      for (let row = r.startRow + 1; row <= r.endRow; row++) {
-        const values = {}; cols.forEach((col, i) => { const a = addressOf(row, r.startCol + i); values[col.id] = sEval[a]?.display ?? sh.cells[a]?.value ?? ''; });
-        rows.push({ id: `r${row}`, values });
-      }
       const id = `tbl_${Date.now()}`;
-      if (dispatch({ type: 'upsertTable', table: { id, name: tName.value.trim() || `Table ${Object.keys(b.tables || {}).length + 1}`, sheetId: sh.sheetId, range: `${r.start}:${r.end}`, primaryKey: cols[0].id, columns: cols, rows } })) { activeTableId = id; void refreshTablesStudio(); }
+      if (dispatch({ type: 'upsertTable', table: tableFromRange(b, sh.sheetId, `${r.start}:${r.end}`, { id, name: tName.value.trim() || `Table ${Object.keys(b.tables || {}).length + 1}` }, evalCache ?? undefined) })) { activeTableId = id; void refreshTablesStudio(); }
     })));
     $('tables-studio').append(head, body); tblRefs.select = sel; tblRefs.host = host; tblRefs.range = tRange; tblRefs.summary = createTableSummary(summaryControls, summaryHost, { onError });
     tblRefs.arrangement = createTableArrangement(arrangeControls, { onSearch: () => relView?.refresh(), onSave: view => dispatch({ type: 'upsertTable', table: { ...officeBook.tables[activeTableId], view } }) });
@@ -517,6 +511,9 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
         td.dataset.kind = cell?.type ?? 'empty';
         for (const k of ['bold', 'italic', 'underline', 'strike', 'wrap']) { if (st[k]) td.dataset[k] = 'true'; else delete td.dataset[k]; }
         if (align) td.dataset.align = align; else delete td.dataset.align;
+        // A fill from a file brings its own text colour, so it reads the same in a light or dark theme.
+        const fill = /^[0-9A-F]{6}$/i.test(st.fill ?? '') ? st.fill : null;
+        td.style.backgroundColor = fill ? '#' + fill : ''; td.style.color = fill ? '#' + textOnFill(fill, /^[0-9A-F]{6}$/i.test(st.color ?? '') ? st.color : null) : '';
         if (res?.error) td.dataset.error = res.error; else delete td.dataset.error;
         if (invalidMsg) { td.dataset.invalid = 'true'; td.setAttribute('aria-invalid', 'true'); } else { delete td.dataset.invalid; td.removeAttribute('aria-invalid'); }
         if (vCell.tone) td.dataset.tone = vCell.tone; else delete td.dataset.tone;

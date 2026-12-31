@@ -68,6 +68,27 @@ Freeze panes holds the rows above and the columns left of the selected cell in v
 
 The Sheets v1 engine, browser adapter, and compatibility tests originate at `huijoohwee/agentic-base@5b28d4b46505de115dcef1eaa60937a0db4eb5f4` under the retained MIT license. Shared controls, typography, FloatingPanel, inline editor, and icons are verified against `design/shared-ui-profile.pin.json` from `huijoohwee/agentic-design-system`, and record views are verified against `design/base-views/pin.json` from `huijoohwee/agentic-base`. Auxiliary Office Suite modules are gzip-packed and SHA-256 verified during service worker installation so total offline install transfer stays below `400,000` bytes. The site release owner in `huijoohwee/agentic-graph` owns the `airvio.co/agentic-sheets/` route.
 
+### Excel files
+
+`agentic-sheets/exchange` is the one place that reads and writes `.xlsx`. Other products import it or carry a pinned copy. They do not write their own.
+
+| Kept both ways | Notes |
+|---|---|
+| Values, formulas, named cells, merged cells, frozen panes, column widths, tab colours, hidden sheets | A column nobody has sized is written wide enough for its amounts. |
+| Fonts, fills, borders, alignment, number formats | `formatNumber` shows a format code as Excel does, in cells and in `TEXT`. Theme colours are not read. |
+| Validation, conditional formats, filters, links, notes, sparklines, tables, column, line and area charts | Only `http`, `https`, `mailto`, `tel` and in-workbook links are read or written. |
+
+Functions added to Excel after 2007, such as `XLOOKUP`, are stored under the name Excel expects. Excel shows `#NAME?` for one that its version lacks. `LAG`, `LEAD`, `ROLLING_AVG`, `ROLLING_SUM` and `YTD` exist only here, so their results are written as values. Comments on cells are written as notes, and Excel's comment threads are read as comments.
+
+Both directions name what a file or a workbook cannot hold, such as pivot tables, macros, images, documents and slides:
+
+```js
+const bytes = exportWorkbookXlsx(workbook, { onDropped: list => console.warn('Not in the file:', list) });
+const reopened = importWorkbookXlsx(await openArchive(bytes), { onDropped: list => console.warn('Not kept:', list) }); // openArchive unpacks files from any app
+```
+
+Opening a CSV file never changes an ID. A value becomes a number only when the number says the same thing, so `018956`, `+6591234567`, `1E5` and IDs past 15 digits stay text. Text that starts with `=` stays text too.
+
 ### Literal interchange
 
 Use `agentic-sheets/csv` and `literalRecords(text)` for UTF-8 tables with unique identifier headers, including transit feeds. The strict reader preserves padded IDs, times past midnight and formula-like strings as text. It rejects malformed quotes, ragged rows, more than 128 columns and inputs of 500,000 bytes or more. Use the workbook importer only when spreadsheet cell interpretation is intended.
