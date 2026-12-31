@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createStoreZip, exportWorkbookXlsx, importWorkbookXlsx, readStoreZipEntries } from '../sheets/exchange.mjs';
+import { createOfficeWorkbook, evaluateSheetView, formatCellValue } from '../sheets/workbook-model.mjs';
+
+const parts = bytes => Object.fromEntries([...readStoreZipEntries(bytes)].map(([name, data]) => [name, new TextDecoder().decode(data)]));
+const RELS = 'xl/_rels/workbook.xml.rels', WORKBOOK = 'xl/workbook.xml';
+const book = (styles = {}) => createOfficeWorkbook({
+  name: 'Plan', namedRanges: { HL_1_runway: { sheetId: 'out', range: 'B2' }, Series: { sheetId: 'out', range: 'B2:C2' } },
+  sheets: [
+    { sheetId: 'in', name: 'Inputs', cells: { A1: { type: 'text', value: 'Price' }, B1: { type: 'number', value: 24 } }, styles },
+    { sheetId: 'out', name: 'Key outputs', cells: { A2: { type: 'text', value: 'Runway' }, B2: { type: 'number', value: 5.4 }, C2: { type: 'number', value: 6 } }, styles: {} },
+  ],
+});
+
+test('sheets open when the file gives their paths from the package root', () => {
+  const files = parts(exportWorkbookXlsx(book()));
+  assert.match(files[RELS], /Target="worksheets\/sheet1\.xml"/u);
+  files[RELS] = files[RELS].replaceAll('Target="worksheets/', 'Target="/xl/worksheets/');
+  const reopened = importWorkbookXlsx(createStoreZip(files)), [inputs, outputs] = reopened.sheetOrder.map(id => reopened.sheets[id]);
+  assert.deepEqual([inputs.cells.B1.value, outputs.cells.B2.value], [24, 5.4]);
+});
+
+test('a listed sheet that is missing from the file is an error, never an empty sheet', () => {
+  const files = parts(exportWorkbookXlsx(book()));
+  files[RELS] = files[RELS].replace('worksheets/sheet2.xml', 'worksheets/elsewhere.xml');
+  assert.throws(() => importWorkbookXlsx(createStoreZip(files)), { code: 'INVALID', message: /"Key outputs" could not be read/u });
+});
+
+test('named cells keep one fixed target', () => {
+  const files = parts(exportWorkbookXlsx(book()));
+  assert.match(files[WORKBOOK], /<definedName name="HL_1_runway">&apos;Key outputs&apos;!\$B\$2<\/definedName>/u);
+  assert.match(files[WORKBOOK], /<definedName name="Series">&apos;Key outputs&apos;!\$B\$2:\$C\$2<\/definedName>/u);
+  const reopened = importWorkbookXlsx(createStoreZip(files));
+  assert.deepEqual([reopened.namedRanges.HL_1_runway.range, reopened.namedRanges.Series.range], ['B2', 'B2:C2']);
+});
+
+test('a named currency survives opening, display and saving again', () => {
+  for (const [code, shown] of [['[$MYR] #,##0.00', 'MYR 1,234.50'], ['[$€-407]#,##0.00', '€1,234.50'], ['[$JPY] #,##0', 'JPY 1,235']]) {
+    assert.equal(formatCellValue(1234.5, code), shown);
+    assert.equal(formatCellValue(-1234.5, code), '-' + shown);
+    const reopened = importWorkbookXlsx(exportWorkbookXlsx(book({ B1: { numfmt: code } }))), id = reopened.sheetOrder[0];
+    assert.equal(reopened.sheets[id].styles.B1.numfmt, code);
+    assert.match(evaluateSheetView(reopened, id).cells.B1.display, /^(?:MYR |€|JPY )24/u);
+    assert.ok(parts(exportWorkbookXlsx(reopened))['xl/styles.xml'].includes(`formatCode="${code}"`));
+  }
+  // A dollar format, with or without Excel's US marker, is still the plain currency style.
+  for (const code of ['$#,##0.00', '[$$-409]#,##0.00']) {
+    const reopened = importWorkbookXlsx(exportWorkbookXlsx(book({ B1: { numfmt: code } })));
+    assert.equal(reopened.sheets[reopened.sheetOrder[0]].styles.B1.numfmt, 'currency');
+  }
+});

@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "d1da7d6dd52527eeabdbb99f918c09866bc841a53a936a252f058d51356bc501",
+  "sourceDigest": "13412a1293be7b0375aef82c308b45302e908daa394108cc7d844b6ea1a4f227",
   "designSystem": {
     "revision": "b7dc2bed326823a49615bd506e1b7c8a70186b1f",
     "profileSource": "18b786747aada86515dc76e7fc1912de56df695e",
     "profileSha256": "18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "e9ec8aa42c3cf99b0724f22099922586884b56b9285d7bf228ad6e35769d23d3",
-  "totalBytes": 1265765,
-  "installAssetBytes": 376742,
+  "artifactDigest": "cae969806dca9c2c560bc1c9e7d7fba9e4406d590bbb04e4589080c7f8476adc",
+  "totalBytes": 1266567,
+  "installAssetBytes": 377013,
   "baseRevision": "2f123800661a9cf13c5c70339af0602a2eda0df8",
   "inputs": [
     {
@@ -150,8 +150,8 @@
     },
     {
       "path": "sheets/exchange.mjs",
-      "bytes": 30747,
-      "sha256": "2c104e353611813039d868238b4ffdf2167af5119540a70e9ae07ba2ed1c8ebc"
+      "bytes": 31193,
+      "sha256": "7454cc9761c64c29dd9de459cb4439bc506e6130bc15c010dbfd6e0f685c10e1"
     },
     {
       "path": "sheets/facade.mjs",
@@ -270,8 +270,8 @@
     },
     {
       "path": "sheets/workbook-model.mjs",
-      "bytes": 49476,
-      "sha256": "417b2181a8043810f45e8f771a6b30e95c67aa75de2328d9cc4f3a6e3cf8f2ad"
+      "bytes": 49561,
+      "sha256": "192b6772f2317d94bfaa79da65fa1a774016647cb1d19acbb2e1771a22b61110"
     },
     {
       "path": "sheets/workbook-panel.mjs",
@@ -352,13 +352,13 @@
     },
     {
       "path": "exchange.mjs",
-      "bytes": 30747,
-      "sha256": "2c104e353611813039d868238b4ffdf2167af5119540a70e9ae07ba2ed1c8ebc"
+      "bytes": 31193,
+      "sha256": "7454cc9761c64c29dd9de459cb4439bc506e6130bc15c010dbfd6e0f685c10e1"
     },
     {
       "path": "exchange.mjs.gz",
-      "bytes": 10126,
-      "sha256": "5565a1edf56d3b3099387190e9a475f84ffda284728c80687fd0abb93ec3725a"
+      "bytes": 10343,
+      "sha256": "83916b23365992b07b6c8d5292585c6e0af7cd894de615c5970c4d7eb3f9cef6"
     },
     {
       "path": "facade.mjs",
@@ -608,7 +608,7 @@
     {
       "path": "sw.js",
       "bytes": 4912,
-      "sha256": "366b8265720fd168448202a678a4707b09e15f98595a55930aff8a90faad631c"
+      "sha256": "1fc79cee94a723a25685f38189e639f2cd976bcb2eddfb66beba057f689e02ab"
     },
     {
       "path": "table-summary.mjs",
@@ -657,13 +657,13 @@
     },
     {
       "path": "workbook-model.mjs",
-      "bytes": 49476,
-      "sha256": "417b2181a8043810f45e8f771a6b30e95c67aa75de2328d9cc4f3a6e3cf8f2ad"
+      "bytes": 49561,
+      "sha256": "192b6772f2317d94bfaa79da65fa1a774016647cb1d19acbb2e1771a22b61110"
     },
     {
       "path": "workbook-model.mjs.gz",
-      "bytes": 14375,
-      "sha256": "a98a24899e5e0b061816c862764a3cddd397171b778b7afd8fe80a99b3503c3c"
+      "bytes": 14429,
+      "sha256": "83b69cc02ca1ced77837b29770d8d25858d8fad567d3319d2d4e296a3874bfb2"
     }
   ]
 }
