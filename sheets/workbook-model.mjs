@@ -418,45 +418,6 @@ export function bindLiveTokens(text, officeBook, evalResult = null) {
   }).join('\n');
 }
 
-export function lintPresentationDeck(deck, officeBook = null, evalResult = null) {
-  const stageWidth = deck?.stageWidth || 960, stageHeight = deck?.stageHeight || 540;
-  const evaluated = officeBook ? (evalResult || evaluateOfficeWorkbook(officeBook)) : null;
-  const bind = s => officeBook ? bindLiveTokens(String(s ?? ''), officeBook, evaluated) : String(s ?? '');
-  let rawSlides = Array.isArray(deck?.slides) && deck.slides.length ? deck.slides : null;
-  if (!rawSlides) {
-    rawSlides = bind(deck?.markdown || '').split(/\n^\s*-{3,}\s*$\n?/m).map(s => s.trim()).filter(Boolean).map((chunk, i) => {
-      const lines = chunk.split('\n').map(l => l.trim()).filter(Boolean), hm = /^#{1,3}\s+(.+)$/.exec(lines[0] || '');
-      return { id: `slide_${i + 1}`, title: hm ? hm[1] : (lines[0] || ''), body: lines.slice(1).join('\n'), layout: i === 0 ? 'title' : 'content' };
-    });
-  }
-  const findings = [], slides = rawSlides.map((s, slideIndex) => {
-    const slideId = s.id || `slide_${slideIndex + 1}`, title = bind(s.title || ''), sub = s.subtitle ? bind(s.subtitle) : '';
-    const metricLine = Array.isArray(s.metrics) && s.metrics.length ? s.metrics.map(m => `${m.label}: ${bind(m.value)}`).join(' · ') : '';
-    const bodyText = [sub, metricLine, bind(s.body ?? s.markdown ?? '')].filter(Boolean).join('\n');
-    const elements = s.elements ? s.elements.map((el, j) => ({
-      id: el.id || `${slideId}_el_${j + 1}`, kind: el.kind || 'body', x: +(el.x ?? 56), y: +(el.y ?? 132),
-      width: +(el.width ?? 848), height: +(el.height ?? 320), fontSize: +(el.fontSize ?? 18), text: bind(el.text ?? ''),
-    })) : [
-      ...(title ? [{ id: `${slideId}_title`, kind: 'heading', x: 48, y: 40, width: 864, height: 64, fontSize: 28, text: title }] : []),
-      ...(bodyText ? [{ id: `${slideId}_body`, kind: 'body', x: 48, y: 120, width: 864, height: 360, fontSize: 18, text: bodyText }] : []),
-    ];
-    if (!title.trim() && !elements.some(el => String(el.text || '').trim())) findings.push({ slideIndex, slideId, code: 'empty_slide', message: `Slide ${slideIndex + 1} has no visible content.` });
-    for (let i = 0; i < elements.length; i++) {
-      const a = elements[i], lines = String(a.text || '').split('\n').filter(Boolean);
-      if (a.x < 0 || a.y < 0 || a.width <= 0 || a.height <= 0 || a.x + a.width > stageWidth || a.y + a.height > stageHeight) findings.push({ slideIndex, slideId, elementId: a.id, code: 'off_stage', message: `Element ${a.id} extends outside stage.` });
-      if (a.kind === 'body' && lines.filter(l => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).length > 7) findings.push({ slideIndex, slideId, elementId: a.id, code: 'dense_bullets', message: `Element ${a.id} exceeds 7 bullets.` });
-      const cpl = Math.max(8, Math.floor(a.width / Math.max(6, a.fontSize * 0.56))), wrapped = lines.reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / cpl)), 0);
-      if (wrapped * (a.fontSize * 1.35) > a.height) findings.push({ slideIndex, slideId, elementId: a.id, code: 'text_overflow', message: `Text in ${a.id} overflows box.` });
-      for (let j = i + 1; j < elements.length; j++) {
-        const b = elements[j];
-        if (Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1) findings.push({ slideIndex, slideId, elementId: a.id, code: 'element_overlap', message: `Elements ${a.id} and ${b.id} overlap.` });
-      }
-    }
-    return { index: slideIndex, id: slideId, layout: s.layout || 'content', title, elements, speakerNotes: bind(s.speakerNotes || s.notes || '') };
-  });
-  return { ok: findings.length === 0, stageWidth, stageHeight, slides, findings };
-}
-
 export function createRichSampleOfficeWorkbook() {
   const cur = { numfmt: 'currency' }, boldCur = { numfmt: 'currency', bold: true }, b = { bold: true };
   return createOfficeWorkbook({

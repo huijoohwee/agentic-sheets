@@ -7,6 +7,8 @@ const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(roo
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
 const packedModules = ['formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'table-view.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
+// Slides are not part of the offline install: the service worker fetches and keeps them when a workbook first needs them.
+const onDemandModules = ['presentation.mjs', 'graph-slides.mjs'];
 export async function buildSheetsArtifact() {
   const files = new Map(), inputs = [];
   async function input(path) {
@@ -20,6 +22,9 @@ export async function buildSheetsArtifact() {
   const profile = await input(profilePath);
   if (`sha256:${digest(profile)}` !== pin.profile.projectionSha256) throw new Error('Design System profile digest mismatch');
   files.set('shared-ui-profile.css', profile);
+  const slides = JSON.parse(await input('design/graph-slides.pin.json'));
+  if (slides.repository !== 'github.com/huijoohwee/agentic-graph' || !/^[a-f0-9]{40}$/.test(slides.revision) || digest(await readFile(join(root, 'sheets/graph-slides.mjs'))) !== slides.sha256)
+    throw new Error('Slide writer digest mismatch');
   async function ownedAsset(key, name) {
     const bytes = await input('design/' + name);
     if ('sha256:' + digest(bytes) !== pin[key].sha256) throw new Error('Design System asset digest mismatch: ' + name);
@@ -144,22 +149,23 @@ export async function buildSheetsArtifact() {
     const raw = files.get(name), compressed = Buffer.from(gzipSync(raw, { level: 9 }));
     compressed[9] = 255; packedDigests[name] = digest(raw); files.set(name + '.gz', compressed);
   }
-  for (const name of packedModules) {
+  const onDemandDigests = {};
+  for (const name of [...packedModules, ...onDemandModules]) {
     const raw = await input('sheets/' + name);
     const compressed = Buffer.from(gzipSync(raw, { level: 9 }));
     compressed[9] = 255;
-    packedDigests[name] = digest(raw);
+    (onDemandModules.includes(name) ? onDemandDigests : packedDigests)[name] = digest(raw);
     files.set(name, raw); files.set(name + '.gz', compressed);
   }
   const worker = await input('sheets/sw.js');
   inputs.sort((a, b) => a.path.localeCompare(b.path));
   const sourceDigest = digest(JSON.stringify(inputs));
   files.set('sw.js', Buffer.from(worker.toString().replace('__CACHE_REVISION__', sourceDigest.slice(0, 24))
-    .replace('__ASSETS__', JSON.stringify(assets)).replace('__PACKED__', JSON.stringify(packedDigests))));
+    .replace('__ASSETS__', JSON.stringify(assets)).replace('__PACKED__', JSON.stringify(packedDigests)).replace('__ON_DEMAND__', JSON.stringify(onDemandDigests))));
   const inventory = [...files].sort(([a], [b]) => a.localeCompare(b)).map(([path, bytes]) => ({ path, bytes: bytes.length, sha256: digest(bytes) }));
   for (const entry of inventory) if (!entry.bytes || entry.bytes >= 500000) throw new Error(`Artifact chunk cap: ${entry.path}`);
   const totalBytes = inventory.reduce((sum, entry) => sum + entry.bytes, 0);
-  const packedNames = [...names, ...packedBuilt, ...packedModules];
+  const packedNames = [...names, ...packedBuilt, ...packedModules, ...onDemandModules.flatMap(name => [name, name + '.gz'])];
   const installAssetBytes = totalBytes - packedNames.reduce((sum, name) => sum + files.get(name).length, 0);
   const artifact = { schema: 'sheets/artifact/v1', contract: 'sheets/workbook/v1', sourceDigest,
     designSystem: { revision: pin.profile.registryRevision, profileSource: pin.profile.sourceRevision, profileSha256: digest(profile), licenseSha256: digest(designLicense) },

@@ -5,14 +5,14 @@ import { CURRENCIES } from '../sheets/schema.mjs';
 import { OFFICE_TOOLS, createWorkbookFacade } from '../sheets/facade.mjs';
 import {
   applyOfficeCommand, bindLiveTokens, createOfficeWorkbook, createRichSampleOfficeWorkbook,
-  evaluateSheetView, formatCellValue, lintPresentationDeck, projectActiveSheetToV1, redoOffice,
+  evaluateSheetView, formatCellValue, projectActiveSheetToV1, redoOffice,
   OFFICE_LIMITS, undoOffice, upgradeV1ToOffice,
 } from '../sheets/workbook-model.mjs';
 import { OFFICE_CONTRACT, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft,
   listOfficeFunctions, summarizeSelectionRange } from '../sheets/formula-engine.mjs';
 import {
-  exportDocumentDocx, exportPresentationPptx, exportSheetCsv, exportWorkbookXlsx,
-  extractDocumentTextFromDocx, extractPresentationFromPptx, importSheetCsv, importWorkbookXlsx,
+  exportDocumentDocx, exportSheetCsv, exportWorkbookXlsx,
+  extractDocumentTextFromDocx, importSheetCsv, importWorkbookXlsx,
 } from '../sheets/exchange.mjs';
 
 test('all 81 functions across 8 categories are frozen and evaluate their advertised examples', () => {
@@ -185,7 +185,7 @@ test('workbook commands, structural edits, formatting, filters, validation, cond
   assert.equal(formatCellValue(0.184, 'percent'), '18.4%');
 });
 
-test('rich sample workbook, live-bound documents, relational tables, and slide deck layout linter', () => {
+test('rich sample workbook, live-bound documents, and relational tables', () => {
   const sample = createRichSampleOfficeWorkbook();
   assert.equal(sample.sheetOrder.length, 4);
   assert.ok(Object.keys(sample.tables).length >= 1);
@@ -197,31 +197,6 @@ test('rich sample workbook, live-bound documents, relational tables, and slide d
   assert.match(boundMemo, /45\.2%/);
   assert.match(boundMemo, /`\{\{Annual_Revenue\}\}`/);
 
-  const cleanLint = lintPresentationDeck(sample.presentations.board_deck, sample);
-  assert.equal(cleanLint.ok, true);
-  assert.equal(cleanLint.slides.length, 3);
-  assert.deepEqual(cleanLint.findings, []);
-
-  const defectiveDeck = {
-    stageWidth: 960, stageHeight: 540,
-    slides: [
-      { id: 'empty', title: '', elements: [] },
-      {
-        id: 'crowded', title: 'Crowded',
-        elements: [
-          { id: 'box_off', kind: 'heading', x: 800, y: 20, width: 300, height: 60, fontSize: 24, text: 'Off stage' },
-          { id: 'box_a', kind: 'body', x: 50, y: 100, width: 400, height: 60, fontSize: 22, text: Array.from({ length: 9 }, (_, i) => `- Bullet line item number ${i + 1} with extra text`).join('\n') },
-          { id: 'box_b', kind: 'body', x: 100, y: 110, width: 300, height: 120, fontSize: 18, text: 'Overlapping box' },
-        ],
-      },
-    ],
-  };
-  const badLint = lintPresentationDeck(defectiveDeck, sample);
-  assert.equal(badLint.ok, false);
-  const codes = new Set(badLint.findings.map(f => f.code));
-  for (const expected of ['empty_slide', 'off_stage', 'dense_bullets', 'text_overflow', 'element_overlap']) {
-    assert.ok(codes.has(expected), `Expected lint finding ${expected}`);
-  }
 });
 
 test('Facade FWorkbook, FWorksheet, FRange, cancellable onBeforeCommandExecute, and WebMCP tools', () => {
@@ -278,7 +253,7 @@ test('Facade FWorkbook, FWorksheet, FRange, cancellable onBeforeCommandExecute, 
   api.createDocument({ id: 'memo1', title: 'Summary', markdown: 'Target: {{Sheet1!B3}}' });
   assert.equal(api.getDocuments()[0].rendered, 'Target: $2,500');
   api.createPresentation({ id: 'deck1', title: 'Deck', markdown: '# Forecast\n- Next year: {{Forecast!A1}}' });
-  assert.equal(api.getPresentations()[0].lint.ok, true);
+  assert.equal(api.getPresentations()[0].title, 'Deck');
   wb.addTable({ id: 'tbl1', name: 'Metrics', columns: [{ id: 'k', name: 'Key' }], rows: [{ id: '1', k: 'Core' }] });
   assert.equal(wb.getTableList().length, 1);
 
@@ -360,7 +335,7 @@ test('facade relational table rejection preserves tables, revision, undo/redo an
   assert.deepEqual(after, changes);
 });
 
-test('deterministic OOXML (.xlsx, .docx, .pptx) and RFC 4180 CSV round-trips', () => {
+test('deterministic OOXML (.xlsx, .docx) and RFC 4180 CSV round-trips', () => {
   const sample = createRichSampleOfficeWorkbook();
   const xlsx1 = exportWorkbookXlsx(sample);
   const xlsx2 = exportWorkbookXlsx(sample);
@@ -383,12 +358,6 @@ test('deterministic OOXML (.xlsx, .docx, .pptx) and RFC 4180 CSV round-trips', (
   const docExtracted = extractDocumentTextFromDocx(docx);
   assert.equal(docExtracted.title, 'FY26 Operating Board Memo');
   assert.ok(docExtracted.paragraphs.some(p => p.includes('$985,000') && p.includes('45.2%')));
-
-  const pptx = exportPresentationPptx(sample.presentations.board_deck, sample);
-  assert.deepEqual(pptx, exportPresentationPptx(sample.presentations.board_deck, sample));
-  const pptExtracted = extractPresentationFromPptx(pptx);
-  assert.equal(pptExtracted.slideCount, 3);
-  assert.ok(pptExtracted.slides[0].texts.some(t => t.includes('$985,000')));
 
   const trickyBook = createOfficeWorkbook({
     cells: { A1: 'Item, "Special"', B1: 'Line 1\nLine 2', C1: 42.5, A2: 'Standard', B2: true, C2: '=C1*2' },
