@@ -10,7 +10,7 @@
   --agentic-base-muted: var(--agentic-base-text-tertiary);
   --agentic-base-row-hover: light-dark(#fffbeb, rgb(251 191 36 / 0.16));
   --agentic-base-selected: light-dark(rgba(59, 130, 246, 0.12), rgba(96, 165, 250, 0.16));
-  --agentic-base-shadow-overlay: light-dark(0 8px 24px rgba(23, 32, 51, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5));
+  --agentic-base-shadow-overlay: 0 8px 24px light-dark(rgba(23, 32, 51, 0.14), rgba(0, 0, 0, 0.5));
   --agentic-base-surface: light-dark(#ffffff, #020b2a);
   --agentic-base-surface-muted: var(--agentic-base-table-header-bg);
   --agentic-base-table-header-bg: light-dark(#f9fafb, rgba(11, 18, 32, 0.75));
