@@ -156,7 +156,8 @@ export function exportWorkbookXlsx(inputBook, { includeFormulas = true, createdA
 
   const definedXml = Object.entries(book.namedRanges || {}).map(([name, def]) => {
     const sh = book.sheets[def.sheetId] || book.sheets[book.activeSheetId], q = /^[A-Za-z_][A-Za-z0-9_.]*$/.test(sh.name) ? sh.name : `'${sh.name.replaceAll("'", "''")}'`;
-    return `<definedName name="${escapeXml(name)}">${escapeXml(q)}!${escapeXml(def.range)}</definedName>`;
+    // Without the dollar signs, Excel moves a name's target along with the cell that uses it.
+    return `<definedName name="${escapeXml(name)}">${escapeXml(q)}!${escapeXml(def.range.replace(/\$?([A-Z]+)\$?(\d+)/gi, '$$$1$$$2'))}</definedName>`;
   }).join('');
   const fonts = ['', '<b/>', '<i/>', '<b/><i/>'].map(f => `<font>${f}<sz val="11"/><name val="Aptos"/></font>`);
   const numFmtsXml = customFmts.size ? `<numFmts count="${customFmts.size}">${[...customFmts.entries()].map(([nf, id]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(NUMFMT_CODES[nf] || nf)}"/>`).join('')}</numFmts>` : '';
@@ -185,13 +186,14 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook', onSkippe
   const bookName = unescapeXml(/<dc:title>([\s\S]*?)<\/dc:title>/.exec(readXml('docProps/core.xml'))?.[1] || '').trim() || name;
   const relMap = new Map();
   for (const [tag] of readXml('xl/_rels/workbook.xml.rels').matchAll(/<Relationship\b[^>]*>/g)) {
-    const id = attr(tag, 'Id'), t = attr(tag, 'Target'); if (id && t) relMap.set(id, t.startsWith('xl/') ? t : `xl/${t.replace(/^\.\//, '')}`);
+    // Some writers give a path from the package root, such as /xl/worksheets/sheet1.xml. Others give one relative to xl/.
+    const id = attr(tag, 'Id'), t = attr(tag, 'Target')?.replace(/^\/+/, ''); if (id && t) relMap.set(id, t.startsWith('xl/') ? t : `xl/${t.replace(/^\.\//, '')}`);
   }
   const shared = [...readXml('xl/sharedStrings.xml').matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(([, si]) => [...si.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => unescapeXml(m[1])).join(''));
   const stylesXml = readXml('xl/styles.xml'), fmtById = new Map(), fontsMeta = [], xfStyles = [];
   for (const [tag] of stylesXml.matchAll(/<numFmt\b[^>]*>/g)) {
     const code = attr(tag, 'formatCode') || '';
-    fmtById.set(+attr(tag, 'numFmtId'), /yyyy/i.test(code) ? 'date' : code.includes('%') ? 'percent' : code.includes('$') ? 'currency' : code === '#,##0' ? 'integer' : code === '#,##0.00' ? 'decimal2' : code);
+    fmtById.set(+attr(tag, 'numFmtId'), /yyyy/i.test(code) ? 'date' : code.includes('%') ? 'percent' : /\[\$[^\]$-]/.test(code) ? code : code.includes('$') ? 'currency' : code === '#,##0' ? 'integer' : code === '#,##0.00' ? 'decimal2' : code);
   }
   for (const [, fb] of stylesXml.matchAll(/<font\b[^>]*>([\s\S]*?)<\/font>/g)) fontsMeta.push({ bold: /<b\b/.test(fb), italic: /<i\b/.test(fb) });
   for (const [tag] of (/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] || '').matchAll(/<xf\b[^>]*>/g)) {
@@ -203,7 +205,9 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook', onSkippe
   const sheets = []; let idx = 0, skipped = 0;
   for (const [tag] of wbXml.matchAll(/<sheet\b[^>]*>/g)) {
     const sName = attr(tag, 'name') || `Sheet${++idx}`, rId = attr(tag, 'r:id') || `rId${idx}`, hidden = attr(tag, 'state') === 'hidden';
-    const sXml = readXml(relMap.get(rId) || `xl/worksheets/sheet${idx || 1}.xml`), cells = {}, styles = {}, merges = [], columnWidths = {}, sharedFormulas = new Map();
+    const part = relMap.get(rId) || `xl/worksheets/sheet${idx || 1}.xml`;
+    requireValue(entries.has(part), 'INVALID', `The sheet "${sName}" could not be read from this file`);
+    const sXml = readXml(part), cells = {}, styles = {}, merges = [], columnWidths = {}, sharedFormulas = new Map();
     const pane = /<pane\b[^>]*>/.exec(sXml)?.[0], freezeColumns = pane && attr(pane, 'state') === 'frozen' ? +(attr(pane, 'xSplit') || 0) : 0, freezeRows = pane && attr(pane, 'state') === 'frozen' ? +(attr(pane, 'ySplit') || 0) : 0;
     for (const [mTag] of sXml.matchAll(/<mergeCell\b[^>]*>/g)) { const r = parseA1Range(attr(mTag, 'ref') || '', OFFICE_LIMITS); if (r && r.start !== r.end) merges.push({ start: r.start, end: r.end }); }
     for (const [col] of sXml.matchAll(/<col\b[^>]*>/g)) if (attr(col, 'customWidth') && +attr(col, 'width') > 0) {

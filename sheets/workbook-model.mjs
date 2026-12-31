@@ -294,7 +294,7 @@ export function redoOffice(b) {
 export function formatCellValue(rawValue, numfmt = 'general', currency = 'USD') {
   if (rawValue === null || rawValue === undefined || rawValue === '') return '';
   if (typeof rawValue === 'boolean') return rawValue ? 'TRUE' : 'FALSE';
-  const fmt = String(numfmt || 'general'), sym = CURRENCIES[currency]?.symbol ?? '$';
+  const fmt = String(numfmt || 'general'), named = /\[\$([^\]$-][^\]-]*)[^\]]*\](\s?)/.exec(fmt), sym = named ? named[1] + named[2] : CURRENCIES[currency]?.symbol ?? '$';
   if (fmt === 'date' || /yyyy/i.test(fmt)) {
     if (typeof rawValue === 'number' && Number.isFinite(rawValue)) { const d = new Date(Math.round(rawValue) * 86400000 + EXCEL_EPOCH); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
     return String(rawValue);
