@@ -169,6 +169,6 @@ details[open] > summary .agentic-disclosure-control[data-direction="down"] .agen
   inline-size: var(--agentic-control-height-touch);
   block-size: var(--agentic-control-height-touch);
 }
-:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-form-control, .agentic-select-trigger, .agentic-toggle-group, .agentic-checkbox-group > label, .agentic-icon-pill, .agentic-icon-badge, .agentic-ktv-value, .agentic-menu-option) {
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-form-control, .agentic-action, .agentic-slider, .agentic-select-trigger, .agentic-toggle-group, .agentic-checkbox-group > label, .agentic-icon-pill, .agentic-icon-badge, .agentic-ktv-value, .agentic-menu-option) {
   min-block-size: var(--agentic-control-height-touch);
 }

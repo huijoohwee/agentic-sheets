@@ -19,7 +19,7 @@
   padding-inline: var(--agentic-control-padding-inline); border-block-end: var(--agentic-panel-border);
 }
 .agentic-panel-title,
-.agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: var(--agentic-heading-weight, 600) var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
+.agentic-floating-panel-title { min-inline-size: 0; margin: 0; font: var(--agentic-heading-weight) var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
 .agentic-panel-body,
 .agentic-floating-panel-body { flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--agentic-control-padding-inline) var(--agentic-control-padding-inline); }
 .agentic-panel-surface > .agentic-panel-body { padding-block-start: var(--agentic-control-padding-inline); }

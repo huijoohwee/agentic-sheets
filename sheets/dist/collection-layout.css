@@ -198,7 +198,7 @@ table[data-agentic-table-fit="container"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.agentic-collection-title { font-weight: 600; }
+.agentic-collection-title { font-weight: var(--agentic-heading-weight); }
 .agentic-collection-meta, .agentic-collection-trailing {
   color: var(--agentic-text-subtle);
 }
@@ -403,7 +403,7 @@ table[data-agentic-table-fit="container"] {
   color: var(--agentic-base-dashboard-text-secondary);
   font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem);
 }
-[data-dashboard-part="title"] { font-weight: 600; }
+[data-dashboard-part="title"] { font-weight: var(--agentic-heading-weight); }
 [data-dashboard-part="value"] { font-size: 1.5rem; line-height: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 [data-dashboard-primitive="metric"][data-unknown] > [data-dashboard-part="value"] { color: var(--agentic-base-dashboard-text-secondary); font-weight: 400; }
 [data-dashboard-part="unit"] {
