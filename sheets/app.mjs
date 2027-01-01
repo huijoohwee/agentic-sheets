@@ -90,7 +90,7 @@ async function runCommand(id, value) {
   if (!document.querySelector('dialog[open]') && (document.activeElement === document.body || $('workbook-ribbon').contains(document.activeElement)) && !inlineEditor) cells.get(selected)?.focus({ preventScroll: true });
 }
 useFunctionCatalog(listOfficeFunctions);
-const ribbon = mountCommandRibbon($('workbook-ribbon'), { label: 'Workbook', tabs: ribbonTabs($('workbook-actions')), activeKey: 'file', onCommand: (id, value) => void runCommand(id, value) });
+const ribbon = mountCommandRibbon($('workbook-ribbon'), { label: 'Workbook', tabs: ribbonTabs($('workbook-actions')), activeKey: 'file', onCommand: (id, value) => void runCommand(id, value) }); ribbon.update(ribbonState({})); // the defaults, until a worksheet is drawn
 const zoom = createZoomControl({ label: 'Worksheet zoom', ...ZOOM, onChange: value => void runCommand('zoom', value) });
 $('status-bar').append(zoom.element);
 const drawRibbon = sheet => ribbon.update({ ...ribbonState({ sheet, address: selected, painting: Boolean(commands.painting) }), ...Object.fromEntries(Object.entries(colors).map(([id, color]) => [id, { color }])) });

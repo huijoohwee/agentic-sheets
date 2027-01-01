@@ -20,6 +20,11 @@ async function open(cells = SALES, options = {}) {
   return ui;
 }
 const checks = {
+  async 'default boxes'() {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), page = await context.newPage(); page.setDefaultTimeout(5000);
+    await page.goto(url); await page.click('#sample'); await page.getByRole('tab', { name: 'Home', exact: true }).click(); await page.locator('#cell-D2').click();
+    assert.deepEqual([await page.getByLabel('Font size').inputValue(), await page.getByLabel('Number format', { exact: true }).inputValue()], ['11', 'general'], 'a plain workbook shows the default size'); await context.close();
+  },
   async 'looks and undo'() {
     const { page, cell, press, item, select, sheet, tab, close } = await open();
     await select('A1', 'B1'); await press('Bold'); await press('Fill color'); await press('Borders choices'); await item('Outside borders');
