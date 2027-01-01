@@ -23,6 +23,7 @@ const localNames = {
   worksheet: 'worksheet.js', zoomControl: 'zoom-control.js', popoverStyles: 'popover-surface.css', actionStyles: 'action.css',
   fieldStyles: 'field.css', dialogStyles: 'dialog-shell.css', richTextStyles: 'rich-text.css', commandRibbonStyles: 'command-ribbon.css',
   worksheetStyles: 'worksheet.css', documentReview: 'document-review.js', documentReviewStyles: 'document-review.css',
+  slideDeck: 'slide-deck.js', slideDeckStyles: 'slide-deck.css',
 };
 
 // Pure verifier: localAsset(name) -> Buffer of the vendored file; ownerBlob(path, revision) -> Buffer.

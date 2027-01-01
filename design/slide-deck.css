@@ -1,0 +1,68 @@
+@import "./action.css";
+@import "./field.css";
+
+.agentic-slide-bar {
+  box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); min-inline-size: 0;
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  color: var(--agentic-panel-foreground); background: var(--agentic-panel-background); border-block-end: var(--agentic-panel-border);
+}
+.agentic-slide-bar[hidden], .agentic-slide-settings[hidden] { display: none; }
+.agentic-slide-status { flex: 1 1 10rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.agentic-slide-actions, .agentic-slide-settings { display: flex; flex-wrap: wrap; gap: var(--agentic-control-padding-block); }
+.agentic-slide-settings { gap: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); }
+.agentic-slide-settings > label { display: inline-flex; align-items: center; gap: var(--agentic-control-padding-inline); }
+.agentic-slide-settings .agentic-form-control { inline-size: auto; max-inline-size: 11rem; }
+.agentic-slide-settings input.agentic-form-control { inline-size: 6.5rem; }
+.agentic-slide-bar .agentic-action:is([aria-pressed="true"], [aria-expanded="true"]) { color: var(--agentic-control-selected-foreground); background: var(--agentic-control-selected-background); }
+.agentic-slide-notes { flex: 1 1 100%; min-inline-size: 0; resize: vertical; }
+
+/* One slide. The drawing keeps its own shape, and a crowded panel scrolls instead of squeezing it. */
+.agentic-slide-stage { box-sizing: border-box; display: block; max-inline-size: 100%; margin: 0; overflow: clip; background: var(--agentic-panel-background); border: var(--agentic-panel-border); }
+.agentic-slide-stage > svg { display: block; inline-size: 100%; block-size: auto; }
+.agentic-slide-stage[data-agentic-slide-hidden] { opacity: .5; }
+
+/* A running show covers the page, and the slide takes the largest size that fits. */
+.agentic-slide-show { box-sizing: border-box; inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; overflow: hidden; color: var(--agentic-panel-foreground); background: black; border: 0; outline: 0; cursor: default; }
+.agentic-slide-show[open] { display: grid; place-items: center; }
+.agentic-slide-show > .agentic-slide-stage { inline-size: 100%; block-size: 100dvh; border: 0; background: transparent; }
+.agentic-slide-show > .agentic-slide-stage > * { inline-size: 100%; block-size: 100%; }
+.agentic-slide-show-status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Inline words cannot move, so a step inside a sentence is a box of its own, before and after it plays. */
+span[data-agentic-step-effect] { display: inline-block; }
+/* A part of a drawing grows from its own middle, not from the corner of the drawing. */
+g[data-agentic-step-effect] { transform-box: fill-box; transform-origin: center; }
+
+/* How a slide enters, and how a click step enters. Each plays once, when the element with the name appears. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-agentic-slide-transition] { animation: agentic-slide-fade 280ms cubic-bezier(.33, 1, .68, 1) both; }
+  [data-agentic-slide-transition="none"] { animation: none; }
+  [data-agentic-slide-transition="slide-left"] { animation-name: agentic-slide-left; }
+  [data-agentic-slide-transition="slide-right"] { animation-name: agentic-slide-right; }
+  [data-agentic-slide-transition="slide-up"] { animation-name: agentic-slide-up; }
+  [data-agentic-slide-transition="slide-down"] { animation-name: agentic-slide-down; }
+  [data-agentic-slide-transition="zoom"] { animation-name: agentic-slide-zoom; }
+  [data-agentic-slide-transition="wipe"] { animation-name: agentic-slide-wipe-left; animation-duration: 420ms; }
+  [data-agentic-slide-transition="cover"] { animation-name: agentic-slide-cover; animation-duration: 420ms; }
+  [data-agentic-slide-transition="split"] { animation-name: agentic-slide-split; animation-duration: 420ms; }
+  [data-agentic-step-effect] { animation: agentic-slide-fade 500ms ease-out both; }
+  [data-agentic-step-effect="appear"] { animation: none; }
+  [data-agentic-step-effect="fly-in"] { animation-name: agentic-step-fly-in; }
+  [data-agentic-step-effect="wipe"] { animation-name: agentic-slide-wipe-right; }
+  [data-agentic-step-effect="zoom"] { animation-name: agentic-step-zoom; }
+}
+@keyframes agentic-slide-fade { from { opacity: 0; } }
+@keyframes agentic-slide-left { from { opacity: 0; transform: translateX(48px); } }
+@keyframes agentic-slide-right { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes agentic-slide-up { from { opacity: 0; transform: translateY(48px); } }
+@keyframes agentic-slide-down { from { opacity: 0; transform: translateY(-48px); } }
+@keyframes agentic-slide-zoom { from { opacity: 0; transform: scale(.94); } }
+@keyframes agentic-slide-wipe-left { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes agentic-slide-wipe-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes agentic-slide-cover { from { transform: translateX(100%); } }
+@keyframes agentic-slide-split { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes agentic-step-fly-in { from { transform: translateY(100vh); } }
+@keyframes agentic-step-zoom { from { transform: scale(0); } }
+
+@media (forced-colors: active) { .agentic-slide-bar .agentic-action:is([aria-pressed="true"], [aria-expanded="true"]) { color: HighlightText; background: Highlight; forced-color-adjust: none; } }
+@media print { .agentic-slide-bar { display: none; } [data-agentic-slide-transition], [data-agentic-step-effect] { animation: none; } }

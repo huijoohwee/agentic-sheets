@@ -45,9 +45,9 @@ export function buildSparklineSvg(values, kind = 'line') {
 
 export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Workbook, onBeforeEnterOffice, onOfficeChanged, onError, onSheetDrawn, onSelectionDrawn, insertIntoEditor, runCommand }) {
   let officeBook = null, evalCache = null, lastError = null, refreshComments = () => {}, syncingFacade = false, facadeSnap = null, sheetView = null, rangeMarks = new Set(), charts = null;
-  let activeTableId = null, documentPanel = null, documentsLoading = null, activeDeckId = null, activeSlideIdx = 0, relView = null, relViewLoading = null, slideTools = null, slidesLoading = null;
+  let activeTableId = null, documentPanel = null, documentsLoading = null, slidePanel = null, slidesLoading = null, relView = null, relViewLoading = null;
   const facade = createWorkbookFacade(createOfficeWorkbook({ name: 'Agentic Office Workbook' }), {
-    layoutPresentation: (deck, book) => slideTools?.layoutPresentation(deck, book),
+    layoutPresentation: (deck, book) => slidePanel?.layoutPresentation(deck, book),
     onChange(nextBook) { facadeSnap = nextBook; if (!syncingFacade && officeBook) { officeBook = nextBook; evalCache = evaluateOfficeWorkbook(officeBook); onOfficeChanged(); } },
   });
   globalThis.__agenticSheetsFacade = facade;
@@ -62,7 +62,6 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     syncingFacade = true; try { facade.createWorkbook(nextBook); officeBook = facadeSnap || nextBook; } finally { syncingFacade = false; }
     evalCache = evaluateOfficeWorkbook(officeBook);
     activeTableId = Object.keys(officeBook.tables || {})[0] ?? null;
-    activeDeckId = Object.keys(officeBook.presentations || {})[0] ?? null; activeSlideIdx = 0;
     onOfficeChanged();
     if (selAddr) setSelection(selAddr, selEnd || selAddr, false);
   }
@@ -118,7 +117,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
   $('add-sheet').addEventListener('click', () => { ensureOffice(); dispatch({ type: 'addSheet' }); });
 
   // 3. Multi-modal studio tabs
-  const slideRefs = {}, tblRefs = {};
+  const tblRefs = {};
   const rangeNotation = () => { const { selected, rangeEnd } = getSelection(); const r = selected !== rangeEnd && parseA1Range(`${selected}:${rangeEnd}`); return r ? `${r.start}:${r.end}` : selected; };
 
   /** Open a file from another app in place of this workbook. Undo brings the old one back. */
@@ -181,33 +180,6 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     tblRefs.arrangement = createTableArrangement(arrangeControls, { onSearch: () => relView?.refresh(), onSave: view => dispatch({ type: 'upsertTable', table: { ...officeBook.tables[activeTableId], view } }) });
   })();
 
-  (function buildSlidesStudio() {
-    const head = el('header', 'agentic-panel-tab-header'), body = el('div', 'agentic-panel-tab-body'), sel = selEl([], 'Presentation deck');
-    sel.id = 'deck-select'; sel.addEventListener('change', () => { activeDeckId = sel.value; activeSlideIdx = 0; refreshSlidesStudio(); });
-    const nav = el('div', 'agentic-dashboard-actions'), counter = el('output', 'agentic-icon-badge', 'Slide 1 / 1'); counter.id = 'slide-counter';
-    nav.append(
-      ctrlBtn('Previous slide', () => { activeSlideIdx = Math.max(0, activeSlideIdx - 1); refreshSlidesStudio(); }),
-      counter,
-      ctrlBtn('Next slide', () => { activeSlideIdx += 1; refreshSlidesStudio(); }),
-      ctrlBtn('+ Slide', () => { const b = ensureOffice(), d = b.presentations?.[activeDeckId]; if (!d) return; const n = (d.slides?.length || 0) + 1, slides = [...(d.slides || []), { id: `slide_${n}`, layout: 'content', title: `Slide ${n}`, elements: [{ id: `s${n}_title`, kind: 'heading', x: 56, y: 48, width: 848, height: 68, fontSize: 28, text: `Slide ${n}` }, { id: `s${n}_body`, kind: 'body', x: 56, y: 140, width: 848, height: 320, fontSize: 18, text: '• Bound metric: {{A1}}' }], speakerNotes: '' }]; if (dispatch({ type: 'upsertPresentation', presentation: { ...d, slides } })) { activeSlideIdx = slides.length - 1; refreshSlidesStudio(); } }),
-      ctrlBtn('Export .pptx', () => { const b = ensureOffice(), d = b.presentations?.[activeDeckId]; if (d && slideTools) downloadBlob(slideTools.exportPresentationPptx(d, b, evalCache), `${slugify(d.title)}.pptx`, slideTools.PPTX_MIME); }),
-    );
-    head.append(el('h2', 'agentic-panel-section-title', 'Presentation Studio'), sel, nav);
-    const viewport = el('figure', 'agentic-dashboard-card'); viewport.id = 'slide-viewport'; viewport.setAttribute('aria-label', 'Slide stage');
-    const lintBox = el('section', 'agentic-dashboard-card'); lintBox.id = 'slide-lint-report'; lintBox.setAttribute('aria-label', 'Slide layout lint');
-    const sEdit = el('textarea', 'agentic-form-control'); sEdit.id = 'slide-editor'; sEdit.rows = 4; sEdit.setAttribute('aria-label', 'Slide body markdown');
-    const sNotes = el('textarea', 'agentic-form-control'); sNotes.id = 'slide-notes'; sNotes.rows = 2; sNotes.placeholder = 'Speaker notes…'; sNotes.setAttribute('aria-label', 'Speaker notes');
-    const saveSlide = () => {
-      const b = ensureOffice(), d = b.presentations?.[activeDeckId], cur = d?.slides?.[activeSlideIdx]; if (!cur) return;
-      const bodyIdx = (cur.elements || []).findIndex(e => e.kind !== 'heading');
-      const elements = cur.elements ? cur.elements.map((e, j) => j === bodyIdx ? { ...e, text: sEdit.value } : e) : undefined;
-      dispatch({ type: 'upsertPresentation', presentation: { ...d, slides: d.slides.map((s, i) => i === activeSlideIdx ? { ...s, ...(elements ? { elements } : { body: sEdit.value }), speakerNotes: sNotes.value } : s) } });
-    };
-    sEdit.addEventListener('change', saveSlide); sNotes.addEventListener('change', saveSlide);
-    body.append(viewport, lintBox, sEdit, sNotes); $('slides-studio').append(head, body);
-    slideRefs.select = sel; slideRefs.counter = counter; slideRefs.viewport = viewport; slideRefs.lint = lintBox; slideRefs.editor = sEdit; slideRefs.notes = sNotes;
-  })();
-
   (function buildFacadeStudio() {
     const sel = selEl((facade.OFFICE_TOOLS || []).map(t => [t.name, `${t.name} — ${t.description || ''}`]), 'Facade WebMCP tool');
     const argsIn = inpEl('{}', 'Tool JSON arguments'), out = el('output', 'agentic-dashboard-observation', 'Facade ready'); argsIn.value = '{}';
@@ -249,36 +221,15 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
     }).catch(() => { documentsLoading = null; studio.textContent = 'Documents could not load. Go online once, then open this tab again.'; });
   }
 
-  // Slides load with the first workbook that has a deck, so other workbooks never download them.
-  function loadSlideTools() {
-    slideRefs.lint.textContent = 'Loading slides…';
-    return slidesLoading ??= import('./presentation.mjs').then(module => { slideTools = module; refreshSlidesStudio(); })
-      .catch(() => { slidesLoading = null; slideRefs.lint.textContent = 'Slides could not load. Go online once, then open this tab again.'; });
-  }
-
-  function refreshSlidesStudio() {
-    const decks = officeBook?.presentations || {}, ids = Object.keys(decks);
-    slideRefs.select.replaceChildren(...ids.map(id => { const o = el('option', '', decks[id].title || id); o.value = id; return o; }));
-    if (!ids.includes(activeDeckId)) activeDeckId = ids[0] ?? null;
-    if (activeDeckId) slideRefs.select.value = activeDeckId;
-    const deck = activeDeckId ? decks[activeDeckId] : null;
-    if (!deck) { slideRefs.counter.textContent = 'Slide 0 / 0'; slideRefs.viewport.replaceChildren(); slideRefs.lint.textContent = 'Load office suite to preview presentation slides.'; return; }
-    if (!slideTools) { void loadSlideTools(); return; }
-    const lint = slideTools.layoutPresentation(deck, officeBook, evalCache), { slides } = lint;
-    if (!slides.length) { slideRefs.counter.textContent = 'Slide 0 / 0'; slideRefs.viewport.replaceChildren(); return; }
-    activeSlideIdx = Math.max(0, Math.min(slides.length - 1, activeSlideIdx));
-    slideRefs.counter.textContent = `Slide ${activeSlideIdx + 1} / ${slides.length}`;
-    const rawSlide = deck.slides?.[activeSlideIdx] || slides[activeSlideIdx];
-    const stage = document.importNode(new DOMParser().parseFromString(slideTools.renderPresentationSlide(lint, activeSlideIdx), 'image/svg+xml').documentElement, true);
-    stage.id = 'slide-stage-svg'; stage.removeAttribute('width'); stage.removeAttribute('height');
-    slideRefs.viewport.replaceChildren(stage);
-    const rawBody = rawSlide.elements?.find(e => e.kind !== 'heading')?.text ?? rawSlide.body ?? '';
-    if (document.activeElement !== slideRefs.editor) slideRefs.editor.value = rawBody;
-    if (document.activeElement !== slideRefs.notes) slideRefs.notes.value = rawSlide.speakerNotes ?? '';
-    slideRefs.lint.replaceChildren(
-      el('strong', '', lint.findings.length ? `Slide Layout Lint: ${lint.findings.length} finding(s)` : `Slide Layout Lint: Pass · 0 findings across ${slides.length} slides`),
-      ...lint.findings.map(f => el('p', 'agentic-dashboard-observation', `[Slide ${(f.slideIndex ?? 0) + 1} · ${f.code}] ${f.message}`)),
-    );
+  // The slide reader, writer and panel load with the first workbook that has a deck, or when the Slides tab first opens.
+  function refreshSlidesStudio(visible = false) {
+    if (slidePanel) { slidePanel.refresh(); return; }
+    const studio = $('slides-studio');
+    if (!visible && !Object.keys(officeBook?.presentations || {}).length) return;
+    if (!slidesLoading) studio.textContent = 'Loading slides…';
+    slidesLoading ??= import('./slide-panel.mjs').then(({ mountSlidePanel }) => {
+      slidePanel = mountSlidePanel(studio, { ui: { el, ctrlBtn, inpEl, selEl, cardEl }, getBook: () => officeBook, getEval: () => evalCache, getSelectedRange: rangeNotation, ensureOffice, dispatch, onError, downloadBlob, slugify, renderCommentsList });
+    }).catch(() => { slidesLoading = null; studio.textContent = 'Slides could not load. Go online once, then open this tab again.'; });
   }
 
   const panes = createGridPanes($('grid-body').closest('table'), { limits: COLUMN_WIDTH, onError, onWidth: (column, width) => dispatch({ type: 'setColumnWidth', column, width }) });
@@ -421,7 +372,7 @@ export function createOfficeWorkbench({ $, getSelection, setSelection, getV1Work
       updateRangeSummary((rangeBox ? rangeBox.addresses : [selected]).map(a => sheetRes[a] ?? sh.cells?.[a]?.value ?? null), selected === rangeEnd ? selected : `${rangeBox.start}:${rangeBox.end}`);
       refreshComments(sh, selected); onSelectionDrawn?.(sh, selected);
     },
-    onTabVisible(key) { if (key === 'tables') void refreshTablesStudio(); else if (key === 'documents') refreshDocumentsStudio(true); else if (key === 'slides') refreshSlidesStudio(); },
+    onTabVisible(key) { if (key === 'tables') void refreshTablesStudio(); else if (key === 'documents') refreshDocumentsStudio(true); else if (key === 'slides') refreshSlidesStudio(true); },
     statusText: (dirty, selected) => `${officeBook.name} · ${officeBook.sheets[officeBook.activeSheetId].name} (${officeBook.sheetOrder.length} sheets) · revision ${officeBook.revision}${dirty ? ` · editor has an unsaved draft for ${selected}` : ''}`,
     cellInputValue: address => inputOf(officeBook?.sheets[officeBook.activeSheetId]?.cells?.[address]),
     cellKindText: address => { const c = officeBook?.sheets[officeBook.activeSheetId]?.cells?.[address]; return c ? `${c.type} cell` : 'Empty cell'; },
