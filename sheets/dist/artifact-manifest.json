@@ -1,14 +1,14 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "0108c45e5652507d9dceddb91acb54d853999a53cbaaae9f036d2adf66544a6d",
+  "sourceDigest": "7a8f05e88fc7b2c1f6c50d3d7b5aeb962f162778aecac9690a42802a8e12321d",
   "designSystem": {
     "revision": "ad5cbc2314a287edb757c98c577785e1328e7c48",
     "profileSource": "2ce014cca226ea88855aa01e455957dfb52aa1d6",
     "profileSha256": "6ef1828150bb934c54a56cf63bb03573af9ebbd9133022b86e476a45eeb7e352",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "995f36106db69b082a1b6ca4907aca025e51f18e4f026b4210654e4b17b0e72f",
+  "artifactDigest": "4731f46f825655b692aaef56736be6b0b2f8f156d1f4fdfebc7c34cb68768aeb",
   "totalBytes": 2105399,
   "installAssetBytes": 399740,
   "baseRevision": "d4a13460ffabceb170eaa87188977faf66d9be98",
@@ -126,7 +126,7 @@
     {
       "path": "design/graph-document.pin.json",
       "bytes": 256,
-      "sha256": "6103c7f94df23f8fb6077d4fba3b70e9c09b20328fdba1de0266afa5b10ddf99"
+      "sha256": "cc44337d7a01f31bcdad23d1f4f1b6b60d7fb578f7780d79a34c13a2fec863b2"
     },
     {
       "path": "design/graph-slides.pin.json",
@@ -1193,7 +1193,7 @@
     {
       "path": "sw.js",
       "bytes": 9239,
-      "sha256": "3d6cfe13bc65ab88778f0a37203ea8526361a36ee9e073949dff4f3f58f00e24"
+      "sha256": "97525c6726598fd84656dfd0c6ff061b1541877e291eb2c612d74005fa0fa5e4"
     },
     {
       "path": "table-summary.mjs",
