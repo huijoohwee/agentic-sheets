@@ -1,16 +1,16 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "ec84fc131b65ef9424c4147383a46dfae8baabfcd4d00139bfb8532b2a1cc83a",
+  "sourceDigest": "320d8322f9bd0f9f3b68051848865910aa9073fce38b48916b569eb74a38996d",
   "designSystem": {
     "revision": "4ec051a0260422c341a89b9c2ee312309357c695",
     "profileSource": "215f188dd9ddebad433fa2dc91914f7ef84d044e",
     "profileSha256": "7d67b770194f41cec6aa4084de16c9b8681bf77facb70355d906f3097a5be037",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "7978f84caead4e15dd59855d9fca373f7872cdbf2438b56f06f4f1ad0b41b64c",
-  "totalBytes": 1935278,
-  "installAssetBytes": 398028,
+  "artifactDigest": "af1b42ba3613678f9aca25f2d49dcde0f1c50afd714cf43cff37532258e76f1c",
+  "totalBytes": 1935384,
+  "installAssetBytes": 398058,
   "baseRevision": "19d795e0788e7a528b890f6916e0c6a328fca732",
   "inputs": [
     {
@@ -230,8 +230,8 @@
     },
     {
       "path": "sheets/app.mjs",
-      "bytes": 38514,
-      "sha256": "4d0a2e1763b49399e259f19632092b64656904b2b51e6eb96e971d9e82c606ac"
+      "bytes": 38590,
+      "sha256": "189e63de1781d9171182768d80feb88d3d3d4f1c572aa165d2edadac35344483"
     },
     {
       "path": "sheets/command-dialogs.mjs",
@@ -472,13 +472,13 @@
     },
     {
       "path": "app.mjs",
-      "bytes": 40342,
-      "sha256": "19f52908fbe4e60d4d2adddf0a9f68c217c622a8fa59142f1f7eae2318f034a8"
+      "bytes": 40418,
+      "sha256": "cc8d7108c1fc9d36353b9e4cd02d82bde79d1753c8cf67ccaf11a2d655d1efd1"
     },
     {
       "path": "app.mjs.gz",
-      "bytes": 11506,
-      "sha256": "4360b4b603a317a4e321fdff51d69ca050902f3dd301cbe3e52776cabf47be60"
+      "bytes": 11536,
+      "sha256": "e6e002e3b678c4fa5fbdab5e8101033ba4a3e28c27f101d6418b612b9240d99a"
     },
     {
       "path": "browser-data-view.css",
@@ -1103,7 +1103,7 @@
     {
       "path": "sw.js",
       "bytes": 8674,
-      "sha256": "f0f64e304da85b3a5de28b836bde3193b6b29e7fec61eb12839b6c24afe50686"
+      "sha256": "1efb92d24a1f6ead7f8635087b7678606be47d05bfa84a09cb37bdceef24ba2e"
     },
     {
       "path": "table-summary.mjs",
