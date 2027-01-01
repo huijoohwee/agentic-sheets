@@ -11,7 +11,7 @@ const manifest = JSON.parse(await readFile(new URL('artifact-manifest.json', dis
 const prefix = '/agentic-sheets/';
 const routes = new Map(manifest.files.map(({path}) => [prefix + path, new URL(path, dist)]));
 routes.set(prefix, new URL('index.html', dist));
-routes.set(prefix + 'artifact-manifest.json', new URL('artifact-manifest.json', dist));
+for (const name of ['artifact-manifest.json', 'artifact-digest.json']) routes.set(prefix + name, new URL(name, dist));
 routes.set('/test-browser/sheets-check.mjs', new URL('../test-browser/sheets-check.mjs', import.meta.url));
 const mime = {'.html':'text/html', '.mjs':'text/javascript', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json'};
 const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";

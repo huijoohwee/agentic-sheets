@@ -18,6 +18,11 @@ const localNames = {
   notices: 'THIRD-PARTY-NOTICES.txt', skillsCommands: 'skills-commands.js', skillsCommandsStyles: 'skills-commands.css',
   collectionLayoutStyles: 'collection-layout.css', panelSection: 'panel-section.js', panelSectionStyles: 'panel-section.css',
   collectionLayout: 'collection-layout.js', panelStyles: 'panels.css',
+  dropdownMenu: 'dropdown-menu.js', hoverText: 'hover-text.js', color: 'color.js', commandMenu: 'command-menu.js',
+  commandRibbon: 'command-ribbon.js', dialog: 'dialog.js', dialogShell: 'dialog-shell.js', action: 'action.js', field: 'field.js',
+  worksheet: 'worksheet.js', zoomControl: 'zoom-control.js', popoverStyles: 'popover-surface.css', actionStyles: 'action.css',
+  fieldStyles: 'field.css', dialogStyles: 'dialog-shell.css', richTextStyles: 'rich-text.css', commandRibbonStyles: 'command-ribbon.css',
+  worksheetStyles: 'worksheet.css',
 };
 
 // Pure verifier: localAsset(name) -> Buffer of the vendored file; ownerBlob(path, revision) -> Buffer.

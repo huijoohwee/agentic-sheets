@@ -1,6 +1,9 @@
 import { CONTRACT, CURRENCIES, LIMITS, STARTER_GRID, SheetsError, addressOf, byteLength, columnLabel, fitsGrid, formatNumber, requireValue, validateWorkbook } from './schema.mjs';
 import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, parseA1Ref, parseOfficeCell, renameSheetInFormula } from './formula-engine.mjs';
 import { mapLiveBindings, moveRange, structuralEdit } from './structural-edit.mjs';
+import { applySheetCommand, checkProtection, normalizeLayout, withLayout } from './sheet-commands.mjs';
+import { evaluateConditions } from './conditional-format.mjs';
+import { placePivot } from './pivot.mjs';
 export { OFFICE_CONTRACT, OFFICE_LIMITS, parseA1Range, parseA1Ref, parseOfficeCell };
 
 const clone = v => structuredClone(v);
@@ -17,7 +20,7 @@ function normalizeSheet(raw = {}, index = 0) {
     filter: raw.filter ? clone(raw.filter) : null, sorts: clone(raw.sorts || []),
     validations: clone(raw.validations || {}), conditionalRules: clone(raw.conditionalRules || []),
     hyperlinks: clone(raw.hyperlinks || {}), notes: clone(raw.notes || {}), sparklines: clone(raw.sparklines || {}),
-    columnWidths: clone(raw.columnWidths || {}), charts: clone(raw.charts || []),
+    columnWidths: clone(raw.columnWidths || {}), charts: clone(raw.charts || []), ...normalizeLayout(raw),
   };
   for (const [addr, cellRaw] of Object.entries(raw.cells || {})) {
     const parsed = parseOfficeCell(cellRaw), coord = parseA1Ref(addr, OFFICE_LIMITS);
@@ -138,9 +141,10 @@ export function applyOfficeCommand(officeBook, command) {
   requireValue(typeof type === 'string' && type.length > 0, 'INVALID', 'Command type required');
   const p = command?.payload ? { ...command, ...command.payload } : command;
   const before = stripHistory(officeBook), next = stripHistory(officeBook);
-  next.revision = officeBook.revision + 1;
+  next.revision = officeBook.revision + 1; for (const id of Object.keys(next.sheets)) next.sheets[id] = withLayout(next.sheets[id]);
   const getSheet = (id = p.sheetId) => { const s = next.sheets[id || next.activeSheetId] || Object.values(next.sheets).find(x => x.name === id); requireValue(s, 'REFERENCE', 'Worksheet not found'); return s; };
   const rangeAddrs = (s, rt) => { const r = parseA1Range(rt || p.address || 'A1', s, true); requireValue(r, 'REFERENCE', 'Invalid range'); return r; };
+  checkProtection(next.sheets[p.sheetId || next.activeSheetId], type, p, rangeAddrs);
 
   switch (type) {
     case 'setWorkbookName': requireValue(typeof p.name === 'string' && p.name.trim(), 'INVALID', 'Name required'); next.name = p.name.trim(); break;
@@ -256,15 +260,15 @@ export function applyOfficeCommand(officeBook, command) {
       let lastPop = s.freezeRows;
       for (const a of Object.keys(s.cells)) { const c = parseA1Ref(a, OFFICE_LIMITS); if (c) lastPop = Math.max(lastPop, c.row); }
       const r = p.range ? rangeAddrs(s, p.range) : { startRow: s.freezeRows, endRow: lastPop, startCol: 0, endCol: s.columns - 1 };
-      const colIdx = typeof p.column === 'string' ? (parseA1Ref(`${p.column}1`, OFFICE_LIMITS)?.column ?? 0) : Math.trunc(p.column ?? 0);
-      const dir = (p.direction === 'desc' || p.ascending === false) ? 'desc' : 'asc', rowIndices = [];
+      const columnOf = value => typeof value === 'string' ? (parseA1Ref(`${value}1`, OFFICE_LIMITS)?.column ?? 0) : Math.trunc(value ?? 0), levels = (p.levels?.length ? p.levels : [p]).map(level => ({ column: columnOf(level.column), direction: level.direction === 'desc' || level.ascending === false ? 'desc' : 'asc' })), rowIndices = [];
+      requireValue(!s.merges.some(m => { const mr = parseA1Range(`${m.start}:${m.end}`, s), top = r.startRow + (p.hasHeader ? 1 : 0); return mr && mr.endRow >= top && mr.startRow <= r.endRow && mr.endCol >= r.startCol && mr.startCol <= r.endCol; }), 'INVALID', 'Unmerge the cells in this range before sorting');
       for (let row = r.startRow + (p.hasHeader ? 1 : 0); row <= r.endRow; row++) rowIndices.push(row);
+      const compare = (a, b, direction) => a === b ? 0 : a === null ? 1 : b === null ? -1 : (direction === 'desc' ? -1 : 1) * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)));
       const snap = rowIndices.map(row => {
         let blank = true; const cells = [], styles = [];
         for (let c = r.startCol; c <= r.endCol; c++) { const a = addressOf(row, c); if (s.cells[a]) blank = false; cells.push(s.cells[a] || null); styles.push(s.styles[a] || null); }
-        const ka = addressOf(row, colIdx), kv = blank ? null : (evalSheet[ka]?.value ?? s.cells[ka]?.value ?? null);
-        return { blank, kv, cells, styles };
-      }).sort((a, b) => a.blank !== b.blank ? (a.blank ? 1 : -1) : a.kv === b.kv ? 0 : a.kv === null ? 1 : b.kv === null ? -1 : (dir === 'desc' ? -1 : 1) * (typeof a.kv === 'number' && typeof b.kv === 'number' ? a.kv - b.kv : String(a.kv).localeCompare(String(b.kv))));
+        return { blank, keys: levels.map(({ column }) => { const ka = addressOf(row, column); return blank ? null : (evalSheet[ka]?.value ?? s.cells[ka]?.value ?? null); }), cells, styles };
+      }).sort((a, b) => a.blank !== b.blank ? (a.blank ? 1 : -1) : levels.reduce((found, { direction }, i) => found || compare(a.keys[i], b.keys[i], direction), 0));
       rowIndices.forEach((tr, i) => {
         for (let c = r.startCol; c <= r.endCol; c++) {
           const a = addressOf(tr, c), cell = snap[i].cells[c - r.startCol], st = snap[i].styles[c - r.startCol];
@@ -272,7 +276,7 @@ export function applyOfficeCommand(officeBook, command) {
           if (st) s.styles[a] = st; else delete s.styles[a];
         }
       });
-      s.sorts = [{ column: colIdx, direction: dir }]; break;
+      s.sorts = levels; break;
     }
     case 'setValidation': { const s = getSheet(), k = String(p.range || p.address || 'A1').toUpperCase(); if (!p.rule) delete s.validations[k]; else s.validations[k] = clone(p.rule); break; }
     case 'addConditionalRule': { const s = getSheet(), r = clone(p.rule || p); delete r.type; delete r.sheetId; r.id ||= `cond_${next.revision}_${s.conditionalRules.length + 1}`; s.conditionalRules.push(r); break; }
@@ -303,7 +307,18 @@ export function applyOfficeCommand(officeBook, command) {
     case 'deleteDocument': delete next.documents[p.documentId || p.id]; break;
     case 'upsertPresentation': { const d = clone(p.presentation || p); delete d.type; requireValue(d.id, 'INVALID_ID', 'Presentation id required'); next.presentations[d.id] = d; break; }
     case 'deletePresentation': delete next.presentations[p.presentationId || p.id]; break;
-    default: throw new SheetsError('INVALID', `Unsupported command: ${type}`);
+    case 'upsertPivot': {
+      const s = getSheet(), pivot = { ...clone(p.pivot), id: String(p.pivot?.id || `pivot_${next.revision}`) }, at = s.pivots.findIndex(item => item.id === pivot.id); pivot.range = at < 0 ? null : s.pivots[at].range;
+      pivot.range = placePivot(next, s, pivot); if (at < 0) s.pivots.push(pivot); else s.pivots[at] = pivot; break;
+    }
+    case 'refreshPivots': for (const s of Object.values(next.sheets)) for (const pivot of s.pivots) pivot.range = placePivot(next, s, pivot); break;
+    case 'deletePivot': { const s = getSheet(), gone = s.pivots.find(item => item.id === (p.pivotId ?? p.id)); for (const a of parseA1Range(gone?.range ?? '')?.addresses ?? []) { delete s.cells[a]; delete s.styles[a]; } s.pivots = s.pivots.filter(item => item !== gone); break; }
+    case 'batch': {
+      // Several commands that make one change, so one undo takes all of it back.
+      let book = { ...next, undoStack: [], redoStack: [] }; for (const item of p.commands || []) book = applyOfficeCommand(book, { sheetId: p.sheetId, ...item });
+      Object.assign(next, stripHistory(book), { revision: next.revision }); break;
+    }
+    default: if (!applySheetCommand(next, getSheet(), type, p, rangeAddrs)) throw new SheetsError('INVALID', `Unsupported command: ${type}`);
   }
   next.undoStack = [...(officeBook.undoStack || []).slice(-(OFFICE_LIMITS.undoDepth - 1)), before];
   next.redoStack = [];
@@ -366,35 +381,19 @@ export function evaluateSheetView(officeBook, sheetId = officeBook?.activeSheetI
   const sheet = officeBook.sheets[sheetId] || officeBook.sheets[officeBook.sheetOrder[0]];
   requireValue(sheet, 'REFERENCE', 'Worksheet not found');
   const evalSheet = (evalResult || evaluateOfficeWorkbook(officeBook)).sheets[sheet.sheetId] || {};
-  const merges = [], mergedHidden = {}, condMap = new Map(), valRules = new Map(), commentCounts = new Map();
+  const merges = [], mergedHidden = {}, condMap = evaluateConditions(sheet, evalSheet), valRules = new Map(), commentCounts = new Map();
   for (const m of sheet.merges || []) {
     const r = parseA1Range(`${m.start}:${m.end}`, sheet); if (!r) continue;
     merges.push({ start: r.start, end: r.end, startRow: r.startRow, endRow: r.endRow, startCol: r.startCol, endCol: r.endCol, rowSpan: r.endRow - r.startRow + 1, colSpan: r.endCol - r.startCol + 1 });
     for (const a of r.addresses) if (a !== r.start) mergedHidden[a] = r.start;
   }
-  for (const rule of sheet.conditionalRules || []) {
-    const r = parseA1Range(rule.range || 'A1', sheet); if (!r) continue;
-    const kind = rule.kind || rule.type || rule.operator, tone = rule.tone || 'accent', nums = r.addresses.map(a => evalSheet[a]?.value).filter(v => typeof v === 'number');
-    if (kind === 'topN' && nums.length) {
-      const cut = [...nums].sort((a, b) => b - a)[Math.min(nums.length - 1, Math.max(0, (rule.n || 3) - 1))];
-      for (const a of r.addresses) if (typeof evalSheet[a]?.value === 'number' && evalSheet[a].value >= cut) condMap.set(a, { tone });
-    } else if (kind === 'dataBar' && nums.length) {
-      const min = Math.min(0, ...nums), span = (Math.max(...nums) - min) || 1;
-      for (const a of r.addresses) if (typeof evalSheet[a]?.value === 'number') condMap.set(a, { ...(condMap.get(a) || {}), tone, barRatio: Math.max(0, Math.min(1, (evalSheet[a].value - min) / span)) });
-    } else {
-      for (const a of r.addresses) {
-        const v = evalSheet[a]?.value; if (v === null || v === undefined) continue;
-        const hit = kind === 'greaterThan' ? typeof v === 'number' && v > +rule.value : kind === 'lessThan' ? typeof v === 'number' && v < +rule.value : kind === 'between' ? typeof v === 'number' && v >= +rule.min && v <= +rule.max : kind === 'equals' ? String(v).toLowerCase() === String(rule.value).toLowerCase() : kind === 'containsText' ? String(v).toLowerCase().includes(String(rule.value || '').toLowerCase()) : false;
-        if (hit) condMap.set(a, { ...(condMap.get(a) || {}), tone });
-      }
-    }
-  }
   for (const [rk, rule] of Object.entries(sheet.validations || {})) { const r = parseA1Range(rk, sheet); if (r) for (const a of r.addresses) valRules.set(a, rule); }
   for (const c of officeBook.comments || []) if (!c.resolved && (c.targetId?.startsWith(`${sheet.sheetId}!`) || c.targetId?.startsWith(`${sheet.name}!`))) {
     const a = c.targetId.slice(c.targetId.indexOf('!') + 1); commentCounts.set(a, (commentCounts.get(a) || 0) + 1 + (c.replies?.length || 0));
   }
-  const visibleRows = [], hiddenRows = [], fr = sheet.filter?.range ? parseA1Range(sheet.filter.range, sheet) : null;
+  const visibleRows = [], hiddenRows = [], folded = new Set(sheet.hiddenRows), fr = sheet.filter?.range ? parseA1Range(sheet.filter.range, sheet) : null;
   for (let row = 0; row < sheet.rows; row++) {
+    if (folded.has(row)) { hiddenRows.push(row); continue; }
     if (!fr || row <= fr.startRow || row > fr.endRow) { visibleRows.push(row); continue; }
     const ok = Object.entries(sheet.filter.predicates || {}).every(([ck, pred]) => {
       const col = /^\d+$/.test(ck) ? +ck : (parseA1Ref(`${ck}1`, OFFICE_LIMITS)?.column ?? 0), addr = addressOf(row, col);
@@ -409,13 +408,13 @@ export function evaluateSheetView(officeBook, sheetId = officeBook?.activeSheetI
     const spSpec = sheet.sparklines[addr], spRange = spSpec ? parseA1Range(spSpec.range, sheet) : null, spVals = spRange ? spRange.addresses.map(a => evalSheet[a]?.value).filter(v => typeof v === 'number') : [];
     cellsOut[addr] = {
       address: addr, raw, value: ev.value, display: ev.error ? ev.display : formatCellValue(ev.value, style.numfmt || 'general'),
-      error: ev.error || null, links: ev.links || [], style, tone: cond?.tone || null, ...(cond?.barRatio !== undefined ? { barRatio: cond.barRatio } : {}),
+      error: ev.error || null, links: ev.links || [], style, tone: cond?.tone || null, ...(cond?.barRatio !== undefined ? { barRatio: cond.barRatio } : {}), ...(cond?.fill ? { scaleFill: cond.fill } : {}), ...(cond?.icon ? { icon: cond.icon } : {}),
       validationError: valRules.has(addr) ? checkValidation(ev.value, valRules.get(addr)) : null, hyperlink: sheet.hyperlinks[addr] || null,
       note: sheet.notes[addr] || null, commentsCount: commentCounts.get(addr) || 0,
       sparkline: spSpec ? { kind: spSpec.kind, range: spSpec.range, values: spVals, min: spVals.length ? Math.min(...spVals) : 0, max: spVals.length ? Math.max(...spVals) : 0 } : null,
     };
   }
-  return { sheetId: sheet.sheetId, name: sheet.name, rows: sheet.rows, columns: sheet.columns, freezeRows: sheet.freezeRows, freezeColumns: sheet.freezeColumns, visibleRows, hiddenRows, merges, mergedHidden, cells: cellsOut };
+  return { sheetId: sheet.sheetId, name: sheet.name, rows: sheet.rows, columns: sheet.columns, freezeRows: sheet.freezeRows, freezeColumns: sheet.freezeColumns, visibleRows, hiddenRows, hiddenColumns: sheet.hiddenColumns ?? [], merges, mergedHidden, cells: cellsOut };
 }
 
 export function bindLiveTokens(text, officeBook, evalResult = null) {
@@ -448,7 +447,7 @@ export function createRichSampleOfficeWorkbook() {
     workbookId: 'office_suite_demo', name: 'Enterprise Operating Plan FY26', activeSheetId: 'overview',
     sheets: [
       {
-        sheetId: 'overview', name: 'Overview', rows: 14, columns: 7, freezeRows: 1, freezeColumns: 1, merges: [{ start: 'A1', end: 'E1' }],
+        sheetId: 'overview', name: 'Overview', freezeRows: 1, freezeColumns: 1, merges: [{ start: 'A1', end: 'E1' }],
         cells: {
           A1: 'FY26 Executive Operating Summary', A2: 'Metric', B2: 'FY26 Total', C2: 'Target', D2: 'Variance', E2: 'Trend',
           A3: 'Annual Revenue', B3: "='Revenue & Items'!F6", C3: 920000, D3: '=B3-C3',
@@ -465,7 +464,7 @@ export function createRichSampleOfficeWorkbook() {
         notes: { B3: 'Live cross-sheet sum from Revenue & Items!F6.' },
       },
       {
-        sheetId: 'revenue', name: 'Revenue & Items', rows: 12, columns: 8, freezeRows: 1, freezeColumns: 1,
+        sheetId: 'revenue', name: 'Revenue & Items', freezeRows: 1, freezeColumns: 1,
         cells: {
           A1: 'Product Line', B1: 'Q1', C1: 'Q2', D1: 'Q3', E1: 'Q4', F1: 'FY26 Total', G1: 'Trend',
           A2: 'Core Cloud', B2: 110000, C2: 120000, D2: 132000, E2: 148000, F2: '=SUM(B2:E2)',
@@ -479,7 +478,7 @@ export function createRichSampleOfficeWorkbook() {
         conditionalRules: [{ id: 'rev_bars', kind: 'dataBar', range: 'F2:F4', tone: 'accent' }],
       },
       {
-        sheetId: 'orders', name: 'Relational Orders', rows: 12, columns: 7, freezeRows: 1, freezeColumns: 0,
+        sheetId: 'orders', name: 'Relational Orders', freezeRows: 1, freezeColumns: 0,
         cells: {
           A1: 'Order ID', B1: 'Account', C1: 'Region', D1: 'Product', E1: 'Amount', F1: 'Stage',
           A2: 'ORD-101', B2: 'Apex Global', C2: 'Americas', D2: 'Core Cloud', E2: 145000, F2: 'Closed',
@@ -492,7 +491,7 @@ export function createRichSampleOfficeWorkbook() {
         validations: { 'F2:F6': { kind: 'oneOf', values: ['Pipeline', 'Negotiation', 'Closed'] }, 'E2:E6': { kind: 'numberRange', min: 1000, max: 1000000 } },
       },
       {
-        sheetId: 'brief', name: 'Executive Brief', rows: 10, columns: 5,
+        sheetId: 'brief', name: 'Executive Brief',
         cells: {
           A1: 'Parameter', B1: 'Value', C1: 'Note',
           A2: 'Plan Start', B2: '=DATE(2025, 1, 1)', C2: 'FY start',

@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(root, 'sheets/dist');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
-const packedModules = ['formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'table-view.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
-// Slides are not part of the offline install: the service worker fetches and keeps them when a workbook first needs them.
-const onDemandModules = ['presentation.mjs', 'graph-slides.mjs'];
+const packedModules = ['formula-library.mjs', 'sheet-commands.mjs', 'conditional-format.mjs', 'pivot.mjs', 'xml.mjs', 'exchange-layout.mjs', 'ribbon.mjs', 'grid-tools.mjs', 'commands.mjs', 'fill-series.mjs', 'formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'table-view.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
+// Slides, and the tools behind less used commands, are not part of the offline install: the service worker fetches and keeps them on first use.
+const onDemandModules = ['presentation.mjs', 'graph-slides.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs'];
+// Shared styles for the ribbon, its palette, dialogs and the worksheet, in cascade order.
+const surfaceStyles = ['popoverStyles', 'actionStyles', 'fieldStyles', 'dialogStyles', 'richTextStyles', 'commandRibbonStyles', 'worksheetStyles'];
+const surfaceScripts = ['dropdownMenu', 'hoverText', 'color', 'commandMenu', 'commandRibbon', 'dialog', 'dialogShell', 'action', 'field', 'worksheet', 'zoomControl'];
 export async function buildSheetsArtifact() {
   const files = new Map(), inputs = [];
   async function input(path) {
@@ -65,6 +68,11 @@ export async function buildSheetsArtifact() {
     panelStyles.push(name);
     includedStyles.add(path);
   }
+  for (const key of surfaceStyles) {
+    const name = pin[key].sourcePath.slice(5), css = await ownedAsset(key, name);
+    for (const [, source] of css.toString().matchAll(/@import "\.\/([\w/-]+\.css)"/gu)) if (!includedStyles.has('site/' + source)) throw new Error('Unresolved stylesheet dependency: ' + source);
+    files.set(name, css); panelStyles.push(name); includedStyles.add(pin[key].sourcePath);
+  }
   // Chart details open in the page, outside the record view that carries its own styles. Read them from the pinned package.
   files.set('hover.css', await readFile(new URL(import.meta.resolve('agentic-design-system/hover.css')))); panelStyles.push('hover.css');
   const editor = await ownedAsset('inlineEditor', 'inline-editor.mjs');
@@ -74,6 +82,8 @@ export async function buildSheetsArtifact() {
     ['collectionLayout', 'collection-layout.js'], ['skillsCommands', 'skills-commands.js'],
     ['panelControls', 'toolbar-icons.js'], ['icons', 'icons.json'],
   ]) files.set(name, await ownedAsset(key, name));
+  const surfaceNames = surfaceScripts.map(key => pin[key].sourcePath.slice(5));
+  for (const [i, key] of surfaceScripts.entries()) files.set(surfaceNames[i], await ownedAsset(key, surfaceNames[i]));
   const workbookPanel = await input('sheets/workbook-panel.mjs');
   const catalog = JSON.parse(await input('sheets/invocation-catalog.json'));
   const osSpec = JSON.parse(await readFile(join(root, 'package.json'))).devDependencies['agentic-os'];
@@ -110,8 +120,9 @@ export async function buildSheetsArtifact() {
   const names = ['browser-data-view.js', 'browser-data-view.css'];
   if (basePin.repository !== 'github.com/huijoohwee/agentic-base' || !/^[a-f0-9]{40}$/.test(basePin.revision))
     throw new Error('Invalid record view owner');
-  const packedBuilt = ['styles.css', 'app.mjs', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'storage.mjs', 'collection-layout.js', 'floating-panel.js', 'toolbar-icons.js', 'skills-commands.js', ...panelStyles];
-  const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-manifest.json').map(name => './' + name);
+  const packedBuilt = ['index.html', 'styles.css', 'app.mjs', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'storage.mjs', 'collection-layout.js', 'floating-panel.js', 'toolbar-icons.js', 'skills-commands.js',
+    'shared-ui-profile.css', 'icons.json', 'panel-section.js', 'floating-panel.mjs', 'LICENSE.design-system', ...surfaceNames, ...panelStyles];
+  const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-digest.json').map(name => './' + name);
   const packedDigests = { ...basePin.files };
   for (const name of names) {
     const compressed = await input('design/base-views/' + name + '.gz');
@@ -171,7 +182,9 @@ export async function buildSheetsArtifact() {
     designSystem: { revision: pin.profile.registryRevision, profileSource: pin.profile.sourceRevision, profileSha256: digest(profile), licenseSha256: digest(designLicense) },
     artifactDigest: digest(JSON.stringify(inventory)), totalBytes, installAssetBytes, baseRevision: basePin.revision, inputs, files: inventory };
   files.set('artifact-manifest.json', Buffer.from(`${JSON.stringify(artifact, null, 2)}\n`));
-  if (installAssetBytes + files.get('artifact-manifest.json').length > 400000) throw new Error('Offline install exceeds 400,000 bytes');
+  // The page shows only its digest, so the full manifest stays on the server for whoever verifies a release.
+  files.set('artifact-digest.json', Buffer.from(`${JSON.stringify({ artifactDigest: artifact.artifactDigest })}\n`));
+  if (installAssetBytes + files.get('artifact-digest.json').length > 400000) throw new Error('Offline install exceeds 400,000 bytes');
   return { files, manifest: artifact };
 }
 async function main() {

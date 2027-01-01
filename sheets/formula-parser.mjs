@@ -95,3 +95,16 @@ export function shiftRangeText(text, axis, index, delta) {
   const start = axis === 'row' ? addressOf(span[0], r.startCol) : addressOf(r.startRow, span[0]), end = axis === 'row' ? addressOf(last, r.endCol) : addressOf(r.endRow, last);
   return start === end && !text.includes(':') ? start : `${start}:${end}`;
 }
+/** Follow inserted or deleted lines in a formula. With `band`, only cells inside those columns or rows moved, so only references inside it follow. */
+export function shiftFormulaTokens(formula, { sheetName = null, currentSheet = null, axis, index, delta, band = null }) {
+  const target = (sheetName ?? currentSheet)?.toLowerCase(), key = axis === 'row' ? 'row' : 'column', cross = axis === 'row' ? 'column' : 'row';
+  return mapFormulaReferences(formula, ({ sheet, start, end }) => {
+    if ((sheet ?? currentSheet)?.toLowerCase() !== target) return { start, end };
+    if (band && [start, end].some(at => at[cross] < band.first || at[cross] > band.last)) return { start, end };
+    const reversed = start[key] > end[key], [low, high] = reversed ? [end, start] : [start, end];
+    const span = shiftSpan(low[key], high[key], index, delta);
+    if (!span) return null;
+    const moved = [{ ...low, [key]: span[0] }, { ...high, [key]: span[1] }];
+    return reversed ? { start: moved[1], end: moved[0] } : { start: moved[0], end: moved[1] };
+  });
+}

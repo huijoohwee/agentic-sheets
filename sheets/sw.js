@@ -12,7 +12,7 @@ async function unpack(cache, name, expected) {
   if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== expected)
     throw new Error('Packed asset integrity failure: ' + name);
   await cache.put(new URL(name, scope), new Response(body, { headers: {
-    'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/javascript',
+    'Content-Type': name.endsWith('.css') ? 'text/css' : name.endsWith('.json') ? 'application/json' : name.endsWith('.html') ? 'text/html; charset=utf-8' : /\.m?js$/.test(name) ? 'text/javascript' : 'text/plain',
   } }));
 }
 self.addEventListener('install', event => {

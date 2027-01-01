@@ -1,0 +1,11 @@
+/* The frame shared by floating controls. Each control supplies its own content and placement. */
+:is(.agentic-popover-surface, .agentic-color-palette) {
+  box-sizing: border-box;
+  max-block-size: calc(100dvh - 2 * var(--agentic-menu-edge-gap));
+  overflow: auto;
+  padding: var(--agentic-panel-gap);
+  color: var(--agentic-panel-foreground);
+  background: var(--agentic-panel-background);
+  border: var(--agentic-control-border);
+  border-radius: var(--agentic-control-radius);
+}

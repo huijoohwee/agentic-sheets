@@ -12,88 +12,74 @@
   <link rel="stylesheet" href="./panel-section.css">
   <link rel="stylesheet" href="./collection-layout.css">
   <link rel="stylesheet" href="./skills-commands.css">
+  <link rel="stylesheet" href="./popover-surface.css">
+  <link rel="stylesheet" href="./action.css">
+  <link rel="stylesheet" href="./field.css">
+  <link rel="stylesheet" href="./dialog-shell.css">
+  <link rel="stylesheet" href="./rich-text.css">
+  <link rel="stylesheet" href="./command-ribbon.css">
+  <link rel="stylesheet" href="./worksheet.css">
   <link rel="stylesheet" href="./hover.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="manifest" href="./manifest.webmanifest">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body data-agentic-typography class="agentic-form-controls">
-  <main id="workbook" class="agentic-dashboard-layout" aria-labelledby="workbook-title" data-selection-target="workbook-editor">
+  <main id="workbook" aria-labelledby="workbook-title" data-selection-target="workbook-editor">
     <header id="workbook-header" class="agentic-dashboard-header" aria-labelledby="workbook-title">
-      <h1 id="workbook-title" data-dashboard-primitive="heading">Agentic Sheets</h1>
+      <h1 id="workbook-title" class="agentic-panel-section-title">Agentic Sheets</h1>
+      <nav id="quick-actions" class="agentic-toolbar" aria-label="History" data-selection-target="quick-actions">
+        <button id="undo-action" class="agentic-toolbar-item" type="button" disabled>Undo</button>
+        <button id="redo-action" class="agentic-toolbar-item" type="button" disabled>Redo</button>
+      </nav>
       <output id="connection" class="agentic-dashboard-observation" aria-live="polite">Preparing offline access…</output>
     </header>
-    <nav id="workbook-actions" class="agentic-toolbar" data-scroll aria-label="Workbook actions" data-selection-target="workbook-actions">
-      <button id="sample" class="agentic-toolbar-item" type="button">Create sample</button>
-      <button id="office-demo" class="agentic-toolbar-item" type="button">Load office suite</button>
-      <button id="blank" class="agentic-toolbar-item" type="button">Create blank</button>
-      <button id="undo-action" class="agentic-toolbar-item" type="button" disabled>Undo</button>
-      <button id="redo-action" class="agentic-toolbar-item" type="button" disabled>Redo</button>
-      <button id="open-office" class="agentic-toolbar-item" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Office studio</button>
-      <button id="browse-cells" class="agentic-toolbar-item" type="button" aria-controls="cell-records" aria-expanded="false" disabled>Browse populated cells</button>
-      <button id="mark-worksheet" class="agentic-toolbar-item" type="button" aria-controls="grid-section" aria-pressed="false">Mark worksheet</button>
-      <button id="download" class="agentic-toolbar-item" type="button" disabled>Download snapshot</button>
-      <button id="reload" class="agentic-toolbar-item" type="button">Discard draft &amp; reload</button>
-    </nav>
-    <output id="status" data-dashboard-primitive="text" role="status" aria-live="polite">Loading accepted workbook…</output>
-    <strong id="error" role="alert" hidden></strong>
-    <section id="sheet-bar" class="agentic-dashboard-card" aria-label="Worksheet and named range bar">
-      <div id="sheet-switcher-row" class="agentic-table-toolbar" role="toolbar" aria-label="Worksheet navigation">
-        <div id="sheet-tabs" class="agentic-toggle-group" role="group" aria-label="Worksheets"></div>
-        <select id="sheet-select" class="agentic-form-control" aria-label="Worksheet" disabled></select>
-        <button id="add-sheet" class="agentic-form-control" type="button" disabled>+ Sheet</button>
-        <button id="duplicate-sheet" class="agentic-form-control" type="button" disabled>Duplicate sheet</button>
-        <input id="sheet-name-input" class="agentic-form-control" aria-label="Sheet name" placeholder="Sheet name" disabled>
-        <button id="rename-sheet" class="agentic-form-control" type="button" disabled>Rename sheet</button>
-        <button id="toggle-freeze" class="agentic-form-control" type="button" aria-pressed="false" disabled>Freeze panes</button>
-      </div>
-      <div id="name-box-row" class="agentic-table-toolbar" role="toolbar" aria-label="Defined names and range summary">
-        <select id="defined-name-select" class="agentic-form-control" aria-label="Defined name" disabled><option value="">Defined names…</option></select>
-        <input id="defined-name-input" class="agentic-form-control" aria-label="New defined name" placeholder="Defined name" disabled>
-        <button id="define-name-btn" class="agentic-form-control" type="button" disabled>Define name</button>
-        <output id="selection-summary" class="agentic-dashboard-observation" aria-live="polite">Selection: Count 0 · Numeric 0 · Sum 0 · Avg 0 · Min — · Max —</output>
-      </div>
-    </section>
-    <form id="editor-form" aria-labelledby="editor-title">
-      <fieldset id="editor-fieldset" class="agentic-dashboard-card" disabled>
-        <legend id="editor-title" class="agentic-panel-section-title">Cell editor</legend>
+    <div id="workbook-ribbon">
+      <nav id="workbook-actions" class="agentic-toolbar" data-scroll aria-label="Workbook actions" data-selection-target="workbook-actions">
+        <button id="sample" class="agentic-toolbar-item" type="button">Create sample</button>
+        <button id="office-demo" class="agentic-toolbar-item" type="button">Load office suite</button>
+        <button id="blank" class="agentic-toolbar-item" type="button">Create blank</button>
+        <button id="open-file" class="agentic-toolbar-item" type="button">Open .xlsx or .csv</button>
+        <button id="save-xlsx" class="agentic-toolbar-item" type="button" disabled>Save as .xlsx</button>
+        <button id="save-csv" class="agentic-toolbar-item" type="button" disabled>Save as .csv</button>
+        <button id="download" class="agentic-toolbar-item" type="button" disabled>Download snapshot</button>
+        <button id="open-office" class="agentic-toolbar-item" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Restore and share</button>
+        <button id="reload" class="agentic-toolbar-item" type="button">Discard draft &amp; reload</button>
+        <button id="mark-worksheet" class="agentic-toolbar-item" type="button" aria-controls="worksheet-grid" aria-pressed="false">Mark worksheet</button>
+      </nav>
+    </div>
+    <form id="editor-form" aria-label="Cell editor">
+      <fieldset id="editor-fieldset" disabled>
         <div id="formula-row">
-          <label class="agentic-fact-label" for="cell-input"><output id="address">A1</output> · <span id="cell-kind">Empty cell</span></label>
-          <input id="cell-input" class="agentic-form-control" name="cell" aria-label="Cell value or formula" aria-describedby="syntax draft" autocomplete="off" spellcheck="false">
+          <input id="name-box" class="agentic-form-control" name="place" aria-label="Name box: type a cell, range or name" value="A1" autocomplete="off" spellcheck="false">
           <button id="open-functions" class="agentic-form-control" type="button" aria-haspopup="dialog" aria-controls="workbook-panel" aria-expanded="false">Functions</button>
+          <label class="agentic-visually-hidden" for="cell-input"><output id="address">A1</output> · <span id="cell-kind">Empty cell</span></label>
+          <input id="cell-input" class="agentic-form-control" name="cell" aria-label="Cell value or formula" aria-describedby="syntax draft" autocomplete="off" spellcheck="false">
+          <button id="commit" class="agentic-form-control" type="submit">Commit</button>
+          <button id="cancel" class="agentic-form-control" type="button">Cancel</button>
         </div>
-        <section id="cell-actions" role="toolbar" class="agentic-table-toolbar" aria-label="Cell actions">
-          <button id="commit" class="agentic-form-control" type="submit">Commit cell</button>
-          <button id="cancel" class="agentic-form-control" type="button">Cancel edit</button>
-          <output id="draft" class="agentic-dashboard-observation">Accepted value</output>
-        </section>
+        <output id="draft" class="agentic-visually-hidden">Accepted value</output>
         <div id="formula-references" class="agentic-reference-list" hidden><span>References</span></div>
         <div id="function-help" data-dashboard-primitive="text" hidden></div>
       </fieldset>
+      <strong id="error" role="alert" hidden></strong>
     </form>
-    <section id="grid-section" class="agentic-table-frame" tabindex="0" aria-label="Scrollable workbook grid" data-selection-target="worksheet-grid">
-      <table role="grid" data-agentic-table-fit="container" aria-label="Worksheet 1">
-        <thead id="column-head" class="agentic-table-head"></thead><tbody id="grid-body"></tbody>
-      </table>
-    </section>
-    <ul id="sheet-charts" class="agentic-collection" data-layout="grid" aria-label="Charts on this worksheet" hidden></ul>
-    <section id="cell-records" hidden aria-label="Worksheet record browser"></section>
-    <section id="snapshots" class="agentic-dashboard-card" aria-labelledby="snapshot-title">
-      <h2 id="snapshot-title" class="agentic-panel-section-header">Restore a snapshot</h2>
-      <p data-dashboard-primitive="text">Download the accepted workbook before replacing it. Restore keeps its identity. An imported clone replaces the active workbook with a new identity.</p>
-      <label for="snapshot-file">Local JSON snapshot</label>
-      <input id="snapshot-file" class="agentic-form-control" type="file" accept="application/json,.json">
-      <section id="snapshot-actions" class="agentic-dashboard-actions" aria-label="Snapshot actions">
-        <button id="restore" class="agentic-form-control" type="button" disabled>Restore current workbook</button>
-        <button id="clone" class="agentic-form-control" type="button" disabled>Replace with imported clone</button>
+    <section id="worksheet-stage" aria-label="Worksheet">
+      <section id="grid-section" class="agentic-table-frame" tabindex="0" aria-label="Scrollable workbook grid" data-selection-target="worksheet-grid">
+        <table id="worksheet-grid" role="grid" data-agentic-table-fit="container" aria-label="Worksheet 1">
+          <thead id="column-head" class="agentic-table-head"></thead><tbody id="grid-body"></tbody>
+        </table>
       </section>
-      <output id="import-summary" class="agentic-dashboard-observation">No snapshot selected</output>
+      <ul id="sheet-charts" class="agentic-collection" data-layout="grid" aria-label="Charts on this worksheet" hidden></ul>
+      <section id="cell-records" hidden aria-label="Worksheet record browser"></section>
     </section>
-    <footer id="workbook-details" aria-label="Workbook limits and identity">
-      <p id="syntax" data-dashboard-primitive="text">Enter numbers, text, TRUE/FALSE, or formulas with 60+ spreadsheet functions, cross-sheet references (Sheet2!B4), and defined names. Double-click, tap, or press F2 to edit in place. Enter saves and moves down, and Tab moves right. Hold Shift to select a range, or click a heading for a whole row or column. Copy, cut and paste work with other spreadsheet apps. Delete clears cells, and Ctrl or Command with D or R fills down or right. To leave the grid, press Escape, then Tab.</p>
-      <output id="dimensions"></output>
-      <p data-dashboard-primitive="text">Enter a value in the next row or column to grow the worksheet. Up to 512 populated cells per local v1 sheet, or multi-sheet Office Suite workbooks with .xlsx, .docx, and .pptx exchange.</p>
-      <output id="identity" class="agentic-dashboard-observation"></output>
+    <section id="sheet-bar" aria-label="Worksheets">
+      <div id="sheet-tabs" class="agentic-toggle-group" role="group" aria-label="Worksheets"></div>
+      <button id="add-sheet" class="agentic-form-control" type="button" disabled>+ Sheet</button>
+    </section>
+    <footer id="status-bar" aria-label="Status">
+      <output id="status" class="agentic-dashboard-observation" role="status" aria-live="polite">Loading accepted workbook…</output>
+      <output id="selection-summary" class="agentic-dashboard-observation" aria-live="polite">Count 0</output>
     </footer>
   </main>
   <section id="workbook-panel" hidden>
@@ -109,8 +95,29 @@
         <div class="agentic-panel-tab-body"><ul id="function-list" class="agentic-collection" data-layout="list"></ul></div>
       </div>
     </section>
-    <section id="format-panel" data-panel-tab="format" data-panel-label="Format &amp; Data" data-panel-icon="SlidersHorizontal">
-      <div id="format-studio" class="agentic-panel-tab-layout"></div>
+    <section id="format-panel" data-panel-tab="format" data-panel-label="Comments &amp; File" data-panel-icon="MessageCircle">
+      <div id="format-studio" class="agentic-panel-tab-layout">
+        <header class="agentic-panel-tab-header"><h2 class="agentic-panel-section-title">Comments and file</h2></header>
+        <div id="format-studio-body" class="agentic-panel-tab-body">
+          <section id="snapshots" class="agentic-dashboard-card" aria-labelledby="snapshot-title">
+            <h3 id="snapshot-title" class="agentic-panel-section-header">Restore a snapshot</h3>
+            <p data-dashboard-primitive="text">Download the accepted workbook before replacing it. Restore keeps its identity. An imported clone replaces the active workbook with a new identity.</p>
+            <label for="snapshot-file">Local JSON snapshot</label>
+            <input id="snapshot-file" class="agentic-form-control" type="file" accept="application/json,.json">
+            <section id="snapshot-actions" class="agentic-dashboard-actions" aria-label="Snapshot actions">
+              <button id="restore" class="agentic-form-control" type="button" disabled>Restore current workbook</button>
+              <button id="clone" class="agentic-form-control" type="button" disabled>Replace with imported clone</button>
+            </section>
+            <output id="import-summary" class="agentic-dashboard-observation">No snapshot selected</output>
+          </section>
+          <section id="workbook-details" class="agentic-dashboard-card" aria-label="Keys, limits and identity">
+            <p id="syntax" data-dashboard-primitive="text">Enter numbers, text, TRUE or FALSE, or formulas with over 180 functions, other worksheets (Sheet2!B4) and defined names. Double-click, tap, or press F2 to edit in place. Enter saves and moves down, and Tab moves right. Hold Shift to select a range, or click a heading for a whole row or column. Copy, cut and paste work with other spreadsheet apps. Delete clears cells, and Ctrl or Command with D or R fills down or right. Right-click for more commands. To leave the grid, press Escape, then Tab.</p>
+            <output id="dimensions"></output>
+            <p data-dashboard-primitive="text">Enter a value in the next row or column to grow the worksheet, up to 512 rows and 128 columns.</p>
+            <output id="identity" class="agentic-dashboard-observation"></output>
+          </section>
+        </div>
+      </div>
     </section>
     <section id="tables-panel" data-panel-tab="tables" data-panel-label="Tables" data-panel-icon="Table">
       <div id="tables-studio" class="agentic-panel-tab-layout"></div>

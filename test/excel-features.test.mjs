@@ -57,7 +57,7 @@ test('every function is one Excel had by 2007, one it added later, or one only t
   const file = parts(exportWorkbookXlsx(one({ cells })))[SHEET];
   names.forEach((name, i) => { const text = new RegExp(`<c r="A${i + 1}"[^>]*>(?:<f>([^<]*)</f>)?`).exec(file)[1]; if (text === undefined) own.push(name); else if (text.startsWith('_xlfn.')) later.push(name); });
   // A new function belongs in one of these lists. Excel shows #NAME? when it is in the wrong one.
-  assert.deepEqual(later, ['CONCAT', 'DAYS', 'IFNA', 'IFS', 'SWITCH', 'TEXTJOIN', 'XLOOKUP', 'XOR']);
+  assert.deepEqual(later, ['CONCAT', 'DAYS', 'IFNA', 'IFS', 'ISFORMULA', 'ISOWEEKNUM', 'MAXIFS', 'MINIFS', 'SWITCH', 'TEXTAFTER', 'TEXTBEFORE', 'TEXTJOIN', 'UNICHAR', 'UNICODE', 'XLOOKUP', 'XOR']);
   assert.deepEqual(own, ['LAG', 'LEAD', 'ROLLING_AVG', 'ROLLING_SUM', 'YTD']);
 });
 
@@ -78,9 +78,9 @@ test('what a file cannot hold is named, in both directions', () => {
   assert.deepEqual(left, ['4 formulas kept as their values because Excel lacks the function', '1 table without a worksheet range', '1 document', '1 presentation']);
 
   const book = one({ cells: { A1: 1, B1: 'x', B2: 'y' } }), lost = [];
-  const file = edited(book, SHEET, xml => xml.replace('</sheetData>', '</sheetData><sheetProtection sheet="1"/><conditionalFormatting sqref="A1"><cfRule type="colorScale" priority="1"><colorScale/></cfRule></conditionalFormatting><dataValidations count="2"><dataValidation type="list" allowBlank="1" sqref="A1:A1048576"><formula1>$B$1:$B$2</formula1></dataValidation><dataValidation type="custom" sqref="A2"><formula1>A2&gt;B2</formula1></dataValidation></dataValidations><hyperlinks><hyperlink ref="A1" location="Plan!B1"/><hyperlink ref="B1" r:id="rId9"/></hyperlinks>'));
+  const file = edited(book, SHEET, xml => xml.replace('</sheetData>', '</sheetData><sheetProtection sheet="1" password="CC1A"/><conditionalFormatting sqref="A1"><cfRule type="colorScale" priority="1"><colorScale/></cfRule></conditionalFormatting><dataValidations count="2"><dataValidation type="list" allowBlank="1" sqref="A1:A1048576"><formula1>$B$1:$B$2</formula1></dataValidation><dataValidation type="custom" sqref="A2"><formula1>A2&gt;B2</formula1></dataValidation></dataValidations><hyperlinks><hyperlink ref="A1" location="Plan!B1"/><hyperlink ref="B1" r:id="rId9"/></hyperlinks>'));
   const read = importWorkbookXlsx(file, { onDropped: list => lost.push(...list) });
-  assert.deepEqual(lost, ['1 drop-down list that read other cells is now a fixed list', '1 validation rule', '1 conditional format', '1 link', '1 sheet lock']);
+  assert.deepEqual(lost, ['1 drop-down list that read other cells is now a fixed list', '1 validation rule', '1 conditional format', '1 link', '1 sheet password']);
   assert.deepEqual(sheetOf(read).validations, { 'A1:A512': { kind: 'oneOf', values: ['x', 'y'] } }, 'a whole-column rule keeps the part that fits');
   assert.deepEqual(sheetOf(read).hyperlinks, { A1: { url: '#Plan!B1', label: '#Plan!B1' } });
 });
@@ -152,4 +152,24 @@ test('a column nobody has sized is wide enough for its amounts and labels', () =
   assert.equal(width(3), null, 'text that can run on does not widen its column');
   assert.deepEqual(width(5), [27.86, 'customWidth'], 'a chosen width is kept');
   assert.deepEqual(sheetOf(reopen(book)).columnWidths, { 4: 200 }, 'and only a chosen width is read back');
+});
+
+test('layout, page setup, protection, scenarios and the newer looks survive Excel', () => {
+  const sheet = {
+    cells: { A1: 'Plan', B1: 5, B2: 5, B3: 9, C1: '=WORKDAY("2025-03-14", 1)' }, rows: 20, columns: 8,
+    styles: { A1: { font: 'Georgia', size: 18, valign: 'middle', rotate: 45 }, A2: { indent: 2, align: 'left' }, B1: { rotate: -30, valign: 'top', unlocked: true } },
+    rowHeights: { 0: 40, 5: 24 }, hiddenRows: [3, 4], rowLevels: { 3: 1, 4: 2 }, hiddenColumns: [4], columnLevels: { 4: 1 }, columnWidths: { 1: 120 },
+    view: { zoom: 130, gridlines: false, headings: false, formulas: true }, protection: { allow: ['format', 'sort'] },
+    page: { orientation: 'landscape', paper: 'a4', margins: 'narrow', fitWidth: 1, header: 'R&D {page} of {pages}', footer: '{file}', printGridlines: true, printArea: 'A1:C20', titleRows: 2, titleColumns: 1, rowBreaks: [10], columnBreaks: [3] },
+    scenarios: [{ name: 'Best case', cells: { B1: { type: 'number', value: 9 }, A1: { type: 'text', value: 'Up' } } }],
+    conditionalRules: ['colorScale', 'iconSet', 'duplicate', 'unique', 'aboveAverage', 'belowAverage', 'bottomN'].map((kind, i) => ({ id: `cond_${i + 1}`, range: 'B1:B3', kind, ...(kind === 'colorScale' ? { scale: 'redGreen' } : kind === 'iconSet' ? { icons: 'dots' } : { tone: 'warning' }), ...(kind === 'bottomN' ? { n: 1 } : {}) })),
+  };
+  const dropped = [], book = one(sheet), before = sheetOf(book), after = sheetOf(reopen(book, { onDropped: list => dropped.push(...list) }));
+  for (const key of ['rowHeights', 'hiddenRows', 'rowLevels', 'hiddenColumns', 'columnLevels', 'columnWidths', 'view', 'protection', 'page', 'scenarios', 'conditionalRules', 'cells']) assert.deepEqual(after[key], before[key], key);
+  for (const address of ['A1', 'A2', 'B1']) assert.deepEqual(after.styles[address], before.styles[address], address);
+  assert.deepEqual(dropped, []);
+  const names = [...parts(exportWorkbookXlsx(book))[SHEET].matchAll(/<(sheetPr|dimension|sheetViews|sheetFormatPr|cols|sheetData|sheetProtection|scenarios|conditionalFormatting|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks)\b/g)].map(match => match[1]);
+  assert.deepEqual([...new Set(names)], ['sheetPr', 'dimension', 'sheetViews', 'sheetFormatPr', 'cols', 'sheetData', 'sheetProtection', 'scenarios', 'conditionalFormatting', 'printOptions', 'pageMargins', 'pageSetup', 'headerFooter', 'rowBreaks', 'colBreaks'], 'the file format fixes this order');
+  const filtered = one({ cells: { A1: 'N', A2: 1, A3: 5, A4: 9 }, hiddenRows: [3], filter: { range: 'A1:A4', predicates: { 0: { op: 'gt', value: '3' } } } });
+  assert.deepEqual(sheetOf(reopen(filtered)).hiddenRows, [3], 'a row the filter hides is not hidden by hand');
 });

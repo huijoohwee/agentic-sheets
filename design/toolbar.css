@@ -1,5 +1,10 @@
 /* Expanded choices use the same gap as adjacent menu rows. */
 .agentic-menu-section-children { margin-block-start: var(--agentic-menu-gap); }
+/* Keys that run the same command from the keyboard. */
+.agentic-menu-shortcut { flex: none; font: inherit; color: var(--agentic-text-subtle); }
+.agentic-menu-separator { block-size: var(--agentic-control-border-width); background: var(--agentic-panel-border-color); }
+/* A menu that a command opens, and the point a context menu starts from. */
+:is(.agentic-menu-popup, .agentic-menu-point) { position: fixed; z-index: var(--agentic-menu-layer); }
 
 /* Compact toolbar surface, shared by native HTML and component hosts. */
 :root, :host {
@@ -172,3 +177,8 @@ details[open] > summary .agentic-disclosure-control[data-direction="down"] .agen
 :is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) :is(.agentic-form-control, .agentic-action, .agentic-slider, .agentic-select-trigger, .agentic-toggle-group, .agentic-checkbox-group > label, .agentic-icon-pill, .agentic-icon-badge, .agentic-ktv-value, .agentic-menu-option) {
   min-block-size: var(--agentic-control-height-touch);
 }
+/* Smaller, larger and back to the start, around one slider. */
+.agentic-zoom-control { display: inline-flex; align-items: center; gap: var(--agentic-control-padding-block); min-inline-size: 0; }
+.agentic-zoom-control > .agentic-slider { inline-size: 7rem; }
+.agentic-zoom-control > .agentic-toolbar-item:last-child { min-inline-size: 3.5rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) { .agentic-zoom-control > .agentic-slider { display: none; } }

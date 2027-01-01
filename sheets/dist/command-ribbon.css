@@ -1,0 +1,51 @@
+/* A tabbed ribbon of commands. Buttons, tabs, menus and the palette keep their own shared styles. */
+.agentic-ribbon {
+  box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0;
+  color: var(--agentic-panel-foreground); background: var(--agentic-panel-background); border-block-end: var(--agentic-panel-border);
+}
+.agentic-ribbon-header { display: flex; align-items: center; gap: var(--agentic-control-padding-inline); min-inline-size: 0; padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); }
+.agentic-ribbon-fold { margin-inline-start: auto; }
+.agentic-ribbon:not([data-collapsed]) .agentic-ribbon-fold > .agentic-icon { rotate: 180deg; }
+.agentic-ribbon-page:not([hidden]) {
+  display: flex; align-items: stretch; min-inline-size: 0; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin;
+  border-block-start: var(--agentic-panel-border);
+}
+.agentic-ribbon-group {
+  display: grid; flex: none; grid-template-rows: 1fr auto; gap: var(--agentic-control-padding-block);
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); border-inline-end: var(--agentic-panel-border);
+}
+.agentic-ribbon-group:last-child { border-inline-end: 0; }
+.agentic-ribbon-group-label { justify-self: center; color: var(--agentic-text-subtle); font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem); white-space: nowrap; }
+.agentic-ribbon-group-body { display: flex; align-items: stretch; gap: var(--agentic-control-padding-block); }
+.agentic-ribbon-stack { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--agentic-control-padding-block) / 2); }
+.agentic-ribbon-row { display: flex; align-items: center; gap: calc(var(--agentic-control-padding-block) / 2); }
+.agentic-ribbon-button[data-ribbon-size="small"] { justify-content: start; }
+.agentic-ribbon-button[data-ribbon-size="icon"] { min-inline-size: var(--agentic-control-height); padding-inline: var(--agentic-control-padding-block); }
+.agentic-ribbon-button[data-ribbon-size="large"] {
+  flex-direction: column; align-self: stretch; max-inline-size: 5rem; padding-block: var(--agentic-control-padding-block);
+  line-height: var(--agentic-theme-text-xs-line, 1rem); white-space: normal;
+}
+.agentic-ribbon-button[data-ribbon-size="large"] > .agentic-icon:first-child { inline-size: calc(1.5 * var(--agentic-icon-size-default)); block-size: calc(1.5 * var(--agentic-icon-size-default)); }
+.agentic-ribbon-button[aria-pressed="true"] { color: var(--agentic-control-selected-foreground); background: var(--agentic-control-selected-background); }
+.agentic-ribbon-split { display: inline-flex; align-items: stretch; }
+.agentic-ribbon-split[data-ribbon-size="large"] { flex-direction: column; }
+.agentic-ribbon-split[data-ribbon-size="large"] > .agentic-ribbon-button { flex: 1; }
+.agentic-ribbon-more { min-inline-size: 0; padding-inline: calc(var(--agentic-control-padding-block) / 2); }
+/* The bar under a color command shows the color it would apply. */
+.agentic-ribbon-button[data-ribbon-color] { box-shadow: inset 0 calc(-1 * var(--agentic-control-padding-block)) 0 calc(-1 * var(--agentic-control-border-width)) var(--agentic-ribbon-color); }
+.agentic-ribbon-select[data-ribbon-width="narrow"] { inline-size: 4rem; }
+.agentic-ribbon-select[data-ribbon-width="medium"] { inline-size: 8rem; }
+.agentic-ribbon-check { display: inline-flex; align-items: center; gap: var(--agentic-control-padding-block); min-block-size: var(--agentic-control-height); padding-inline: var(--agentic-control-padding-block); white-space: nowrap; cursor: pointer; }
+.agentic-ribbon :is(.agentic-ribbon-button, .agentic-ribbon-more, .agentic-ribbon-fold):focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus); outline-offset: calc(-1 * var(--agentic-control-focus-width)); }
+.agentic-ribbon :is(.agentic-ribbon-button, .agentic-ribbon-more):disabled { opacity: .5; cursor: not-allowed; }
+/* Finger-sized controls in three rows would fill a phone, so there each group becomes one row. */
+@media (pointer: coarse), (max-width: 768px) {
+  .agentic-ribbon-stack { flex-direction: row; align-items: center; }
+  .agentic-ribbon-button[data-ribbon-size="large"], .agentic-ribbon-split[data-ribbon-size="large"] { flex-direction: row; max-inline-size: none; white-space: nowrap; }
+  .agentic-ribbon-group { grid-template-rows: 1fr; }
+  .agentic-ribbon-group-label { display: none; }
+}
+@media (forced-colors: active) {
+  .agentic-ribbon-button[aria-pressed="true"] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .agentic-ribbon-button[data-ribbon-color] { border-block-end: var(--agentic-control-padding-block) solid var(--agentic-ribbon-color); forced-color-adjust: none; color: ButtonText; }
+}

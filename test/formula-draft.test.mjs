@@ -23,7 +23,7 @@ test('incomplete drafts give caret-local help before the expression can calculat
   assert.equal(inspectFormulaDraft(draft, draft.indexOf('C3')).functionName, 'SUM');
 });
 test('literals, unsupported calls, invalid ranges and oversized drafts do not mark cells', () => {
-  for (const draft of ["'=B2", 'A1', '=7e-3', '=IPMT(B1)', '=Q1', '=A33', '=SUM(C2:A4)',
+  for (const draft of ["'=B2", 'A1', '=7e-3', '=NOSUCH(B1)', '=Q1', '=A33', '=SUM(C2:A4)',
     '=SUM(A1:Q1)', '=A1+' + ' '.repeat(LIMITS.formulaBytes), '=A1' + '+1'.repeat(LIMITS.tokens)]) {
     assert.deepEqual(inspectFormulaDraft(draft), { references: [], functionName: null }, draft);
   }

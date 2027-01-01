@@ -1,6 +1,5 @@
 import { addressOf, requireValue } from './schema.mjs';
-import { OFFICE_LIMITS, mapFormulaReferences, parseA1Range, parseA1Ref, shiftRangeText } from './formula-parser.mjs';
-import { shiftFormulaTokens } from './formula-engine.mjs';
+import { OFFICE_LIMITS, mapFormulaReferences, parseA1Range, parseA1Ref, shiftFormulaTokens, shiftRangeText, shiftSpan } from './formula-parser.mjs';
 
 const CELL_MAPS = ['cells', 'styles', 'hyperlinks', 'notes', 'sparklines'];
 const mapStrings = (value, map) => typeof value === 'string' ? map(value) : Array.isArray(value) ? value.map(item => mapStrings(item, map))
@@ -38,12 +37,23 @@ function remapWorkbookReferences(book, sheet, map) {
   mapLiveBindings(book, (key, range) => isSheet(key) ? { sheet: key, range: map(range) ?? '#REF!' } : null);
 }
 
-/** Insert (`delta` > 0) or delete (`delta` < 0) rows or columns, keeping every reference on the same data. */
-export function structuralEdit(book, sheet, axis, index, delta) {
+/** Each sheet keeps its sizes, hidden lines and outline levels by line number. */
+const LINE_MAPS = { row: ['rowHeights', 'rowLevels'], col: ['columnWidths', 'columnLevels'] }, HIDDEN = { row: 'hiddenRows', col: 'hiddenColumns' }, BREAKS = { row: 'rowBreaks', col: 'columnBreaks' };
+
+/**
+ * Insert (`delta` > 0) or delete (`delta` < 0) rows or columns, keeping every reference on the same data.
+ * With `band`, only the cells in those columns (or rows) move, as when cells are inserted rather than whole lines.
+ */
+export function structuralEdit(book, sheet, axis, index, delta, band = null) {
   const size = axis === 'row' ? 'rows' : 'columns', at = Math.max(0, Math.trunc(index ?? 0));
-  const shift = text => shiftRangeText(text, axis, at, delta), shiftKeys = map => Object.fromEntries(Object.entries(map || {}).flatMap(([key, value]) => { const next = shift(key); return next ? [[next, value]] : []; }));
+  const inBand = text => { const r = parseA1Range(text); return !r || (axis === 'row' ? r.startCol >= band.first && r.endCol <= band.last : r.startRow >= band.first && r.endRow <= band.last); };
+  const shift = text => band && !inBand(text) ? text : shiftRangeText(text, axis, at, delta), shiftKeys = map => Object.fromEntries(Object.entries(map || {}).flatMap(([key, value]) => { const next = shift(key); return next ? [[next, value]] : []; }));
   if (delta > 0) requireValue(Object.keys(sheet.cells).every(shift), 'LIMIT', `Inserting here would push cells past the worksheet's ${OFFICE_LIMITS[size]} ${size}`);
-  sheet[size] = Math.min(OFFICE_LIMITS[size], Math.max(1, sheet[size] + delta));
+  if (band) {
+    const split = (sheet.merges || []).some(({ start, end }) => { const r = parseA1Range(`${start}:${end}`), [low, high, from] = axis === 'row' ? [r.startCol, r.endCol, r.endRow] : [r.startRow, r.endRow, r.endCol]; return from >= at && low <= band.last && high >= band.first && (low < band.first || high > band.last); });
+    requireValue(!split, 'INVALID', 'This would split a merged cell. Unmerge it first.');
+    if (delta > 0) sheet[size] = Math.min(OFFICE_LIMITS[size], sheet[size] + delta);
+  } else sheet[size] = Math.min(OFFICE_LIMITS[size], Math.max(1, sheet[size] + delta));
   for (const key of [...CELL_MAPS, 'validations']) sheet[key] = shiftKeys(sheet[key]);
   const shiftRanges = list => (list || []).flatMap(item => { const range = shift(item.range || 'A1'); return range ? [{ ...item, range }] : []; });
   sheet.conditionalRules = shiftRanges(sheet.conditionalRules); sheet.charts = shiftRanges(sheet.charts);
@@ -53,16 +63,18 @@ export function structuralEdit(book, sheet, axis, index, delta) {
     const [start, end] = range.split(':'); return start === end ? [] : [{ start, end }];
   });
   if (sheet.filter) { const range = shift(sheet.filter.range); sheet.filter = range ? { ...sheet.filter, range } : null; }
-  if (axis === 'col') {
-    const shiftIndex = map => Object.fromEntries(Object.entries(map || {}).flatMap(([key, value]) => {
-      const column = /^\d+$/.test(key) ? +key : parseA1Ref(`${key}1`)?.column, next = column === undefined ? null : shift(addressOf(0, column));
-      return next ? [[parseA1Ref(next).column, value]] : [];
-    }));
-    sheet.columnWidths = shiftIndex(sheet.columnWidths);
-    if (sheet.filter) sheet.filter.predicates = shiftIndex(sheet.filter.predicates);
+  if (!band) {
+    const line = key => { const number = /^\d+$/.test(key) ? +key : axis === 'col' ? parseA1Ref(`${key}1`)?.column : undefined, next = number === undefined ? null : shiftSpan(number, number, at, delta); return next && next[0] < OFFICE_LIMITS[size] ? next[0] : null; };
+    const shiftIndex = map => Object.fromEntries(Object.entries(map || {}).flatMap(([key, value]) => { const next = line(key); return next === null ? [] : [[next, value]]; }));
+    const shiftList = list => (list || []).map(line).filter(next => next !== null);
+    for (const key of LINE_MAPS[axis]) sheet[key] = shiftIndex(sheet[key]);
+    sheet[HIDDEN[axis]] = shiftList(sheet[HIDDEN[axis]]);
+    if (sheet.page?.[BREAKS[axis]]) sheet.page[BREAKS[axis]] = shiftList(sheet.page[BREAKS[axis]]);
+    if (sheet.page?.printArea) sheet.page.printArea = shift(sheet.page.printArea);
+    if (axis === 'col' && sheet.filter) sheet.filter.predicates = shiftIndex(sheet.filter.predicates);
   }
   remapWorkbookReferences(book, sheet, shift);
-  rewriteFormulas(book, (formula, owner) => shiftFormulaTokens(formula, { sheetName: sheet.name, currentSheet: owner.name, axis, index: at, delta }));
+  rewriteFormulas(book, (formula, owner) => shiftFormulaTokens(formula, { sheetName: sheet.name, currentSheet: owner.name, axis, index: at, delta, band }));
 }
 
 /** Move cells within a worksheet. Formulas, names and bindings that point inside the moved range follow it. */

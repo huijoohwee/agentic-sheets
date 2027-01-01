@@ -1,0 +1,35 @@
+@import "./action.css";
+
+.agentic-dialog-shell {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(90vw, 28rem);
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  color: var(--agentic-base-text-primary, var(--agentic-panel-foreground));
+  background: var(--agentic-base-surface, var(--agentic-panel-background));
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-panel-radius);
+  box-shadow: var(--agentic-overlay-shadow);
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
+}
+/* Room for a picture or a table beside its controls. */
+.agentic-dialog-shell[data-size="medium"] { width: min(92vw, 45rem); }
+.agentic-dialog-shell[data-size="wide"] { width: min(96vw, 72rem); max-block-size: 94dvh; }
+.agentic-dialog-shell::backdrop { background: rgb(0 0 0 / .6); }
+.agentic-dialog-shell__header { display: flex; align-items: center; justify-content: space-between; }
+.agentic-dialog-shell__title { margin: 0; font: inherit; font-weight: var(--agentic-heading-weight); }
+.agentic-dialog-shell__content { min-inline-size: 0; padding-block: var(--agentic-panel-gap); }
+:where(.agentic-dialog-shell__content) > :where(:first-child) { margin-block-start: 0; }
+:where(.agentic-dialog-shell__content) > :where(:last-child) { margin-block-end: 0; }
+.agentic-dialog-shell__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--agentic-control-padding-inline); }
+.agentic-dialog-icon { display: inline-flex; flex: none; }
+.agentic-dialog-icon > .agentic-icon { inline-size: var(--agentic-icon-size-default); block-size: var(--agentic-icon-size-default); }
+/* A dialog asks for a decision, so its actions keep the touch height on every pointer. */
+.agentic-dialog-shell__footer > .agentic-action { min-block-size: var(--agentic-control-height-touch); }
+/* Fields in a dialog sit one under another, with short pairs side by side when there is room. */
+.agentic-dialog-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--agentic-panel-gap); }
+.agentic-dialog-form > :is(p, [data-wide], .agentic-field:has(> :is(textarea, [type="checkbox"]))) { grid-column: 1 / -1; margin: 0; }

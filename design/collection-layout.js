@@ -361,42 +361,56 @@ export function createFrozenPanes(table) {
   };
 }
 
-/** A column edge that resizes by pointer or arrow keys. The host owns the width, and `onReset` handles a double-click. */
-export function createColumnResizeHandle(doc, { label, width, min = 48, max = 640, step = 16, tabIndex = 0, onPreview, onCommit, onReset }) {
-  if (!label || typeof label !== 'string' || ![width, min, max, step].every(Number.isFinite) || min > max
-    || typeof onPreview !== 'function' || typeof onCommit !== 'function') throw new TypeError('Invalid column resize binding');
-  const element = doc.createElement('button');
-  element.type = 'button'; element.className = 'agentic-column-resize-handle'; element.tabIndex = tabIndex;
-  element.setAttribute('role', 'separator'); element.setAttribute('aria-orientation', 'vertical'); element.setAttribute('aria-label', label);
+/**
+ * One draggable edge. Columns and rows share its drag, keyboard and reset behaviour and differ only in direction.
+ * `size` is the current width or height in pixels.
+ */
+function createResizeHandle(doc, axis, { label, size, min, max, step = 16, tabIndex = 0, onPreview, onCommit, onReset }) {
+  if (!label || typeof label !== 'string' || ![size, min, max, step].every(Number.isFinite) || min > max
+    || typeof onPreview !== 'function' || typeof onCommit !== 'function') throw new TypeError(`Invalid ${axis} resize binding`);
+  const element = doc.createElement('button'), column = axis === 'column', [less, more] = column ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+  element.type = 'button'; element.className = `agentic-${axis}-resize-handle`; element.tabIndex = tabIndex;
+  element.setAttribute('role', 'separator'); element.setAttribute('aria-orientation', column ? 'vertical' : 'horizontal'); element.setAttribute('aria-label', label);
   element.setAttribute('aria-valuemin', String(min)); element.setAttribute('aria-valuemax', String(max));
   let current, drag = null;
-  const setWidth = value => { current = Math.round(Math.max(min, Math.min(max, value))); element.setAttribute('aria-valuenow', String(current)); return current; };
-  const sign = () => doc.defaultView.getComputedStyle(element).direction === 'rtl' ? -1 : 1;
-  setWidth(width);
+  const setSize = value => { current = Math.round(Math.max(min, Math.min(max, value))); element.setAttribute('aria-valuenow', String(current)); return current; };
+  const sign = () => column && doc.defaultView.getComputedStyle(element).direction === 'rtl' ? -1 : 1, at = event => column ? event.clientX : event.clientY;
+  setSize(size);
   element.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     event.preventDefault(); event.stopPropagation();
-    drag = { x: event.clientX, width: current, sign: sign() };
+    drag = { from: at(event), size: current, sign: sign() };
     element.setPointerCapture(event.pointerId); element.setAttribute('data-agentic-resizing', '');
   });
-  element.addEventListener('pointermove', event => { if (drag) onPreview(setWidth(drag.width + (event.clientX - drag.x) * drag.sign)); });
+  element.addEventListener('pointermove', event => { if (drag) onPreview(setSize(drag.size + (at(event) - drag.from) * drag.sign)); });
   const finish = commit => {
     if (!drag) return;
-    const before = drag.width; drag = null; element.removeAttribute('data-agentic-resizing');
-    if (!commit) onPreview(setWidth(before)); else if (current !== before) onCommit(current);
+    const before = drag.size; drag = null; element.removeAttribute('data-agentic-resizing');
+    if (!commit) onPreview(setSize(before)); else if (current !== before) onCommit(current);
   };
   element.addEventListener('pointerup', () => finish(true));
   element.addEventListener('pointercancel', () => finish(false));
   element.addEventListener('keydown', event => {
     if (event.key === 'Escape' && drag) { event.preventDefault(); event.stopPropagation(); finish(false); return; }
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.key !== less && event.key !== more) return;
     event.preventDefault(); event.stopPropagation();
-    onCommit(setWidth(current + (event.key === 'ArrowRight' ? step : -step) * sign()));
+    onCommit(setSize(current + (event.key === more ? step : -step) * sign()));
   });
   element.addEventListener('dblclick', event => { event.stopPropagation(); onReset?.(); });
   // A click on the edge must not also activate the heading it sits on.
   element.addEventListener('click', event => event.stopPropagation());
-  return { element, setWidth, destroy() { drag = null; element.remove(); } };
+  // A host that paints late sends back an older size during a drag. The pointer wins until it is released.
+  return { element, setSize: value => drag ? current : setSize(value), destroy() { drag = null; element.remove(); } };
+}
+/** A column edge that resizes by pointer or arrow keys. The host owns the width, and `onReset` handles a double-click. */
+export function createColumnResizeHandle(doc, { width, min = 48, max = 640, ...options }) {
+  const { element, setSize, destroy } = createResizeHandle(doc, 'column', { ...options, size: width, min, max });
+  return { element, setWidth: setSize, destroy };
+}
+/** The edge under a row heading. It works like a column edge, with Up and Down. */
+export function createRowResizeHandle(doc, { height, min = 16, max = 400, step = 4, ...options }) {
+  const { element, setSize, destroy } = createResizeHandle(doc, 'row', { ...options, size: height, min, max, step });
+  return { element, setHeight: setSize, destroy };
 }
 
 /**

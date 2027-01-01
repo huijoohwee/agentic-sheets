@@ -188,6 +188,7 @@ table[data-agentic-table-fit="container"] {
 }
 .agentic-collection-preview {
   position: relative;
+  box-sizing: border-box;
   inline-size: 100%;
   aspect-ratio: 7 / 5;
   padding: 2px;
@@ -255,28 +256,39 @@ table[data-agentic-table-fit="container"] {
   z-index: 2;
 }
 .agentic-table-frame [data-agentic-table-frozen="both"][data-agentic-table-frozen] { z-index: 3; }
-/* A column edge that can be dragged or moved with the arrow keys. */
-.agentic-column-resize-handle {
+/* A column or row edge that can be dragged or moved with the arrow keys. */
+:is(.agentic-column-resize-handle, .agentic-row-resize-handle) {
   position: absolute;
-  inset-block: 0;
+  inset-block-end: 0;
   inset-inline-end: 0;
   z-index: 1;
   box-sizing: border-box;
-  inline-size: var(--agentic-control-padding-inline);
+  min-inline-size: 0;
+  min-block-size: 0;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-inline-end: var(--agentic-control-focus-width) solid transparent;
+  border: 0 solid transparent;
   background: transparent;
-  cursor: col-resize;
   touch-action: none;
 }
-.agentic-column-resize-handle:is(:hover, :focus-visible, [data-agentic-resizing]) {
-  border-inline-end-color: var(--agentic-control-selected-foreground);
+.agentic-column-resize-handle {
+  inset-block-start: 0;
+  inline-size: var(--agentic-control-padding-inline);
+  border-inline-end-width: var(--agentic-control-focus-width);
+  cursor: col-resize;
+}
+.agentic-row-resize-handle {
+  inset-inline-start: 0;
+  block-size: var(--agentic-control-padding-block);
+  border-block-end-width: var(--agentic-control-focus-width);
+  cursor: row-resize;
+}
+:is(.agentic-column-resize-handle, .agentic-row-resize-handle):is(:hover, :focus-visible, [data-agentic-resizing]) {
+  border-color: var(--agentic-control-selected-foreground);
   outline: none;
 }
 @media (forced-colors: active) {
-  .agentic-column-resize-handle:is(:hover, :focus-visible, [data-agentic-resizing]) { border-inline-end-color: Highlight; }
+  :is(.agentic-column-resize-handle, .agentic-row-resize-handle):is(:hover, :focus-visible, [data-agentic-resizing]) { border-color: Highlight; }
 }
 /* Plain and grid cells line up with their column headings. A cell or row with a host class keeps its own layout. */
 :where(table[data-agentic-table-fit]) { border-collapse: collapse; }

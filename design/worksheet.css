@@ -1,0 +1,29 @@
+/* Marks that turn a data table into a worksheet. Pinning, column edges and selection stay with the shared table and profile. */
+.agentic-grid-cell:has(> :is(.agentic-fill-handle, .agentic-grid-filter)) { position: relative; }
+.agentic-fill-handle {
+  position: absolute; inset-block-end: 0; inset-inline-end: 0; z-index: 2; box-sizing: border-box;
+  inline-size: var(--agentic-control-padding-inline); block-size: var(--agentic-control-padding-inline);
+  background: var(--agentic-control-selected-foreground); border: var(--agentic-control-border-width) solid var(--agentic-panel-background);
+  cursor: crosshair; touch-action: none;
+}
+/* The finger target is larger than the mark. */
+.agentic-fill-handle::before { content: ""; position: absolute; inset: calc(-1 * var(--agentic-control-padding-inline)); }
+.agentic-grid-cell[data-agentic-fill-target] { outline: var(--agentic-control-border-width) dashed var(--agentic-control-selected-foreground); outline-offset: calc(-1 * var(--agentic-control-border-width)); }
+.agentic-grid-filter {
+  position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 1; min-block-size: 0; margin-block: auto;
+  inline-size: 1.5rem; block-size: 1.5rem; padding: 0; background: var(--agentic-panel-background);
+}
+.agentic-grid-filter[data-active] { color: var(--agentic-control-selected-foreground); }
+.agentic-grid-filter > .agentic-icon { inline-size: var(--agentic-icon-size-compact); block-size: var(--agentic-icon-size-compact); }
+/* The headings of the selected rows and columns. */
+.agentic-table-frame th[data-agentic-heading-selected] { color: var(--agentic-control-selected-foreground); background: linear-gradient(var(--agentic-control-selected-background), var(--agentic-control-selected-background)) var(--agentic-panel-background); }
+/* A heading beside hidden rows or columns carries a double edge. */
+.agentic-table-frame th[data-agentic-hidden-after="column"] { border-inline-end: 3px double var(--agentic-control-selected-foreground); }
+.agentic-table-frame th[data-agentic-hidden-after="row"] { border-block-end: 3px double var(--agentic-control-selected-foreground); }
+/* The focus cell lights its whole row and column. */
+.agentic-grid-cell[data-agentic-focus-line] { background-image: linear-gradient(var(--agentic-control-hover-background), var(--agentic-control-hover-background)); }
+@media (pointer: coarse) { .agentic-fill-handle { inline-size: calc(2 * var(--agentic-control-padding-inline)); block-size: calc(2 * var(--agentic-control-padding-inline)); } }
+@media (forced-colors: active) {
+  .agentic-fill-handle { background: Highlight; border-color: Canvas; forced-color-adjust: none; }
+  .agentic-table-frame th[data-agentic-heading-selected] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+}

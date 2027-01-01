@@ -14,9 +14,9 @@ async function create(api, cells) {
   return result.workbook;
 }
 
-test('the canonical catalog is immutable and all 81 advertised examples calculate', async () => {
+test('the canonical catalog is immutable and all 187 advertised examples calculate', async () => {
   const entries = core.listFunctions();
-  assert.equal(entries.length, 81);
+  assert.equal(entries.length, 187);
   assert.deepEqual(JSON.parse(JSON.stringify(entries)), entries);
   for (const fn of entries) {
     for (const value of [fn, fn.arguments, ...fn.arguments, fn.example, fn.example.cells]) assert.ok(Object.isFrozen(value));
