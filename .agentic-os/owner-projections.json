@@ -449,5 +449,69 @@
     "owner": "agentic-design-system",
     "source": "site/slide-deck.js",
     "pin": "a9a812507f1e4ab6ed6668071f869a60a069d6c4"
+  },
+  "sheets/dist/command-dialogs.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/command-dialogs.mjs"
+  },
+  "sheets/dist/commands.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/commands.mjs"
+  },
+  "sheets/dist/conditional-format.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/conditional-format.mjs"
+  },
+  "sheets/dist/data-tools.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/data-tools.mjs"
+  },
+  "sheets/dist/document-panel.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/document-panel.mjs"
+  },
+  "sheets/dist/document.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/document.mjs"
+  },
+  "sheets/dist/exchange-layout.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/exchange-layout.mjs"
+  },
+  "sheets/dist/fill-series.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/fill-series.mjs"
+  },
+  "sheets/dist/formula-library.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/formula-library.mjs"
+  },
+  "sheets/dist/graph-document.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/graph-document.mjs"
+  },
+  "sheets/dist/grid-tools.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/grid-tools.mjs"
+  },
+  "sheets/dist/pivot.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/pivot.mjs"
+  },
+  "sheets/dist/print.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/print.mjs"
+  },
+  "sheets/dist/ribbon.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/ribbon.mjs"
+  },
+  "sheets/dist/sheet-commands.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/sheet-commands.mjs"
+  },
+  "sheets/dist/xml.mjs": {
+    "owner": "agentic-sheets",
+    "source": "sheets/xml.mjs"
   }
 }
