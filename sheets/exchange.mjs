@@ -4,10 +4,10 @@ import { OFFICE_CONTRACT, OFFICE_LIMITS, evaluateOfficeWorkbook, parseA1Range, p
 import { offsetFormulaReferences } from './formula-parser.mjs';
 import { withLayout } from './sheet-commands.mjs'; import { attr, elements, escapeXml, textOf, unescapeXml } from './xml.mjs';
 import { alignmentXml, extraConditionXml, fontName, fontXml, printNames, readAlignment, readExtraCondition, readFont, readSheetLayout, sheetLayoutXml, usualFont } from './exchange-layout.mjs';
-import { COLUMN_WIDTH, NUMFMT_CODES, applyOfficeCommand, bindLiveTokens, chartLayout, columnsToFit, createOfficeWorkbook, evaluateSheetView, tableFromRange, upgradeV1ToOffice } from './workbook-model.mjs';
+import { COLUMN_WIDTH, NUMFMT_CODES, applyOfficeCommand, chartLayout, columnsToFit, createOfficeWorkbook, evaluateSheetView, tableFromRange, upgradeV1ToOffice } from './workbook-model.mjs';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', CSV_MIME = 'text/csv;charset=utf-8';
+  CSV_MIME = 'text/csv;charset=utf-8';
 
 const ENC = new TextEncoder(), DEC = new TextDecoder(), DEFAULT_ISO = '1980-01-01T00:00:00Z', DOS_DATE = (1 << 5) | 1;
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -528,48 +528,6 @@ export function importWorkbookXlsx(bytes, { name = 'Imported Workbook', onSkippe
   }
   if (dropped.size) onDropped?.([...dropped].map(([one, { count, many }]) => plural(count, one, many)));
   return book;
-}
-
-function runsXml(line) {
-  const parts = String(line ?? '').split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).filter(Boolean);
-  return parts.length ? parts.map(t => t.startsWith('**') && t.endsWith('**') ? `<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escapeXml(t.slice(2, -2))}</w:t></w:r>`
-    : t.startsWith('*') && t.endsWith('*') ? `<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">${escapeXml(t.slice(1, -1))}</w:t></w:r>`
-    : t.startsWith('`') && t.endsWith('`') ? `<w:r><w:t xml:space="preserve">${escapeXml(t.slice(1, -1))}</w:t></w:r>`
-    : `<w:r><w:t xml:space="preserve">${escapeXml(t)}</w:t></w:r>`).join('') : '<w:r><w:t></w:t></w:r>';
-}
-
-export function exportDocumentDocx(docUnit, officeBook = null, evalResult = null, { createdAt = DEFAULT_ISO } = {}) {
-  const title = String(docUnit?.title || 'Office Document').trim();
-  const rendered = officeBook ? bindLiveTokens(docUnit?.markdown ?? docUnit?.content ?? '', officeBook, evalResult) : String(docUnit?.markdown ?? docUnit?.content ?? '');
-  const lines = rendered.replace(/\r\n?/g, '\n').split('\n'), blocks = [];
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim(); if (!t) continue;
-    if (t.startsWith('|') && t.endsWith('|') && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || '')) {
-      const splitRow = l => l.trim().slice(1, -1).split('|').map(c => c.trim()), rows = [splitRow(t)]; i += 2;
-      while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) rows.push(splitRow(lines[i++]));
-      i -= 1;
-      blocks.push(`<w:tbl>${rows.map(cs => `<w:tr>${cs.map(c => `<w:tc><w:p>${runsXml(c)}</w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`);
-      continue;
-    }
-    const hm = /^(#{1,6})\s+(.+)$/.exec(t), bm = /^(?:[-*•]|\d+[.)])\s+(.+)$/.exec(t);
-    if (hm) blocks.push(`<w:p><w:pPr><w:pStyle w:val="Heading${hm[1].length}"/></w:pPr>${runsXml(hm[2])}</w:p>`);
-    else blocks.push(`<w:p>${runsXml(bm ? '• ' + bm[1] : t)}</w:p>`);
-  }
-  return createStoreZip({
-    '[Content_Types].xml': contentTypes(ovr('/word/document.xml', 'wordprocessingml.document.main') + ovr('/word/styles.xml', 'wordprocessingml.styles')),
-    '_rels/.rels': rootRels('word/document.xml'),
-    'docProps/core.xml': coreProps(title, createdAt),
-    'word/_rels/document.xml.rels': relsDoc(relTag('rId1', `${OD}/relationships/styles`, 'styles.xml')),
-    'word/styles.xml': `${XML}<w:styles xmlns:w="${OML}/wordprocessingml/2006/main">${[1, 2, 3, 4, 5, 6].map(n => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:rPr><w:b/><w:sz w:val="${40 - n * 4}"/></w:rPr></w:style>`).join('')}</w:styles>`,
-    'word/document.xml': `${XML}<w:document xmlns:w="${OML}/wordprocessingml/2006/main"><w:body>${blocks.join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:body></w:document>`,
-  });
-}
-
-export function extractDocumentTextFromDocx(bytes) {
-  const entries = readStoreZipEntries(bytes), docXml = DEC.decode(entries.get('word/document.xml') || new Uint8Array());
-  const title = unescapeXml(/<dc:title>([\s\S]*?)<\/dc:title>/.exec(DEC.decode(entries.get('docProps/core.xml') || new Uint8Array()))?.[1] || '');
-  const paragraphs = [...docXml.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g)].map(([, p]) => [...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m => unescapeXml(m[1])).join('')).filter(Boolean);
-  return { title, paragraphs };
 }
 
 export function exportSheetCsv(inputBook, sheetId = null, { useDisplay = false } = {}) {

@@ -22,7 +22,7 @@ const localNames = {
   commandRibbon: 'command-ribbon.js', dialog: 'dialog.js', dialogShell: 'dialog-shell.js', action: 'action.js', field: 'field.js',
   worksheet: 'worksheet.js', zoomControl: 'zoom-control.js', popoverStyles: 'popover-surface.css', actionStyles: 'action.css',
   fieldStyles: 'field.css', dialogStyles: 'dialog-shell.css', richTextStyles: 'rich-text.css', commandRibbonStyles: 'command-ribbon.css',
-  worksheetStyles: 'worksheet.css',
+  worksheetStyles: 'worksheet.css', documentReview: 'document-review.js', documentReviewStyles: 'document-review.css',
 };
 
 // Pure verifier: localAsset(name) -> Buffer of the vendored file; ownerBlob(path, revision) -> Buffer.

@@ -17,6 +17,7 @@
     "./csv": "./sheets/csv.mjs",
     "./exchange": "./sheets/exchange.mjs",
     "./presentation": "./sheets/presentation.mjs",
+    "./document": "./sheets/document.mjs",
     "./storage": "./sheets/storage.mjs"
   },
   "scripts": {

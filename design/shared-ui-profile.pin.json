@@ -186,5 +186,15 @@
     "sourcePath": "site/dialog-shell.js",
     "sha256": "sha256:d3e18a9c58e93396546c61da12196f03d2b62f9ab717ce8aabb692d1e159c296",
     "registryRevision": "4ec051a0260422c341a89b9c2ee312309357c695"
+  },
+  "documentReview": {
+    "sourcePath": "site/document-review.js",
+    "sha256": "sha256:561645a6c8296a14f10d701cfc69f732193dbe50dcb7ae57a7c332e9df95e4ed",
+    "registryRevision": "4ec051a0260422c341a89b9c2ee312309357c695"
+  },
+  "documentReviewStyles": {
+    "sourcePath": "site/document-review.css",
+    "sha256": "sha256:6a83e69ef222a3d0f1bd8225884a960ea44edbff9dc43c2a2bb4f1238a3d874a",
+    "registryRevision": "4ec051a0260422c341a89b9c2ee312309357c695"
   }
 }

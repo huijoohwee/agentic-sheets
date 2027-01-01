@@ -14,7 +14,7 @@ With the dev server running and Playwright available, run `node test-browser/for
 
 Import `agentic-sheets` for the `v1` single-sheet core (`CONTRACT`, `executeWorkbook`, `calculate`). The `v2` Office Suite engine has its own entries, so the core stays small. Import `agentic-sheets/model` for workbooks and commands (`OFFICE_CONTRACT`, `createOfficeWorkbook`, `createRichSampleOfficeWorkbook`, `applyOfficeCommand`, `undoOffice`, `redoOffice`, `evaluateSheetView`) and `agentic-sheets/formula-engine` for calculation (`evaluateOfficeWorkbook`, `listOfficeFunctions`, `summarizeSelectionRange`).
 
-Import `agentic-sheets/storage` for IndexedDB persistence (`createSheetsStore`), `agentic-sheets/facade` for fluent workbook automation (`createWorkbookFacade`), and `agentic-sheets/exchange` for deterministic OOXML/CSV import and export (`exportWorkbookXlsx`, `importWorkbookXlsx`, `exportDocumentDocx`, `exportSheetCsv`, `importSheetCsv`). For slides, import `layoutPresentation`, `renderPresentationSlide` and `exportPresentationPptx` from `agentic-sheets/presentation`, and pass `layoutPresentation` to `createWorkbookFacade` when you need its slide checks.
+Import `agentic-sheets/storage` for IndexedDB persistence (`createSheetsStore`), `agentic-sheets/facade` for fluent workbook automation (`createWorkbookFacade`), and `agentic-sheets/exchange` for deterministic OOXML/CSV import and export (`exportWorkbookXlsx`, `importWorkbookXlsx`, `exportSheetCsv`, `importSheetCsv`). For Word files, import `exportDocumentDocx`, `importDocumentDocx` and `trackMarkdownEdit` from `agentic-sheets/document`. For slides, import `layoutPresentation`, `renderPresentationSlide` and `exportPresentationPptx` from `agentic-sheets/presentation`, and pass `layoutPresentation` to `createWorkbookFacade` when you need its slide checks.
 
 ```js
 import { CONTRACT, executeWorkbook, calculate } from 'agentic-sheets';
@@ -61,7 +61,7 @@ The workbook fills the window: a ribbon, the formula bar, the grid, worksheet ta
   - **Functions**: Browse and filter `listFunctions()` and `listOfficeFunctions()` across Math, Statistical, Logical, Lookup, Text, Date, Financial, Information and Engineering categories with one-click formula insertion.
   - **Comments & File**: Comments on the selected cell, sharing with a read-only review tool, restoring a snapshot, and the workbook's keys, limits and identity. Opening and saving `.xlsx` and `.csv` files is on the File tab.
   - **Tables**: Promote worksheet ranges to typed relational tables rendered through the pinned `agentic-base` `mountDataView` (`Table`, `Multi-dimensional`, `Kanban`, and `Calendar` layouts) with `createRecordRelation` foreign-key lookups. Search a table, filter it by a column's value, sort it by any column and choose which column forms the board. Amounts such as `$1,200` sort by value. A table with a column of `YYYY-MM-DD` dates also offers a calendar. Choose the start column and, for records that span several days, an end column. The calendar is read-only and lists records with no date separately. These choices are saved with the table as `view`, follow Undo, and are not written to `.xlsx`; the search text is not saved. The summary covers the records shown. Summarize a table by any column, optionally split across another, as a sum, count, average, minimum or maximum with totals. Grouping comes from the Base query, and a column is summed only when all its amounts share one unit.
-  - **Documents**: Edit and preview Markdown documents with live `{{A1}}` and `{{Sheet!B2}}` workbook cell bindings, `H1..H6` Document Outline navigation, Find & Replace, threaded comments, and `.docx` export.
+  - **Documents**: Edit Markdown documents with live `{{A1}}` and `{{Sheet!B2}}` workbook cell bindings beside the page that Word will show. Open and export `.docx` files with headings, nested and checked lists, merged cells, pictures, links, footnotes, page breaks, a table of contents, headers, footers and page numbers. Turn on **Track changes** to keep old words until someone accepts or rejects them, one at a time or all at once. Comments and their replies go into the file. The preview, the changes and the file come from the pinned `agentic-graph` document engine, `sheets/graph-document.mjs`, which downloads when the tab first opens and then works offline.
   - **Slides**: Navigate `1 / N` presentation decks with live cell bindings, a CSP-safe `960×540` SVG viewport, automated visual Slide Layout Lint (`off_stage`, `element_overlap`, `text_overflow`, `dense_bullets`, `empty_slide`), speaker notes, and `.pptx` export. The preview, the checks and the file share one layout from the pinned `agentic-graph` slide writer, `sheets/graph-slides.mjs`. It downloads with the first workbook that has a deck and then works offline.
   - **Read-only review** — Open an isolated copy, select a range and choose **Share selected values and formulas for read-only review** under Format, Rules & Exchange. A browser with WebMCP registration and abort-signal support exposes only the approved coordinates and cells. Read `sheets_get_workbook`, then pass its exact `workbookId`, `revision`, `sheetId` and `range` to `sheets_read_range`. Selection is fixed until you stop sharing, edit or replace the workbook, or leave. Formulas and their calculated values may disclose dependencies. Only share reviewed copies. The local editing facade stays in the trusted page. For headless use, expose only `facade.openReview(scope).tools` and call the handle's `revoke()` when done.
   - **Skills & Commands**: Browse the pinned Agentic OS invocation catalog alongside an interactive `window.__agenticSheetsFacade` / WebMCP tool runner.
@@ -96,6 +96,24 @@ const reopened = importWorkbookXlsx(await openArchive(bytes), { onDropped: list 
 ```
 
 Opening a CSV file never changes an ID. A value becomes a number only when the number says the same thing, so `018956`, `+6591234567`, `1E5` and IDs past 15 digits stay text. Text that starts with `=` stays text too.
+
+### Word files
+
+`agentic-sheets/document` is the one place that reads and writes `.docx` here, and it uses the engine from `agentic-graph`. Page settings sit in the document's header:
+
+```yaml
+---
+title: Quarterly review
+document:
+  header: Quarterly review
+  footer: Page {page} of {pages}
+  size: A4
+  orientation: landscape
+  margins: narrow
+---
+```
+
+A tracked change is a plain `<ins>` or `<del>` element with an optional `data-author` and `datetime`. Text boxes, charts and equations stay in the Word file; opening one names what was left behind.
 
 ### Literal interchange
 

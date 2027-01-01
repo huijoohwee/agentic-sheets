@@ -1,0 +1,39 @@
+@import "./action.css";
+
+/* Tracked changes. The line under or through the words carries the meaning, so color is never the only sign. */
+[data-agentic-change] { text-underline-offset: .15em; }
+[data-agentic-change="insert"] { color: var(--agentic-intent-success-text); background: var(--agentic-intent-success-bg); text-decoration-line: underline; }
+[data-agentic-change="delete"] { color: var(--agentic-intent-danger-text); background: var(--agentic-intent-danger-bg); text-decoration-line: line-through; }
+[data-agentic-change][data-agentic-current] { outline: var(--agentic-control-border-width) solid currentColor; outline-offset: 1px; }
+
+/* Words that carry a comment. Its text is in the title and in the host's own list. */
+[data-agentic-comment] { background: var(--agentic-intent-primary-bg); text-decoration: underline dotted; text-underline-offset: .2em; }
+[data-agentic-comment="resolved"] { background: none; }
+
+.agentic-review-bar {
+  box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); min-inline-size: 0;
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  color: var(--agentic-panel-foreground); background: var(--agentic-panel-background); border-block-end: var(--agentic-panel-border);
+}
+.agentic-review-bar > .agentic-action[aria-pressed="true"] { color: var(--agentic-control-selected-foreground); background: var(--agentic-control-selected-background); }
+.agentic-review-status { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.agentic-review-bar[data-empty] > .agentic-review-status { color: var(--agentic-text-subtle); }
+.agentic-review-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--agentic-control-padding-block); }
+
+/* One sheet of paper with its header and footer. The host sets the paper width, and the sheet never grows past its frame. */
+.agentic-document-page {
+  box-sizing: border-box; inline-size: 100%; max-inline-size: var(--agentic-document-page-width, 51rem); min-inline-size: 0; margin-inline: auto; line-height: 1.5;
+  padding: clamp(1rem, 8%, 6rem) clamp(1rem, 11%, 6rem); overflow-wrap: anywhere;
+  color: var(--agentic-panel-foreground); background: var(--agentic-panel-background); border: var(--agentic-panel-border); box-shadow: var(--agentic-overlay-shadow);
+}
+.agentic-document-page :is(h1, h2, h3, h4, h5, h6) { line-height: 1.25; }
+.agentic-document-page img { max-inline-size: 100%; block-size: auto; }
+.agentic-document-page-edge { color: var(--agentic-text-subtle); font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem); }
+.agentic-document-page-edge[data-edge="header"] { margin-block-end: var(--agentic-panel-gap); }
+.agentic-document-page-edge[data-edge="footer"] { margin-block-start: var(--agentic-panel-gap); text-align: center; }
+
+@media (forced-colors: active) {
+  [data-agentic-change] { color: CanvasText; background: Canvas; }
+  .agentic-review-bar > .agentic-action[aria-pressed="true"] { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+}
+@media print { .agentic-review-bar { display: none; } .agentic-document-page { border: 0; box-shadow: none; padding: 0; } }

@@ -7,8 +7,9 @@ const root = fileURLToPath(new URL('..', import.meta.url)), output = resolve(roo
 const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
 const packedModules = ['formula-library.mjs', 'sheet-commands.mjs', 'conditional-format.mjs', 'pivot.mjs', 'xml.mjs', 'exchange-layout.mjs', 'ribbon.mjs', 'grid-tools.mjs', 'commands.mjs', 'fill-series.mjs', 'formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'table-view.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
-// Slides, and the tools behind less used commands, are not part of the offline install: the service worker fetches and keeps them on first use.
-const onDemandModules = ['presentation.mjs', 'graph-slides.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs'];
+// Slides, documents, and the tools behind less used commands, are not part of the offline install: the service worker fetches and keeps them on first use.
+const onDemandModules = ['presentation.mjs', 'graph-slides.mjs', 'document-panel.mjs', 'document.mjs', 'graph-document.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs'];
+const onDemandOwned = ['documentReview', 'documentReviewStyles'];
 // Shared styles for the ribbon, its palette, dialogs and the worksheet, in cascade order.
 const surfaceStyles = ['popoverStyles', 'actionStyles', 'fieldStyles', 'dialogStyles', 'richTextStyles', 'commandRibbonStyles', 'worksheetStyles'];
 const surfaceScripts = ['dropdownMenu', 'hoverText', 'color', 'commandMenu', 'commandRibbon', 'dialog', 'dialogShell', 'action', 'field', 'worksheet', 'zoomControl'];
@@ -25,9 +26,11 @@ export async function buildSheetsArtifact() {
   const profile = await input(profilePath);
   if (`sha256:${digest(profile)}` !== pin.profile.projectionSha256) throw new Error('Design System profile digest mismatch');
   files.set('shared-ui-profile.css', profile);
-  const slides = JSON.parse(await input('design/graph-slides.pin.json'));
-  if (slides.repository !== 'github.com/huijoohwee/agentic-graph' || !/^[a-f0-9]{40}$/.test(slides.revision) || digest(await readFile(join(root, 'sheets/graph-slides.mjs'))) !== slides.sha256)
-    throw new Error('Slide writer digest mismatch');
+  for (const name of ['graph-slides', 'graph-document']) {
+    const owner = JSON.parse(await input(`design/${name}.pin.json`));
+    if (owner.repository !== 'github.com/huijoohwee/agentic-graph' || !/^[a-f0-9]{40}$/.test(owner.revision) || digest(await readFile(join(root, `sheets/${name}.mjs`))) !== owner.sha256)
+      throw new Error(`Pinned Graph module digest mismatch: ${name}`);
+  }
   async function ownedAsset(key, name) {
     const bytes = await input('design/' + name);
     if ('sha256:' + digest(bytes) !== pin[key].sha256) throw new Error('Design System asset digest mismatch: ' + name);
@@ -168,6 +171,11 @@ export async function buildSheetsArtifact() {
     (onDemandModules.includes(name) ? onDemandDigests : packedDigests)[name] = digest(raw);
     files.set(name, raw); files.set(name + '.gz', compressed);
   }
+  for (const key of onDemandOwned) {
+    const name = pin[key].sourcePath.slice(5), raw = await ownedAsset(key, name), compressed = Buffer.from(gzipSync(raw, { level: 9 }));
+    compressed[9] = 255; onDemandDigests[name] = digest(raw);
+    files.set(name, raw); files.set(name + '.gz', compressed);
+  }
   const worker = await input('sheets/sw.js');
   inputs.sort((a, b) => a.path.localeCompare(b.path));
   const sourceDigest = digest(JSON.stringify(inputs));
@@ -176,7 +184,7 @@ export async function buildSheetsArtifact() {
   const inventory = [...files].sort(([a], [b]) => a.localeCompare(b)).map(([path, bytes]) => ({ path, bytes: bytes.length, sha256: digest(bytes) }));
   for (const entry of inventory) if (!entry.bytes || entry.bytes >= 500000) throw new Error(`Artifact chunk cap: ${entry.path}`);
   const totalBytes = inventory.reduce((sum, entry) => sum + entry.bytes, 0);
-  const packedNames = [...names, ...packedBuilt, ...packedModules, ...onDemandModules.flatMap(name => [name, name + '.gz'])];
+  const packedNames = [...names, ...packedBuilt, ...packedModules, ...Object.keys(onDemandDigests).flatMap(name => [name, name + '.gz'])];
   const installAssetBytes = totalBytes - packedNames.reduce((sum, name) => sum + files.get(name).length, 0);
   const artifact = { schema: 'sheets/artifact/v1', contract: 'sheets/workbook/v1', sourceDigest,
     designSystem: { revision: pin.profile.registryRevision, profileSource: pin.profile.sourceRevision, profileSha256: digest(profile), licenseSha256: digest(designLicense) },
