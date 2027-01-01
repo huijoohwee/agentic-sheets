@@ -60,12 +60,12 @@
   font-family: var(--agentic-font-sans); font-weight: var(--agentic-heading-weight);
   color: var(--agentic-panel-foreground);
 }
-:where([data-agentic-heading-scale]) :where(h1), h1.agentic-action-heading { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
-:where([data-agentic-heading-scale]) :where(h2), h2.agentic-action-heading { font-size: var(--agentic-heading-2-size); line-height: var(--agentic-heading-2-line); }
-:where([data-agentic-heading-scale]) :where(h3), h3.agentic-action-heading { font-size: var(--agentic-heading-3-size); line-height: var(--agentic-heading-3-line); }
-:where([data-agentic-heading-scale]) :where(h4), h4.agentic-action-heading { font-size: var(--agentic-heading-4-size); line-height: var(--agentic-heading-4-line); }
-:where([data-agentic-heading-scale]) :where(h5), h5.agentic-action-heading { font-size: var(--agentic-heading-5-size); line-height: var(--agentic-heading-5-line); }
-:where([data-agentic-heading-scale]) :where(h6), h6.agentic-action-heading { font-size: var(--agentic-heading-6-size); line-height: var(--agentic-heading-6-line); }
+:where([data-agentic-heading-scale]) :where(h1), h1.agentic-action-heading, [data-agentic-heading-scale] h1[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
+:where([data-agentic-heading-scale]) :where(h2), h2.agentic-action-heading, [data-agentic-heading-scale] h2[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-2-size); line-height: var(--agentic-heading-2-line); }
+:where([data-agentic-heading-scale]) :where(h3), h3.agentic-action-heading, [data-agentic-heading-scale] h3[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-3-size); line-height: var(--agentic-heading-3-line); }
+:where([data-agentic-heading-scale]) :where(h4), h4.agentic-action-heading, [data-agentic-heading-scale] h4[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-4-size); line-height: var(--agentic-heading-4-line); }
+:where([data-agentic-heading-scale]) :where(h5), h5.agentic-action-heading, [data-agentic-heading-scale] h5[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-5-size); line-height: var(--agentic-heading-5-line); }
+:where([data-agentic-heading-scale]) :where(h6), h6.agentic-action-heading, [data-agentic-heading-scale] h6[data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-6-size); line-height: var(--agentic-heading-6-line); }
 .agentic-action-heading > bdi { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agentic-heading-actions { display: inline-flex; flex: none; align-self: stretch; align-items: center; gap: var(--agentic-control-padding-block); }
 .agentic-heading-actions > .agentic-heading-action {
