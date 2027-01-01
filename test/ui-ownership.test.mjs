@@ -54,7 +54,7 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   const hosts = new Set([
     '#workbook', '#workbook-header', '#workbook-title', '#connection', '#formula-row', '#name-box', '#cell-input', '#function-help', '#formula-references', '#error',
     '#worksheet-stage', '#sheet-charts', '#cell-records', '#sheet-bar', '#status-bar', '#status', '#selection-summary', '#editor-fieldset', '#snapshots', '#snapshot-title', '#workbook-details',
-    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host', '#table-summary-host', '#doc-preview', '#slide-lint-report',
+    '#doc-editor', '#slide-editor', '#slide-viewport', '#slide-stage-svg', '#relational-table-host', '#table-summary-host', '#doc-preview', '#slide-lint-report',
   ]);
   const grid = new Set([
     '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section th',

@@ -429,5 +429,25 @@
     "owner": "agentic-design-system",
     "source": "site/document-review.js",
     "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "design/slide-deck.css": {
+    "owner": "agentic-design-system",
+    "source": "site/slide-deck.css",
+    "pin": "118945ba27fc210ed102f1f9ae22df66914b2cba"
+  },
+  "sheets/dist/slide-deck.css": {
+    "owner": "agentic-design-system",
+    "source": "site/slide-deck.css",
+    "pin": "118945ba27fc210ed102f1f9ae22df66914b2cba"
+  },
+  "design/slide-deck.js": {
+    "owner": "agentic-design-system",
+    "source": "site/slide-deck.js",
+    "pin": "118945ba27fc210ed102f1f9ae22df66914b2cba"
+  },
+  "sheets/dist/slide-deck.js": {
+    "owner": "agentic-design-system",
+    "source": "site/slide-deck.js",
+    "pin": "118945ba27fc210ed102f1f9ae22df66914b2cba"
   }
 }

@@ -196,5 +196,15 @@
     "sourcePath": "site/document-review.css",
     "sha256": "sha256:6a83e69ef222a3d0f1bd8225884a960ea44edbff9dc43c2a2bb4f1238a3d874a",
     "registryRevision": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "slideDeck": {
+    "sourcePath": "site/slide-deck.js",
+    "sha256": "sha256:df6283eedc4629269cbfb50000bfacd28a5a448216dc27a58ff810336f2cff34",
+    "registryRevision": "118945ba27fc210ed102f1f9ae22df66914b2cba"
+  },
+  "slideDeckStyles": {
+    "sourcePath": "site/slide-deck.css",
+    "sha256": "sha256:31ba9a0c6cc3f9c2382dbc8c6a5c6a1ff5ab151da253779e15192fe3ebcc533b",
+    "registryRevision": "118945ba27fc210ed102f1f9ae22df66914b2cba"
   }
 }

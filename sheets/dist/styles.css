@@ -30,7 +30,7 @@ body {
 #sheet-charts, #cell-records { box-sizing: border-box; max-block-size: 40dvh; overflow: auto; padding: var(--agentic-control-padding-inline); }
 #snapshots { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--agentic-control-padding-inline); }
 #sheet-charts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
-#sheet-charts, #doc-editor, #slide-editor, #slide-notes, #slide-viewport, #slide-stage-svg, #relational-table-host, #table-summary-host {
+#sheet-charts, #doc-editor, #slide-editor, #slide-viewport, #slide-stage-svg, #relational-table-host, #table-summary-host {
   inline-size: 100%;
   min-inline-size: 0;
 }

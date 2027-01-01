@@ -8,8 +8,8 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const entries = ['index.html', 'app.mjs', 'styles.css', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'formula.mjs', 'storage.mjs', 'manifest.webmanifest'];
 const packedModules = ['formula-library.mjs', 'sheet-commands.mjs', 'conditional-format.mjs', 'pivot.mjs', 'xml.mjs', 'exchange-layout.mjs', 'ribbon.mjs', 'grid-tools.mjs', 'commands.mjs', 'fill-series.mjs', 'formula-catalog.mjs', 'formula-parser.mjs', 'formula-engine.mjs', 'formula-v1.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'structural-edit.mjs', 'grid-editing.mjs', 'sheet-charts.mjs', 'table-summary.mjs', 'table-view.mjs', 'grid-panes.mjs', 'facade.mjs', 'exchange.mjs', 'csv.mjs', 'workbench.mjs'];
 // Slides, documents, and the tools behind less used commands, are not part of the offline install: the service worker fetches and keeps them on first use.
-const onDemandModules = ['presentation.mjs', 'graph-slides.mjs', 'document-panel.mjs', 'document.mjs', 'graph-document.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs'];
-const onDemandOwned = ['documentReview', 'documentReviewStyles'];
+const onDemandModules = ['slide-panel.mjs', 'presentation.mjs', 'graph-slides.mjs', 'document-panel.mjs', 'document.mjs', 'graph-document.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs'];
+const onDemandOwned = ['documentReview', 'documentReviewStyles', 'slideDeck', 'slideDeckStyles'];
 // Shared styles for the ribbon, its palette, dialogs and the worksheet, in cascade order.
 const surfaceStyles = ['popoverStyles', 'actionStyles', 'fieldStyles', 'dialogStyles', 'richTextStyles', 'commandRibbonStyles', 'worksheetStyles'];
 const surfaceScripts = ['dropdownMenu', 'hoverText', 'color', 'commandMenu', 'commandRibbon', 'dialog', 'dialogShell', 'action', 'field', 'worksheet', 'zoomControl'];
