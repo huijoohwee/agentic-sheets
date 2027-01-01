@@ -409,5 +409,25 @@
     "owner": "agentic-design-system",
     "source": "site/dialog-shell.js",
     "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "design/document-review.css": {
+    "owner": "agentic-design-system",
+    "source": "site/document-review.css",
+    "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "sheets/dist/document-review.css": {
+    "owner": "agentic-design-system",
+    "source": "site/document-review.css",
+    "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "design/document-review.js": {
+    "owner": "agentic-design-system",
+    "source": "site/document-review.js",
+    "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
+  },
+  "sheets/dist/document-review.js": {
+    "owner": "agentic-design-system",
+    "source": "site/document-review.js",
+    "pin": "ad5cbc2314a287edb757c98c577785e1328e7c48"
   }
 }
