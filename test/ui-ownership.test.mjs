@@ -15,7 +15,8 @@ test('the editor uses the sealed owner styles and native named targets', async (
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
     ['./shared-ui-profile.css', './styles.css']);
   const deliveredHtml = await read('sheets/dist/index.html');
-  const sharedNames = ['toolbar.css', 'floating-panel.css', 'panel-section.css', 'collection-layout.css', 'skills-commands.css'];
+  const sharedNames = ['toolbar.css', 'floating-panel.css', 'panel-section.css', 'collection-layout.css', 'skills-commands.css',
+    'popover-surface.css', 'action.css', 'field.css', 'dialog-shell.css', 'rich-text.css', 'command-ribbon.css', 'worksheet.css'];
   assert.deepEqual([...deliveredHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]),
     ['./shared-ui-profile.css', ...sharedNames.map(name => './' + name), './hover.css', './styles.css']);
   assert.equal(await read('sheets/dist/hover.css'), await readFile(new URL(import.meta.resolve('agentic-design-system/hover.css')), 'utf8'));
@@ -23,24 +24,24 @@ test('the editor uses the sealed owner styles and native named targets', async (
   assert.doesNotMatch(html, /<style\b|\sstyle\s*=/i);
   assert.match(html, /<body data-agentic-typography\b/);
   assert.match(html, /<main(?=[^>]*id="workbook")(?=[^>]*aria-labelledby="workbook-title")(?=[^>]*data-selection-target="workbook-editor")[^>]*>/);
-  assert.match(html, /<label class="agentic-fact-label" for="cell-input">/);
-  const actions = html.match(/<nav\b[^>]*id="workbook-actions"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.match(html, /<label class="agentic-visually-hidden" for="cell-input">/);
+  const actions = html.match(/<nav\b[^>]*id="workbook-actions"[^>]*>[\s\S]*?<\/nav>/)?.[0], history = html.match(/<nav\b[^>]*id="quick-actions"[^>]*>[\s\S]*?<\/nav>/)?.[0];
   assert.match(actions, /class="agentic-toolbar" data-scroll aria-label="Workbook actions" data-selection-target="workbook-actions"/);
   for (const [tag] of html.matchAll(/<button\b[^>]*>/g)) {
-    const owner = actions.includes(tag) ? 'agentic-toolbar-item' : 'agentic-form-control';
+    const owner = (actions + history).includes(tag) ? 'agentic-toolbar-item' : 'agentic-form-control';
     assert.ok(tag.includes('class="' + owner + '"'), tag);
     assert.match(tag, /\bid="[^"]+"/);
   }
-  for (const id of ['sample', 'office-demo', 'blank', 'undo-action', 'redo-action', 'open-office', 'browse-cells', 'mark-worksheet', 'download', 'reload']) {
+  for (const id of ['sample', 'office-demo', 'blank', 'open-file', 'save-xlsx', 'save-csv', 'open-office', 'mark-worksheet', 'download', 'reload']) {
     assert.match(actions, new RegExp(`id="${id}"`));
   }
   for (const [, icon] of html.matchAll(/data-panel-icon="([^"]+)"/g)) {
     assert.ok(validIcons.has(icon), 'Unknown Design System icon: ' + icon);
   }
-  assert.match(actions, /<button(?=[^>]*id="mark-worksheet")(?=[^>]*aria-controls="grid-section")(?=[^>]*aria-pressed="false")[^>]*>Mark worksheet<\/button>/);
+  assert.match(actions, /<button(?=[^>]*id="mark-worksheet")(?=[^>]*aria-controls="worksheet-grid")(?=[^>]*aria-pressed="false")[^>]*>Mark worksheet<\/button>/);
   assert.doesNotMatch(html, /data-agentic-annotation-target="true"/);
   assert.match(html, /<section(?=[^>]*id="grid-section")(?=[^>]*class="agentic-table-frame")(?=[^>]*aria-label="Scrollable workbook grid")(?=[^>]*data-selection-target="worksheet-grid")[^>]*>/);
-  assert.match(html, /<table role="grid"[^>]*data-agentic-table-fit="container"/);
+  assert.match(html, /<table [^>]*role="grid"[^>]*data-agentic-table-fit="container"/);
   assert.match(html, /<section id="snapshots"[^>]*aria-labelledby="snapshot-title"/);
 });
 
@@ -48,14 +49,17 @@ test('workbook CSS reserves shared control styling and target geometry for the d
   const css = (await read('sheets/styles.css')).replace(/\/\*[\s\S]*?\*\//g, '').trim();
   // The workbook owns cell geometry. The shared collection stylesheet sizes the grid and frame.
   // Shared components and their interaction states are styled by the two sealed projections.
-  const layout = new Set(['display', 'grid-template-columns', 'justify-items', 'align-items', 'gap', 'margin', 'min-inline-size', 'inline-size', 'overflow-wrap']);
+  const layout = new Set(['display', 'grid-template-columns', 'grid-template-rows', 'justify-items', 'justify-content', 'align-items', 'flex', 'flex-wrap', 'gap', 'margin', 'padding', 'border', 'overflow', 'text-overflow', 'white-space', 'box-sizing', 'font-size', 'line-height',
+    'min-inline-size', 'inline-size', 'min-block-size', 'block-size', 'max-block-size', 'overflow-wrap']);
   const hosts = new Set([
-    '#editor-fieldset', '#snapshots', '#sheet-bar', '#cell-input', '#formula-row', '#sheet-charts', '#sheet-switcher-row', '#name-box-row',
-    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host', '#table-summary-host',
-    '#snapshot-title', '#workbook-details', '#doc-preview', '#slide-lint-report',
+    '#workbook', '#workbook-header', '#workbook-title', '#connection', '#formula-row', '#name-box', '#cell-input', '#function-help', '#formula-references', '#error',
+    '#worksheet-stage', '#sheet-charts', '#cell-records', '#sheet-bar', '#status-bar', '#status', '#selection-summary', '#editor-fieldset', '#snapshots', '#snapshot-title', '#workbook-details',
+    '#doc-editor', '#slide-editor', '#slide-notes', '#slide-viewport', '#slide-stage-svg', '#relational-table-host', '#table-summary-host', '#doc-preview', '#slide-lint-report',
   ]);
   const grid = new Set([
-    '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section tbody th',
+    '#grid-section', '#grid-section table', '#grid-section :is(th, td)', '#grid-section th',
+    '#grid-section td > [data-rotate]', ...[45, -45, 90, -90].map(angle => `#grid-section td > [data-rotate="${angle}"]`),
+    '#grid-section[data-hide-gridlines] td', '#grid-section[data-hide-headings] :is(thead, tbody th)', '#grid-section :is(tr, th, td)[hidden]',
     '#grid-section tr > th:first-child',
     '#grid-section td', '#grid-section td[colspan]',
     '#grid-section td:is([data-kind="number"], [data-kind="formula"])',
@@ -121,6 +125,9 @@ test('the Functions tab and inline editor use their pinned implementations', asy
   assert.match(html, /data-panel-tab="functions" data-panel-label="Functions"/);
   assert.match(html, /id="function-list" class="agentic-collection" data-layout="list"/);
   assert.match(app + workbench, /item\.className = 'agentic-collection-item'/);
+  // Dialogs, menus, palettes and the ribbon come from the Design System. A local one is a variant.
+  const own = await Promise.all(['app', 'workbench', 'commands', 'command-dialogs', 'grid-tools', 'ribbon', 'sheet-charts', 'table-view', 'table-summary', 'record-views'].map(name => read(`sheets/${name}.mjs`)));
+  assert.doesNotMatch(own.join('\n'), /\.showModal\(|createElement\('dialog'\)|agentic-dialog-shell|agentic-color-palette|addEventListener\('contextmenu'|setAttribute\('role', 'menu'\)|(?:col|row)-resize/u);
   assert.equal(await read('sheets/dist/collection-layout.css'), await read('design/collection-layout.css'));
   assert.doesNotMatch(html + app + workbench, /<style\b|\sstyle\s*=|<details|agentic-base-floating-panel|agentic-floating-panel-tab|role="tablist"/i);
 });

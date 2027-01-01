@@ -1,9 +1,10 @@
-import { EXCEL_EPOCH, SheetsError, addressOf, byteLength, formatNumber, isDateFormat, requireValue } from './schema.mjs';
+import { EXCEL_EPOCH, SheetsError, addressOf, byteLength, columnLabel, formatNumber, isDateFormat, requireValue } from './schema.mjs';
 import { OFFICE_CONTRACT, CATALOG_BY_NAME, listOfficeFunctions } from './formula-catalog.mjs';
-import { OFFICE_ERRORS, OFFICE_LIMITS, mapFormulaReferences, parseA1Range, parseA1Ref, shiftSpan, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
+import { OFFICE_ERRORS, OFFICE_LIMITS, parseA1Range, parseA1Ref, shiftFormulaTokens, tokenizeOfficeFormula as tokenizeFormula } from './formula-parser.mjs';
+import { LIBRARY } from './formula-library.mjs';
 import { summarizeSelectionRange } from './formula-stats.mjs';
 export { summarizeSelectionRange };
-export { OFFICE_CONTRACT, OFFICE_ERRORS, OFFICE_LIMITS, listOfficeFunctions, parseA1Range, parseA1Ref };
+export { OFFICE_CONTRACT, OFFICE_ERRORS, OFFICE_LIMITS, listOfficeFunctions, parseA1Range, parseA1Ref, shiftFormulaTokens };
 
 export function parseOfficeCell(raw) {
   if (raw === null || raw === undefined || raw === '') return null;
@@ -252,7 +253,7 @@ function solveIrr(cfs, guess, step) {
 }
 
 function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentColumn = officeBook?.currentColumn,
-  compiled: initialCompiled = null, maxSteps = OFFICE_LIMITS.steps } = {}) {
+  compiled: initialCompiled = null, maxSteps = OFFICE_LIMITS.steps, now = null } = {}) {
   const sheetsOut = {}, allLinks = [], compiled = initialCompiled ?? new Map(), visiting = new Set(), sheetMap = officeBook?.sheets || {};
   const rangeMap = buildCiMap(officeBook?.namedRanges), scalarMap = buildCiMap(scalars);
   const evalContext = { currentColumn: currentColumn !== undefined && currentColumn !== null ? Math.trunc(currentColumn) : undefined };
@@ -493,8 +494,21 @@ function createEvalEngine(officeBook, { scalars = officeBook?.scalars, currentCo
       case 'ISBLANK': need(1, 1); try { const v = evRaw(0); return v && v.__range && v.rows === 1 && v.cols === 1 ? v.rawCell(0, 0).value === null && !v.rawCell(0, 0).error : v === null; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return false; throw e; }
       case 'ISNUMBER': case 'ISTEXT': case 'ISLOGICAL': need(1, 1); try { const v = ev(0); return name === 'ISNUMBER' ? typeof v === 'number' : name === 'ISTEXT' ? typeof v === 'string' : typeof v === 'boolean'; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return false; throw e; }
       case 'ISERROR': need(1, 1); try { ev(0); return false; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return true; throw e; }
+      case 'ISERR': case 'ISNA': need(1, 1); try { ev(0); return false; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return (e.code === 'NA') === (name === 'ISNA'); throw e; }
+      case 'ISNONTEXT': need(1, 1); try { return typeof ev(0) !== 'string'; } catch (e) { if (e instanceof FormulaSignal && e.code !== 'CYCLE') return true; throw e; }
+      case 'ISFORMULA': { need(1, 1); const r = asRange(0); return sheetMap[r.sheetId]?.cells?.[addressOf(r.r1, r.c1)]?.type === 'formula'; }
+      case 'INDIRECT': {
+        need(1, 1); const text = toStr(ev(0)).replaceAll('$', ''), bang = text.lastIndexOf('!'), owner = bang < 0 ? sheetMap[sheetId] : resolveSheet(officeBook, text.slice(0, bang).replace(/^'|'$/g, '').replaceAll("''", "'"));
+        const r = owner && parseA1Range(text.slice(bang + 1), owner, false); if (!r) fail('REFERENCE');
+        return makeRangeVal(owner.sheetId, r.startRow, r.endRow, r.startCol, r.endCol, sheetId, deps);
+      }
       case 'NA': need(0, 0); fail('NA');
-      default: fail('NAME');
+      default: {
+        const run = LIBRARY.get(name); if (!run) fail('NAME');
+        return run({ count: args.length, need, fail, step, has: i => args[i] !== undefined, value: ev, raw: evRaw, range: asRange, num: i => toNum(ev(i)), int: i => Math.trunc(toNum(ev(i))), text: i => toStr(ev(i)), bool: i => toBool(ev(i)),
+          nums: (from, to) => collectNums(args.slice(from, to), sheetId, cur, deps), toNum, matches: matchesCriteria, compare: compareScalars, date: parseDateParts, iso: isoDate, epoch: EXCEL_EPOCH, now: () => now ?? Date.now(),
+          column: columnLabel, format: formatNumber, wildcard: pattern => new RegExp(wildcardRegex(pattern).source.slice(1, -1), 'i') });
+      }
     }
   }
 
@@ -559,17 +573,6 @@ export function evaluateFormulaExpression(source, { cells = {}, rows = 64, colum
   }
 }
 
-export function shiftFormulaTokens(formula, { sheetName = null, currentSheet = null, axis, index, delta }) {
-  const target = (sheetName ?? currentSheet)?.toLowerCase();
-  return mapFormulaReferences(formula, ({ sheet, start, end }) => {
-    if ((sheet ?? currentSheet)?.toLowerCase() !== target) return { start, end };
-    const key = axis === 'row' ? 'row' : 'column', reversed = start[key] > end[key], [low, high] = reversed ? [end, start] : [start, end];
-    const span = shiftSpan(low[key], high[key], index, delta);
-    if (!span) return null;
-    const moved = [{ ...low, [key]: span[0] }, { ...high, [key]: span[1] }];
-    return reversed ? { start: moved[1], end: moved[0] } : { start: moved[0], end: moved[1] };
-  });
-}
 export function renameSheetInFormula(formula, oldName, newName) {
   if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;
   let tokens; try { tokens = tokenizeOfficeFormula(formula, false); } catch { return formula; }

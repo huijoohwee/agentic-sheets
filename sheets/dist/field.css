@@ -1,0 +1,50 @@
+/* One labelled value with its hint and its error. Dense property rows in a panel stay with the key, type, value rows. */
+.agentic-field {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
+  gap: var(--agentic-control-padding-block) var(--agentic-control-padding-inline); min-inline-size: 0;
+  color: var(--agentic-panel-foreground);
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
+}
+.agentic-field[hidden] { display: none; }
+.agentic-field > * { grid-column: 1 / -1; min-inline-size: 0; margin: 0; }
+.agentic-field > :is(input, select, textarea, .agentic-select-trigger):not([type="checkbox"], [type="radio"], [type="color"]) { inline-size: 100%; }
+.agentic-field-label { font-weight: 500; overflow-wrap: anywhere; }
+.agentic-field-note { font-weight: 400; color: var(--agentic-text-subtle); }
+.agentic-field-value { color: var(--agentic-text-subtle); font-variant-numeric: tabular-nums; }
+.agentic-field:has(> .agentic-field-value) > :is(.agentic-field-label, .agentic-field-value) { grid-row: 1; grid-column: auto; }
+:is(.agentic-field-hint, .agentic-field-error) {
+  font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem); overflow-wrap: anywhere;
+}
+.agentic-field-hint { color: var(--agentic-text-subtle); }
+.agentic-field-error { color: var(--agentic-theme-danger); }
+/* A single choice sits before its label, and the whole label row is the target. */
+.agentic-field:has(> :is([type="checkbox"], [type="radio"])) { grid-template-columns: auto minmax(0, 1fr); }
+.agentic-field > :is([type="checkbox"], [type="radio"]) { grid-row: 1; grid-column: 1; align-self: center; }
+.agentic-field:has(> :is([type="checkbox"], [type="radio"])) > .agentic-field-label { grid-row: 1; grid-column: 2; align-content: center; min-block-size: var(--agentic-control-height); }
+.agentic-field:has(> :is([type="checkbox"], [type="radio"])) > :is(.agentic-field-hint, .agentic-field-error) { grid-column: 2; }
+
+/* A native checkbox with the switch role: a setting that applies at once. */
+.agentic-switch {
+  appearance: none; box-sizing: border-box; position: relative; display: inline-flex; flex: none; align-items: center; margin: 0;
+  inline-size: calc(2 * var(--agentic-icon-size-default) + 2 * var(--agentic-control-focus-width));
+  block-size: calc(var(--agentic-icon-size-default) + 2 * var(--agentic-control-focus-width));
+  padding: var(--agentic-control-focus-width); border: var(--agentic-control-border); border-radius: var(--agentic-icon-size-default);
+  background: var(--agentic-control-track); cursor: pointer;
+}
+.agentic-switch::before {
+  content: ""; block-size: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--agentic-text-subtle);
+  transition: margin-inline-start var(--kg-motion-duration-fast, 140ms) var(--kg-motion-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+/* The target is as tall as any other control. */
+.agentic-switch::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((var(--agentic-icon-size-default) + 2 * var(--agentic-control-focus-width) - var(--agentic-control-height)) / 2); }
+.agentic-switch:checked { border-color: transparent; background: var(--agentic-action-solid); }
+.agentic-switch:checked::before { margin-inline-start: var(--agentic-icon-size-default); background: var(--agentic-on-action-solid); }
+.agentic-switch:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus); outline-offset: var(--agentic-control-focus-offset); }
+.agentic-switch:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+  .agentic-switch { forced-color-adjust: none; border-color: ButtonBorder; background: Canvas; }
+  .agentic-switch::before { background: ButtonText; }
+  .agentic-switch:checked { background: Highlight; }
+  .agentic-switch:checked::before { background: HighlightText; }
+}
+@media (prefers-reduced-motion: reduce) { .agentic-switch::before { transition: none; } }

@@ -1,6 +1,6 @@
 # Agentic Sheets
 
-Agentic Sheets is an offline-first local workbook and multi-modal Office Suite with zero-dependency ECMAScript modules and a browser workbench. It preserves the deterministic single-sheet `sheets/workbook/v1` contract while providing multi-sheet `sheets/office-workbook/v2` workbooks, 60+ spreadsheet functions across eight categories, undo/redo command history, defined names, formatting, conditional rules, data validations, sparklines, relational tables, live-bound Markdown documents, presentation slide decks with layout linting, a programmable Facade API, and `.xlsx`, `.docx`, `.pptx`, and `.csv` exchange.
+Agentic Sheets is an offline-first local workbook and multi-modal Office Suite with zero-dependency ECMAScript modules and a browser workbench. It preserves the deterministic single-sheet `sheets/workbook/v1` contract while providing multi-sheet `sheets/office-workbook/v2` workbooks, 187 spreadsheet functions across nine categories, undo/redo command history, defined names, formatting, conditional rules, data validations, sparklines, relational tables, live-bound Markdown documents, presentation slide decks with layout linting, a programmable Facade API, and `.xlsx`, `.docx`, `.pptx`, and `.csv` exchange.
 
 ## Run locally
 
@@ -8,7 +8,7 @@ Use Node 22.22 or later. The core, Office Suite modules, browser workbench, buil
 
 For a local Lark CLI-backed preview path, set `AGENTIC_SHEETS_LARK_CLI_PREVIEW=1` together with the Gateway Lark env contract, then request `http://127.0.0.1:4177/agentic-sheets/lark-cli-preview.json`. The dev server resolves the sibling `agentic-gateway` repo by default or honors `AGENTIC_GATEWAY_ROOT` when provided.
 
-With the dev server running and Playwright available, run `node test-browser/formula-editor.mjs` to exercise inline formula editing and multi-tab conflict handling across desktop, touch, and forced-colors contexts. Run `node test-browser/grid-editing.mjs` for clipboard, keyboard, saving, chart and row checks. Run `node test-browser/table-arrangement.mjs` for table search, filter, sort and board checks, and `node test-browser/table-calendar.mjs` for the calendar. Run `node test-browser/function-discovery.mjs <candidate-url> [predecessor-url]` to verify offline multi-tab studio discovery, keyboard/touch editing, and snapshot compatibility across releases.
+With the dev server running and Playwright available, run `node test-browser/formula-editor.mjs` to exercise inline formula editing and multi-tab conflict handling across desktop, touch, and forced-colors contexts. Run `node test-browser/grid-editing.mjs` for clipboard, keyboard, saving, chart and row checks. Run `node test-browser/workbook-ribbon.mjs` for the ribbon, its dialogs, the fill handle, filters, pivots and the phone layout. Run `node test-browser/table-arrangement.mjs` for table search, filter, sort and board checks, and `node test-browser/table-calendar.mjs` for the calendar. Run `node test-browser/function-discovery.mjs <candidate-url> [predecessor-url]` to verify offline multi-tab studio discovery, keyboard/touch editing, and snapshot compatibility across releases.
 
 ## Headless use & Facade API
 
@@ -47,12 +47,19 @@ const xlsxBytes = exportWorkbookXlsx(api.getActiveWorkbook().save());
 
 ## Browser Workbench & Office Studio
 
-- **Create sample / Create blank**: Operates directly on the `sheets/workbook/v1` IndexedDB store (`512` populated cells, adaptive dimensions, explicit revision fencing).
+The workbook fills the window: a ribbon, the formula bar, the grid, worksheet tabs and a status bar with zoom. On a small screen the ribbon folds to its tabs.
+
+- **Ribbon**: `sheets/ribbon.mjs` lists every tab, group and control, and `sheets/commands.mjs` is the one place that turns a command into a workbook change. The ribbon, the right-click menus and the keyboard all call it. Less used commands and their dialogs (`command-dialogs.mjs`, `data-tools.mjs`, `print.mjs`) download on first use and then work offline.
+  - **Home**: paste special, format painter, fonts, borders, colors, alignment, number formats, conditional formats, cell styles, inserting and deleting cells, sizes and hidden lines, AutoSum, fill, clear, sort, filter and find.
+  - **Insert**: pivot tables, tables, charts, sparklines, links, comments, notes, symbols, headers and footers. **Page Layout**: margins, paper, print area, breaks, repeated headings, scaling and printing.
+  - **Formulas**: function menus, names, tracing, showing and explaining formulas. **Data**: sort levels, text to columns, fill by example, duplicates, validation, consolidation, goal seek, scenarios, what-if tables, groups and subtotals. **Review**: statistics, comments and sheet protection, which has no password. **View**: gridlines, headings, focus cell, zoom and frozen panes.
+- **Grid tools**: Drag the fill handle to continue numbers, dates, months and codes, or double-click it to fill beside the data. Type a cell, a range or a name in the name box. Filter buttons sit in the heading row. Right-click a cell, a heading or a worksheet tab for its commands.
+- **Create sample / Create blank**: Operates directly on the `sheets/workbook/v1` IndexedDB store (`512` populated cells, explicit revision fencing). The first ribbon command that needs more turns it into an office workbook.
 - **Grid editing**: Copy, cut and paste work inside the workbook and with other spreadsheet apps. A pasted or filled formula follows its new position, and a cut keeps every formula, name and binding on the moved cells. Delete clears cells, Ctrl or Command with D or R fills, Enter and Tab save and move, and a heading click selects its row or column. Escape then Tab leaves the grid. Undo and Redo cover both workbook types.
 - **Load office suite**: Activates a multi-sheet `sheets/office-workbook/v2` workspace with linked worksheets, cross-sheet and named-range formulas, inline SVG sparklines, merged cells, freeze panes, conditional formatting, data validations, Undo/Redo, and rectangular drag / Shift+Click / Shift+Arrow range statistics (`Count · Numeric · Sum · Avg · Min · Max`).
 - **Workbook tools (`FloatingPanel`)**:
-  - **Functions**: Browse and filter `listFunctions()` and 60+ `listOfficeFunctions()` across Math, Statistical, Logical, Lookup, Text, Date, Financial, and Information categories with one-click formula insertion.
-  - **Format & Data**: Fill, continue a number series, insert or delete rows and columns, set column widths, and chart a selection. Apply number formats (`currency`, `percent`, `integer`, `decimal2`, `date`), text styles, merges, freeze panes, filter/sort predicates, validation rules, conditional formatting tones, Find & Replace, cell comment threads, and `.xlsx` / `.csv` import and export. Files from other apps open when they are compressed or use shared formulas. Cells past 512 rows or 128 columns are reported, not dropped silently. Charts, sparklines, validation and conditional rules stay in the workbook snapshot and are not written to `.xlsx`.
+  - **Functions**: Browse and filter `listFunctions()` and `listOfficeFunctions()` across Math, Statistical, Logical, Lookup, Text, Date, Financial, Information and Engineering categories with one-click formula insertion.
+  - **Comments & File**: Comments on the selected cell, sharing with a read-only review tool, restoring a snapshot, and the workbook's keys, limits and identity. Opening and saving `.xlsx` and `.csv` files is on the File tab.
   - **Tables**: Promote worksheet ranges to typed relational tables rendered through the pinned `agentic-base` `mountDataView` (`Table`, `Multi-dimensional`, `Kanban`, and `Calendar` layouts) with `createRecordRelation` foreign-key lookups. Search a table, filter it by a column's value, sort it by any column and choose which column forms the board. Amounts such as `$1,200` sort by value. A table with a column of `YYYY-MM-DD` dates also offers a calendar. Choose the start column and, for records that span several days, an end column. The calendar is read-only and lists records with no date separately. These choices are saved with the table as `view`, follow Undo, and are not written to `.xlsx`; the search text is not saved. The summary covers the records shown. Summarize a table by any column, optionally split across another, as a sum, count, average, minimum or maximum with totals. Grouping comes from the Base query, and a column is summed only when all its amounts share one unit.
   - **Documents**: Edit and preview Markdown documents with live `{{A1}}` and `{{Sheet!B2}}` workbook cell bindings, `H1..H6` Document Outline navigation, Find & Replace, threaded comments, and `.docx` export.
   - **Slides**: Navigate `1 / N` presentation decks with live cell bindings, a CSP-safe `960×540` SVG viewport, automated visual Slide Layout Lint (`off_stage`, `element_overlap`, `text_overflow`, `dense_bullets`, `empty_slide`), speaker notes, and `.pptx` export. The preview, the checks and the file share one layout from the pinned `agentic-graph` slide writer, `sheets/graph-slides.mjs`. It downloads with the first workbook that has a deck and then works offline.
@@ -63,7 +70,7 @@ Currency symbols and decimal places come from `CURRENCIES` in `sheets/schema.mjs
 
 The office workbook is saved on this device after each edit and reopens on reload. A second tab can read it, and a save that would overwrite another tab's newer version is refused. Loading or importing another workbook is one undo step. Inserted and deleted rows and columns keep formulas, defined names, rules, charts, comments and document bindings on the same data. Charts use the renderer in the pinned `agentic-base` bundle.
 
-Freeze panes holds the rows above and the columns left of the selected cell in view. On a small screen, an axis that would cover most of the grid scrolls normally. Drag a column's edge to resize it, or double-click the edge to reset it. Pinning and resizing come from the pinned Design System.
+Each data tool plans its work as a list of changes, so it is one undo step. Freeze panes holds the rows above and the columns left of the selected cell in view. On a small screen, an axis that would cover most of the grid scrolls normally. Drag a column's edge to resize it, or double-click the edge to reset it. Pinning and resizing come from the pinned Design System.
 
 ## Source and delivery
 
@@ -75,13 +82,13 @@ The Sheets v1 engine, browser adapter, and compatibility tests originate at `hui
 
 | Kept both ways | Notes |
 |---|---|
-| Values, formulas, named cells, merged cells, frozen panes, column widths, tab colours, hidden sheets | A column nobody has sized is written wide enough for its amounts. |
-| Fonts, fills, borders, alignment, number formats | `formatNumber` shows a format code as Excel does, in cells and in `TEXT`. Theme colours are not read. |
-| Validation, conditional formats, filters, links, notes, sparklines, tables, column, line and area charts | Only `http`, `https`, `mailto`, `tel` and in-workbook links are read or written. |
+| Values, formulas, named cells, merged cells, frozen panes, column widths, row heights, hidden and grouped rows and columns, tab colours, hidden sheets, zoom, gridlines and headings | A column nobody has sized is written wide enough for its amounts. |
+| Fonts, sizes, fills, borders, alignment, indents, text angle, number formats | `formatNumber` shows a format code as Excel does, in cells and in `TEXT`. Theme colours are not read. |
+| Validation, conditional formats, filters, links, notes, sparklines, tables, column, line and area charts, page setup, print area, breaks, headers and footers, scenarios, sheet protection without a password | Only `http`, `https`, `mailto`, `tel` and in-workbook links are read or written. |
 
 Functions added to Excel after 2007, such as `XLOOKUP`, are stored under the name Excel expects. Excel shows `#NAME?` for one that its version lacks. `LAG`, `LEAD`, `ROLLING_AVG`, `ROLLING_SUM` and `YTD` exist only here, so their results are written as values. Comments on cells are written as notes, and Excel's comment threads are read as comments.
 
-Both directions name what a file or a workbook cannot hold, such as pivot tables, macros, images, documents and slides:
+Both directions name what a file or a workbook cannot hold, such as macros, images, documents and slides. A pivot table is written as its values:
 
 ```js
 const bytes = exportWorkbookXlsx(workbook, { onDropped: list => console.warn('Not in the file:', list) });

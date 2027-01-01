@@ -61,7 +61,7 @@ async function discoverOffline() {
   const [entry] = await page.evaluate(async () => (await import('./core.mjs')).listFunctions());
   await field.fill('=su');
   await field.evaluate(e => e.setSelectionRange(1, 3, 'backward'));
-  await field.press('Tab');
+  await field.press('Shift+Tab');
   assert.ok(await trigger.evaluate(e => e === document.activeElement));
   await trigger.press('Enter');
   await dialog.waitFor({ state: 'visible' });
@@ -104,8 +104,8 @@ async function discoverOffline() {
   await panel.locator('.agentic-collection-term').first().waitFor({ state: 'visible' });
   const terms = await panel.locator('.agentic-collection-term').allTextContents();
   assert.ok(terms.includes(entry.signature));
-  assert.equal(terms.length, 81);
-  assert.equal(new Set(terms).size, 81);
+  assert.equal(terms.length, 187);
+  assert.equal(new Set(terms).size, 187);
   await panel.locator('#function-category').selectOption('Financial');
   const finTerms = await panel.locator('.agentic-collection-term').allTextContents();
   assert.ok(finTerms.some(sig => sig.startsWith('NPV(')));

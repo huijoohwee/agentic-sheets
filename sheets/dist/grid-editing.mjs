@@ -10,10 +10,10 @@ const box = range => { const r = parseA1Range(range); requireValue(r, 'REFERENCE
 const eachCell = (r, read) => lines(r.startRow, r.endRow).map(row => lines(r.startCol, r.endCol).map(column => read(addressOf(row, column))));
 
 /** Describe a selection twice: calculated values for other apps, and cells with formulas and styles for this one. */
-export function copyRange({ sheetId, cells, styles = {}, display }, range, cut = false) {
+export function copyRange({ sheetId, cells, styles = {}, display, value = () => undefined }, range, cut = false) {
   const r = box(range), quote = text => /[\t\r\n"]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   const text = eachCell(r, address => quote(String(display(address) ?? ''))).map(row => row.join('\t')).join('\n');
-  const rows = eachCell(r, address => ({ cell: cells[address] ?? null, style: styles[address] ?? null }));
+  const rows = eachCell(r, address => ({ cell: cells[address] ?? null, style: styles[address] ?? null, ...(cells[address]?.type === 'formula' ? { value: value(address) ?? null } : {}) }));
   return { text, data: JSON.stringify({ contract: CELLS_CONTRACT, sheetId, range: `${r.start}:${r.end}`, cut, rows }) };
 }
 
@@ -31,17 +31,31 @@ export function readClipboard({ text = '', data = '' }) {
   return { rows: table.map(row => Array.from({ length: width }, (_, column) => ({ cell: parseOfficeCell(row[column] ?? '') }))) };
 }
 
-/** Plan a paste. A copy repeats to fill a selection that is a whole multiple of its size, and relative references follow it. */
-export function pasteChanges(copied, selection) {
-  const target = box(selection), height = copied.rows.length, width = copied.rows[0].length;
+const OPERATIONS = { add: (a, b) => a + b, subtract: (a, b) => a - b, multiply: (a, b) => a * b, divide: (a, b) => a / b };
+/**
+ * Plan a paste. A copy repeats to fill a selection that is a whole multiple of its size, and relative references follow it.
+ * `what` takes only values, formulas or formats. `operation` works the copied numbers into the ones already there.
+ */
+export function pasteChanges(copied, selection, { what = 'all', transpose = false, skipBlanks = false, operation = null, cells = {} } = {}) {
+  const source = transpose ? copied.rows[0].map((_, column) => copied.rows.map(row => row[column])) : copied.rows;
+  const target = box(selection), height = source.length, width = source[0].length;
   const rows = target.endRow - target.startRow + 1, columns = target.endCol - target.startCol + 1;
   const repeat = rows % height === 0 && columns % width === 0, tall = repeat ? rows : height, wide = repeat ? columns : width;
   requireValue(target.startRow + tall <= OFFICE_LIMITS.rows && target.startCol + wide <= OFFICE_LIMITS.columns, 'LIMIT', 'The copied cells do not fit on this worksheet from here');
   const origin = copied.range ? box(copied.range) : null, changes = [];
   for (let r = 0; r < tall; r++) for (let c = 0; c < wide; c++) {
-    const { cell, style } = copied.rows[r % height][c % width], row = target.startRow + r, column = target.startCol + c;
-    changes.push({ address: addressOf(row, column), ...(origin ? { style } : {}),
-      cell: origin && cell?.type === 'formula' ? { type: 'formula', value: offsetFormulaReferences(cell.value, row - origin.startRow - r % height, column - origin.startCol - c % width) } : cell });
+    const item = source[r % height][c % width], { cell, style } = item, row = target.startRow + r, column = target.startCol + c, address = addressOf(row, column), [fromRow, fromColumn] = transpose ? [c % width, r % height] : [r % height, c % width];
+    if (skipBlanks && !cell) continue;
+    const change = { address, ...(origin && ['all', 'formats'].includes(what) ? { style } : {}) };
+    if (what === 'formats') change.cell = cells[address] ?? null;
+    else if (cell?.type === 'formula' && what === 'values') change.cell = parseOfficeCell(item.value);
+    else change.cell = origin && cell?.type === 'formula' ? { type: 'formula', value: offsetFormulaReferences(cell.value, row - origin.startRow - fromRow, column - origin.startCol - fromColumn) } : cell;
+    if (operation) {
+      const mine = cells[address], amount = change.cell?.type === 'number' ? change.cell.value : change.cell === null ? 0 : null;
+      requireValue(OPERATIONS[operation] && amount !== null && (!mine || mine.type === 'number'), 'INVALID', 'Both the copied cells and the cells below must hold plain numbers. Copy values first.');
+      const value = OPERATIONS[operation](mine?.value ?? 0, amount); requireValue(Number.isFinite(value), 'INVALID', 'The copied cells divide by zero'); change.cell = { type: 'number', value: Number(value.toPrecision(15)) }; delete change.style;
+    }
+    changes.push(change);
   }
   return { changes, range: `${target.start}:${addressOf(target.startRow + tall - 1, target.startCol + wide - 1)}` };
 }
@@ -90,13 +104,29 @@ export function bindGridEditing(host) {
   const { grid } = host, rangeOf = ({ selected, rangeEnd }) => { const r = box(`${selected}:${rangeEnd}`); return `${r.start}:${r.end}`; };
   const attempt = action => { try { action(); } catch (failure) { host.report(failure); } };
   const onCell = event => host.isReady() && event.target.closest?.('[role="gridcell"][aria-selected="true"]') && !event.target.closest('input');
-  let leaving = false;
+  let leaving = false, held = null;
 
+  /** Put copied cells on the worksheet. Cut cells move, and everything else is pasted as asked. */
+  function place(copied, options) {
+    if (!copied) return;
+    const { selected } = host.selection();
+    if (!copied.cut) { const { changes, range } = pasteChanges(copied, rangeOf(host.selection()), { ...options, cells: host.sheet().cells }); host.apply(changes, range); return; }
+    requireValue(copied.sheetId === host.sheet().sheetId, 'INVALID', 'Cut and paste works within one worksheet. Copy the cells to use them on another one.');
+    held = null; host.move(copied.range, selected);
+  }
+  /** Copy or cut from a button. The browser may refuse its clipboard, and then the cells can still be pasted here. */
+  function copy(cut = false) { attempt(() => { held = copyRange(host.sheet(), rangeOf(host.selection()), cut); navigator.clipboard?.writeText(held.text).catch(() => {}); }); }
+  async function paste(options) {
+    let text = null;
+    try { text = await navigator.clipboard.readText(); } catch { /* Reading needs a permission that the person may not give. */ }
+    // Another app's newer copy wins over the cells held here.
+    attempt(() => { const own = held && (text === null || text === held.text); requireValue(own || text, 'INVALID', 'Nothing to paste yet. Copy some cells first, or press Ctrl or Command with V.'); place(own ? readClipboard(held) : readClipboard({ text }), options); });
+  }
   function writeClipboard(event, cut) {
     if (!onCell(event)) return;
     event.preventDefault();
     attempt(() => {
-      const { text, data } = copyRange(host.sheet(), rangeOf(host.selection()), cut);
+      const { text, data } = held = copyRange(host.sheet(), rangeOf(host.selection()), cut);
       event.clipboardData.setData('text/plain', text); event.clipboardData.setData(CELLS_MIME, data);
     });
   }
@@ -106,12 +136,7 @@ export function bindGridEditing(host) {
     if (!onCell(event)) return;
     event.preventDefault();
     attempt(() => {
-      const copied = readClipboard({ text: event.clipboardData.getData('text/plain'), data: event.clipboardData.getData(CELLS_MIME) });
-      if (!copied) return;
-      const { selected } = host.selection();
-      if (!copied.cut) { const { changes, range } = pasteChanges(copied, rangeOf(host.selection())); host.apply(changes, range); return; }
-      requireValue(copied.sheetId === host.sheet().sheetId, 'INVALID', 'Cut and paste works within one worksheet. Copy the cells to use them on another one.');
-      host.move(copied.range, selected);
+      place(readClipboard({ text: event.clipboardData.getData('text/plain'), data: event.clipboardData.getData(CELLS_MIME) }));
     });
   });
 
@@ -179,5 +204,5 @@ export function bindGridEditing(host) {
     else if (index < 0) host.select('A1', addressOf(rows - 1, columns - 1), true, false);
     else host.select(addressOf(0, event.shiftKey ? start.column : index), addressOf(rows - 1, index), true, false);
   });
-  return { fill, clear: () => attempt(clear) };
+  return { fill, clear: () => attempt(clear), copy, paste };
 }

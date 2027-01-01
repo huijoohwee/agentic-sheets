@@ -20,7 +20,7 @@ try {
     await page.goto(url);
     await page.getByRole('button', { name: 'Create sample' }).click();
     await page.waitForFunction(() => document.querySelector('#cell-D4')?.textContent === '80');
-    await page.getByRole('button', { name: 'Mark worksheet' }).click();
+    await page.getByRole('tab', { name: 'File', exact: true }).click(); await page.getByRole('button', { name: 'Mark worksheet' }).click();
     const input = page.locator('#cell-input'), cell = page.locator('#cell-E4');
     await cell[options.hasTouch ? 'tap' : 'click']();
     if (options.hasTouch) await cell.tap();
@@ -128,7 +128,7 @@ try {
       assert.equal(await inline.inputValue(), '19');
       assert.equal(await input.inputValue(), '19');
       assert.equal(await inline.evaluate(e => e.readOnly), false);
-      await page.getByRole('button', { name: 'Discard draft & reload' }).click();
+      await page.getByRole('tab', { name: 'File', exact: true }).click(); await page.getByRole('button', { name: 'Discard draft & reload' }).click();
       await page.waitForFunction(() => document.querySelector('#cell-E4')?.textContent === '23');
       assert.equal(await inline.count(), 0);
       await peer.close();

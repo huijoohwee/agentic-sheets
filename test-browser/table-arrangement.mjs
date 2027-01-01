@@ -7,8 +7,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' })).newPage();
   page.setDefaultTimeout(5000); page.on('pageerror', error => errors.push(error.message));
   await page.goto(url); await page.waitForFunction(() => !document.querySelector('#office-demo').disabled);
-  await page.click('#office-demo'); await page.click('#open-office');
-  await page.getByRole('tab', { name: 'Tables' }).click();
+  await page.click('#office-demo'); await page.getByRole('tab', { name: 'Data', exact: true }).click(); await page.getByRole('button', { name: 'Table views' }).click();
   const host = page.locator('#relational-table-host'), summary = page.locator('#table-summary-host');
   const choose = (label, value) => page.getByLabel(label, { exact: true }).selectOption(value);
   const orders = expected => page.waitForFunction(list => {
@@ -28,7 +27,7 @@ try {
   await choose('Table filter column', ''); await choose('Table board column', 'product'); await page.getByRole('button', { name: 'Kanban' }).click();
   await host.getByRole('region', { name: 'Group: Data Fabric' }).or(host.locator('[aria-label="Group: Data Fabric"]')).first().waitFor();
   await page.waitForFunction(() => document.querySelector('#status').textContent.endsWith('saved on this device'));
-  await page.reload(); await page.click('#open-office'); await page.getByRole('tab', { name: 'Tables' }).click();
+  await page.reload(); await page.getByRole('tab', { name: 'Data', exact: true }).click(); await page.getByRole('button', { name: 'Table views' }).click();
   await orders([101, 103, 102, 105, 104]); assert.equal(await page.getByLabel('Table board column').inputValue(), 'product');
   await choose('Relational table', 'accounts_table'); await page.waitForFunction(() => document.querySelector('[aria-label="Table sort column"]').value === '');
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true }));

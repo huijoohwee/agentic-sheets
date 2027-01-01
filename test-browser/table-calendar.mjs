@@ -12,7 +12,7 @@ try {
   await page.evaluate(() => navigator.clipboard.writeText(['Task\tOwner\tStarts\tEnds', 'Kick-off\tAda\t2031-01-30\t2031-02-02', 'Review\tBo\t2031-02-10\t', 'Someday\tCy\t\t'].join('\n')));
   await page.locator('#cell-A10').click(); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
   await page.waitForFunction(() => document.querySelector('#cell-D11')?.textContent === '2031-02-02');
-  await page.click('#open-office'); await page.getByRole('tab', { name: 'Tables' }).click();
+  await page.getByRole('tab', { name: 'Data', exact: true }).click(); await page.getByRole('button', { name: 'Table views' }).click();
   const host = page.locator('#relational-table-host'), layouts = host.getByLabel('View layout'), calendarButton = page.locator('#tables-studio').getByRole('button', { name: 'Calendar', exact: true });
   const select = label => page.getByLabel(label, { exact: true });
   await host.getByText('5 record(s)').waitFor();
@@ -36,7 +36,7 @@ try {
   await select('Relational table').selectOption('orders_table'); await host.getByText('5 record(s)').waitFor();
   assert.equal(await layouts.inputValue(), 'table'); assert.equal(await calendarButton.isVisible(), false);
   await page.waitForFunction(() => document.querySelector('#status').textContent.endsWith('saved on this device'));
-  await page.reload(); await page.click('#open-office'); await page.getByRole('tab', { name: 'Tables' }).click();
+  await page.reload(); await page.getByRole('tab', { name: 'Data', exact: true }).click(); await page.getByRole('button', { name: 'Table views' }).click();
   await select('Relational table').selectOption({ label: 'Schedule' }); await calendarButton.click();
   assert.equal(await select('Table calendar end').locator('option:checked').textContent(), 'Ends: Ends');
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] });

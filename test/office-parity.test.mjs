@@ -15,7 +15,7 @@ import {
   extractDocumentTextFromDocx, importSheetCsv, importWorkbookXlsx,
 } from '../sheets/exchange.mjs';
 
-test('all 81 functions across 8 categories are frozen and evaluate their advertised examples', () => {
+test('all 187 functions across 9 categories are frozen and evaluate their advertised examples', () => {
   const all = listOfficeFunctions();
   assert.ok(all.length >= 60);
   assert.ok(Object.isFrozen(all));
