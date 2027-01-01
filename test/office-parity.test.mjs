@@ -11,8 +11,8 @@ import {
 import { OFFICE_CONTRACT, evaluateOfficeWorkbook, extractOfficeReferences, inspectOfficeFormulaDraft,
   listOfficeFunctions, summarizeSelectionRange } from '../sheets/formula-engine.mjs';
 import {
-  exportDocumentDocx, exportSheetCsv, exportWorkbookXlsx,
-  extractDocumentTextFromDocx, importSheetCsv, importWorkbookXlsx,
+  exportSheetCsv, exportWorkbookXlsx,
+  importSheetCsv, importWorkbookXlsx,
 } from '../sheets/exchange.mjs';
 
 test('all 187 functions across 9 categories are frozen and evaluate their advertised examples', () => {
@@ -335,7 +335,7 @@ test('facade relational table rejection preserves tables, revision, undo/redo an
   assert.deepEqual(after, changes);
 });
 
-test('deterministic OOXML (.xlsx, .docx) and RFC 4180 CSV round-trips', () => {
+test('deterministic .xlsx and RFC 4180 CSV round-trips', () => {
   const sample = createRichSampleOfficeWorkbook();
   const xlsx1 = exportWorkbookXlsx(sample);
   const xlsx2 = exportWorkbookXlsx(sample);
@@ -352,12 +352,6 @@ test('deterministic OOXML (.xlsx, .docx) and RFC 4180 CSV round-trips', () => {
   assert.equal(view.cells.B3.value, 985000);
   assert.equal(view.cells.B3.display, '$985,000');
   assert.equal(view.cells.B5.display, '45.2%');
-
-  const docx = exportDocumentDocx(sample.documents.exec_memo, sample);
-  assert.deepEqual(docx, exportDocumentDocx(sample.documents.exec_memo, sample));
-  const docExtracted = extractDocumentTextFromDocx(docx);
-  assert.equal(docExtracted.title, 'FY26 Operating Board Memo');
-  assert.ok(docExtracted.paragraphs.some(p => p.includes('$985,000') && p.includes('45.2%')));
 
   const trickyBook = createOfficeWorkbook({
     cells: { A1: 'Item, "Special"', B1: 'Line 1\nLine 2', C1: 42.5, A2: 'Standard', B2: true, C2: '=C1*2' },

@@ -87,14 +87,14 @@ test('the facade checks slides only when it is given the layout', () => {
   assert.equal(full.invokeTool('sheets_lint_presentation', { presentationId: 'board_deck' }).ok, true);
 });
 
-test('slides stay out of the offline install and are verified on first use', async () => {
+test('slides and documents stay out of the offline install and are verified on first use', async () => {
   const { files, manifest } = await buildSheetsArtifact(), worker = files.get('sw.js').toString();
   const list = name => JSON.parse(new RegExp(`const ${name} = (.*);`).exec(worker)[1]);
-  assert.deepEqual(Object.keys(list('ON_DEMAND')), ['presentation.mjs', 'graph-slides.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs']);
+  assert.deepEqual(Object.keys(list('ON_DEMAND')), ['presentation.mjs', 'graph-slides.mjs', 'document-panel.mjs', 'document.mjs', 'graph-document.mjs', 'data-tools.mjs', 'command-dialogs.mjs', 'print.mjs', 'document-review.js', 'document-review.css']);
   for (const [name, expected] of Object.entries(list('ON_DEMAND'))) {
     assert.equal(manifest.files.find(file => file.path === name).sha256, expected);
     assert.ok(files.has(name + '.gz') && !(name in list('PACKED')) && !list('ASSETS').some(asset => asset.includes(name)));
   }
   for (const name of ['facade.mjs', 'exchange.mjs', 'workbook-model.mjs', 'workbench.mjs'])
-    assert.doesNotMatch(files.get(name).toString(), /^import .*(?:presentation|graph-slides)\.mjs/m, `${name} must not load slides up front`);
+    assert.doesNotMatch(files.get(name).toString(), /^import .*(?:presentation|graph-slides|document|document-panel|graph-document)\.mjs/m, `${name} must not load slides or documents up front`);
 });
