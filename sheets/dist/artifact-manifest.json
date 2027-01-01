@@ -1,15 +1,15 @@
 {
   "schema": "sheets/artifact/v1",
   "contract": "sheets/workbook/v1",
-  "sourceDigest": "7a8f05e88fc7b2c1f6c50d3d7b5aeb962f162778aecac9690a42802a8e12321d",
+  "sourceDigest": "1c4130279ce767ec52c653ee585150ddcbfd029c877a1d6c11eb29c8e1e36b97",
   "designSystem": {
     "revision": "ad5cbc2314a287edb757c98c577785e1328e7c48",
     "profileSource": "2ce014cca226ea88855aa01e455957dfb52aa1d6",
     "profileSha256": "6ef1828150bb934c54a56cf63bb03573af9ebbd9133022b86e476a45eeb7e352",
     "licenseSha256": "89047e866f6e393ca605dfa98f7fa78373da95a20c23bf2f071eecec97bf6572"
   },
-  "artifactDigest": "4731f46f825655b692aaef56736be6b0b2f8f156d1f4fdfebc7c34cb68768aeb",
-  "totalBytes": 2105399,
+  "artifactDigest": "db2509091d8f9fed7f6f554c938b2007987efa1ae3f81f7bfcba1eeb992afe69",
+  "totalBytes": 2088017,
   "installAssetBytes": 399740,
   "baseRevision": "d4a13460ffabceb170eaa87188977faf66d9be98",
   "inputs": [
@@ -131,7 +131,7 @@
     {
       "path": "design/graph-slides.pin.json",
       "bytes": 264,
-      "sha256": "5268833d378e7e07e6cf8d5390d749f5c914dd4aea77eef235475bb03f50545e"
+      "sha256": "76c5cb2efecdedf8907c299d946166b286851827beee74ad9cb2afe6b80f2cbc"
     },
     {
       "path": "design/hover-text.js",
@@ -350,8 +350,8 @@
     },
     {
       "path": "sheets/graph-slides.mjs",
-      "bytes": 112434,
-      "sha256": "09f8b349cff5c5bb475861949d9c0d99b6b4538a62efa57aeb956fb2231f8438"
+      "bytes": 98385,
+      "sha256": "a1daf8af7009b9c624cc3d4cb8ef66ef317cafd6c6ac17c6892dcfaccc22a3d2"
     },
     {
       "path": "sheets/grid-editing.mjs",
@@ -897,13 +897,13 @@
     },
     {
       "path": "graph-slides.mjs",
-      "bytes": 112434,
-      "sha256": "09f8b349cff5c5bb475861949d9c0d99b6b4538a62efa57aeb956fb2231f8438"
+      "bytes": 98385,
+      "sha256": "a1daf8af7009b9c624cc3d4cb8ef66ef317cafd6c6ac17c6892dcfaccc22a3d2"
     },
     {
       "path": "graph-slides.mjs.gz",
-      "bytes": 41370,
-      "sha256": "58c29e69963c423faea48e8243c74b6b73eb02cc46706b5654e675e24f224d0c"
+      "bytes": 38037,
+      "sha256": "7d89645d9e4dca9d10a6531acb5af623ad293140bcc761cbac4346a422dcfcbe"
     },
     {
       "path": "grid-editing.mjs",
@@ -1193,7 +1193,7 @@
     {
       "path": "sw.js",
       "bytes": 9239,
-      "sha256": "97525c6726598fd84656dfd0c6ff061b1541877e291eb2c612d74005fa0fa5e4"
+      "sha256": "74557ca9fa3c74735855d218fe135da06999f25ec47fd04bdab6687dd1a84af3"
     },
     {
       "path": "table-summary.mjs",
