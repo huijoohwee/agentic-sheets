@@ -124,7 +124,7 @@ export async function buildSheetsArtifact() {
   if (basePin.repository !== 'github.com/huijoohwee/agentic-base' || !/^[a-f0-9]{40}$/.test(basePin.revision))
     throw new Error('Invalid record view owner');
   const packedBuilt = ['index.html', 'styles.css', 'app.mjs', 'record-views.mjs', 'core.mjs', 'schema.mjs', 'storage.mjs', 'collection-layout.js', 'floating-panel.js', 'toolbar-icons.js', 'skills-commands.js',
-    'shared-ui-profile.css', 'icons.json', 'panel-section.js', 'floating-panel.mjs', 'LICENSE.design-system', ...surfaceNames, ...panelStyles];
+    'shared-ui-profile.css', 'icons.json', 'panel-section.js', 'floating-panel.mjs', 'LICENSE', 'LICENSE.base', 'LICENSE.design-system', ...surfaceNames, ...panelStyles];
   const assets = [...files.keys()].filter(name => !packedBuilt.includes(name)).concat('artifact-digest.json').map(name => './' + name);
   const packedDigests = { ...basePin.files };
   for (const name of names) {

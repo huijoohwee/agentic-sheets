@@ -16,7 +16,7 @@
   font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem); overflow-wrap: anywhere;
 }
 .agentic-field-hint { color: var(--agentic-text-subtle); }
-.agentic-field-error { color: var(--agentic-theme-danger); }
+.agentic-field-error { color: var(--agentic-intent-danger-text); }
 /* A single choice sits before its label, and the whole label row is the target. */
 .agentic-field:has(> :is([type="checkbox"], [type="radio"])) { grid-template-columns: auto minmax(0, 1fr); }
 .agentic-field > :is([type="checkbox"], [type="radio"]) { grid-row: 1; grid-column: 1; align-self: center; }

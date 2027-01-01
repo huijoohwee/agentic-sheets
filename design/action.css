@@ -12,7 +12,7 @@
   vertical-align: middle; text-decoration: none; cursor: pointer;
 }
 .agentic-action[data-tone="primary"] { color: var(--agentic-on-action-solid); background: var(--agentic-action-solid); border-color: transparent; }
-.agentic-action[data-tone="destructive"] { color: var(--agentic-theme-danger); }
+.agentic-action[data-tone="destructive"] { color: var(--agentic-intent-danger-text); }
 .agentic-action:not(:disabled, [aria-disabled="true"]):hover { background: var(--agentic-control-hover-background); }
 .agentic-action[data-tone="primary"]:not(:disabled, [aria-disabled="true"]):hover { background: var(--agentic-action-solid-hover); }
 .agentic-action:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus); outline-offset: var(--agentic-control-focus-offset); }
