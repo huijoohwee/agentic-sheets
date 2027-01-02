@@ -1,9 +1,9 @@
 {
   "repository": "github.com/huijoohwee/agentic-base",
-  "revision": "671af6b40acb9c05945d74e349fef4d0a4aced44",
+  "revision": "9958ac4261b251b6cb9107513bdf6d381ae6955a",
   "source": "packages/views-react/dist/",
   "files": {
-    "browser-data-view.js": "1d08a0bf623670b1741b7d4be320c16140d2a7e4261dfed7725727baec923a22",
-    "browser-data-view.css": "082dcacaf73f772721175a012e29c169b5c13698b13025351fa5d9ba05865e7a"
+    "browser-data-view.js": "c426ac3dc3c6835038196cfd1839c3ca2da845d35986c680a4a67141812bed6a",
+    "browser-data-view.css": "b1d75bf7e8d0fcb21dab5cad6cf2b481bc6092007ec5663606b9980e5c1d4e8c"
   }
 }

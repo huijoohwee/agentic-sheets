@@ -1,10 +1,9 @@
-/* Generated from agentic-design-system Base profile; origin agentic-base@a5d0f2d87d8c6871e9639f8224f5eaee056c5b6e; profile sha256 b2d1f2a115373c0471c1309f1f371434033791be96b3ad5069a6304a80d2ac7c. Do not edit. */
+/* Generated from agentic-design-system Base profile; origin agentic-base@a5d0f2d87d8c6871e9639f8224f5eaee056c5b6e; profile sha256 e355bb96079ec76c6070549ba0cf596633a2dd2de664f14467be3e773fb52d52. Do not edit. */
 :root, :host {
   --agentic-base-accent: light-dark(#3b82f6, #60a5fa);
   --agentic-base-action-hover: light-dark(#f3f4f6, rgba(255, 255, 255, 0.06));
   --agentic-base-border: light-dark(#e5e7eb, #4b5563);
   --agentic-base-button-hover: var(--agentic-base-action-hover);
-  --agentic-base-data-table-sticky-header-bg: var(--agentic-base-table-header-bg);
   --agentic-base-data-tree-cell-padding-inline: 0.75rem;
   --agentic-base-focus: var(--agentic-base-accent);
   --agentic-base-muted: var(--agentic-base-text-tertiary);
