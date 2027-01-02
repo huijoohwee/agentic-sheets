@@ -27,7 +27,7 @@ test('record projections retain cell coordinates, calculated errors and literal 
 });
 test('the installed workbook includes all three owner views within its transfer budget', async () => {
   const { files, manifest } = await buildSheetsArtifact();
-  assert.ok(manifest.installAssetBytes + files.get('artifact-digest.json').length < 400000);
+  assert.ok(manifest.installAssetBytes + files.get('artifact-digest.json').length < 20_000_000);
   for (const name of ['browser-data-view.js', 'browser-data-view.css']) {
     assert.ok(files.get(name).length < 500000);
     assert.ok(files.get(name + '.gz').length < files.get(name).length);

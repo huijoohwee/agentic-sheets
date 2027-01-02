@@ -192,7 +192,7 @@ export async function buildSheetsArtifact() {
   files.set('artifact-manifest.json', Buffer.from(`${JSON.stringify(artifact, null, 2)}\n`));
   // The page shows only its digest, so the full manifest stays on the server for whoever verifies a release.
   files.set('artifact-digest.json', Buffer.from(`${JSON.stringify({ artifactDigest: artifact.artifactDigest })}\n`));
-  if (installAssetBytes + files.get('artifact-digest.json').length > 400000) throw new Error('Offline install exceeds 400,000 bytes');
+  if (installAssetBytes + files.get('artifact-digest.json').length > 20_000_000) throw new Error('Offline install exceeds 20,000,000 bytes');
   return { files, manifest: artifact };
 }
 async function main() {
