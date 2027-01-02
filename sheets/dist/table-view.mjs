@@ -15,7 +15,7 @@ export function readTableView(view, columns) {
 
 const DATE = /^\d{4}-\d{2}-\d{2}(?:T\S+)?$/u, MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
 
-/** Columns whose every filled cell is a date, so a calendar can place their records. */
+/** Columns whose every filled cell is a date, so a calendar or timeline can place their records. */
 export const dateColumns = ({ columns, rows }) => columns.filter((_, index) => {
   const filled = rows.map(row => row.cells[index]).filter(Boolean);
   return filled.length > 0 && filled.every(text => DATE.test(text));
@@ -60,7 +60,7 @@ export function createTableArrangement(controls, { onSave, onSearch }) {
   search.type = 'search'; search.className = 'agentic-form-control'; search.placeholder = 'Search records'; search.setAttribute('aria-label', 'Search table records');
   search.addEventListener('input', () => onSearch());
   controls.append(search);
-  const filterColumn = make('Table filter column'), filterValue = make('Table filter value'), sortColumn = make('Table sort column'), direction = make('Table sort order'), board = make('Table board column'), start = make('Table calendar start'), end = make('Table calendar end');
+  const filterColumn = make('Table filter column'), filterValue = make('Table filter value'), sortColumn = make('Table sort column'), direction = make('Table sort order'), board = make('Table board column'), start = make('Table date start'), end = make('Table date end');
   let shownId = null;
   function fill(select, pairs, value) {
     select.replaceChildren(...pairs.map(([id, name]) => { const option = document.createElement('option'); option.value = id; option.textContent = name; return option; }));
@@ -89,7 +89,7 @@ export function createTableArrangement(controls, { onSave, onSearch }) {
       fill(direction, DIRECTIONS, view.sort?.direction ?? 'asc');
       fill(board, named('Board', 'Board: automatic'), view.boardColumn);
       const calendar = readTableCalendar(saved, table), dates = dateColumns(table).map(({ id, name }) => [id, name]);
-      fill(start, dates.map(([id, name]) => [id, `Calendar: ${name}`]), calendar?.startColumnId ?? '');
+      fill(start, dates.map(([id, name]) => [id, `Dates: ${name}`]), calendar?.startColumnId ?? '');
       fill(end, [['', 'Ends: same day'], ...dates.filter(([id]) => id !== calendar.startColumnId).map(([id, name]) => [id, `Ends: ${name}`])], calendar?.endColumnId ?? '');
       filterValue.hidden = !view.filter; direction.hidden = !view.sort; start.hidden = !calendar; end.hidden = dates.length < 2;
       return { rows: arrangeRows(table, view, search.value, base), boardColumn: view.boardColumn, calendar };

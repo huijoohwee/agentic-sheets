@@ -91,7 +91,7 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable, arr
   const { controls, content, references, ready } = attachViewHost(host);
   references.setAttribute('aria-label', 'Foreign-key record relations');
   await ready;
-  let layout = 'table', orientation = 'rows', current = null, allTables = {}, selectedId = null, viewInst, toolbar, month, monthOf;
+  let layout = 'table', orientation = 'rows', current = null, allTables = {}, selectedId = null, viewInst, toolbar, month, monthOf, from, scale;
   function formatCell(row, col, lookupMap) {
     const raw = row.values ? row.values[col.id] : row[col.id];
     if (col.kind === 'relation' && raw) {
@@ -135,20 +135,24 @@ export async function mountRelationalTableView(host, { onSelectRow, onTable, arr
     });
     const table = { id: current.id, name: current.name || 'Relational table', columns: cols, rows: all };
     const { rows, boardColumn, calendar } = arrange?.(table, current.view, base) ?? { rows: all };
-    // A table without dates cannot be a calendar, and each calendar opens on its own month.
-    const shown = layout === 'calendar' && !calendar ? 'table' : layout, monthKey = `${current.id}:${calendar?.startColumnId}`;
-    if (calendar && monthOf !== monthKey) { monthOf = monthKey; month = calendar.month; }
+    // A table without dates cannot be a calendar or a timeline, and each one opens on its own month.
+    const dated = layout === 'calendar' || layout === 'timeline', shown = dated && !calendar ? 'table' : layout, monthKey = `${current.id}:${calendar?.startColumnId}`;
+    if (calendar && monthOf !== monthKey) { monthOf = monthKey; month = calendar.month; from = `${calendar.month}-01`; scale = 'months'; }
     const groupCol = boardColumn || (cols.find(c => c.kind === 'select')?.id ?? cols[0].id);
     onTable?.(all.length ? { ...table, rows, hasDates: Boolean(calendar) } : null);
     if (!rows.some(row => row.id === selectedId)) selectedId = rows[0]?.id ?? null;
     const relation = createRecordRelation({ sources, targets, links });
-    const tools = { label: current.name || 'Relational table', layout: shown, layouts: ['table', 'multiDimensional', 'kanban', ...(calendar ? ['calendar'] : [])], status: `${rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
+    const tools = { label: current.name || 'Relational table', layout: shown, layouts: ['table', 'multiDimensional', 'kanban', ...(calendar ? ['calendar', 'timeline'] : [])], status: `${rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} record(s) · ${cols.length} fields`, actions: [], onLayoutChange(v) { layout = v; render(); } };
     if (toolbar) toolbar.update(tools); else toolbar = mountRecordViewToolbar(controls, tools);
     if (!rows.length) { viewInst?.destroy(); viewInst = undefined; return; }
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const spec = { columns: cols, rows, layout: shown, selectedRowId: selectedId, ariaLabel: current.name || 'Relational table',
       onActivateRow(id) { selectedId = id; onSelectRow?.(id); render(); },
       ...(shown === 'kanban' ? { groupByColumnId: groupCol } : {}),
-      ...(shown === 'calendar' ? { calendar: { ...calendar, month, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }, onCalendarChange(next) { month = next.month; render(); } } : {}),
+      ...(shown === 'calendar' ? { calendar: { ...calendar, month, timeZone }, onCalendarChange(next) { month = next.month; render(); } } : {}),
+      // The timeline takes the calendar's date columns. A chosen board column also groups it.
+      ...(shown === 'timeline' ? { timeline: { startColumnId: calendar.startColumnId, endColumnId: calendar.endColumnId, groupColumnId: boardColumn || null, from, scale, timeZone },
+        onTimelineChange(next) { from = next.from; scale = next.scale; render(); } } : {}),
       ...(shown === 'multiDimensional' ? { orientation, onOrientationChange(v) { orientation = v; render(); } } : {}) };
     if (viewInst) viewInst.update(spec); else viewInst = mountDataView(content, spec);
     if (selectedId && sources.has(selectedId)) {
