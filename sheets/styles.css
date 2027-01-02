@@ -35,7 +35,6 @@ body {
   min-inline-size: 0;
 }
 #snapshot-title, #slide-viewport, #workbook-title { margin: 0; }
-#workbook-title { font-size: 1rem; line-height: var(--agentic-line-height-body); }
 #workbook-details, #doc-preview, #slide-lint-report {
   overflow-wrap: anywhere;
   inline-size: 100%;
