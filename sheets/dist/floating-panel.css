@@ -144,6 +144,7 @@
   min-block-size: max(var(--agentic-control-height), var(--agentic-icon-size-default)); gap: var(--agentic-menu-gap);
   padding-inline: var(--agentic-control-padding-inline); border: 0; border-radius: var(--agentic-control-radius);
   color: inherit; background: transparent; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
 }
 .agentic-floating-panel-tabs > .agentic-floating-panel-tab:hover,
 .agentic-base-floating-panel .agentic-floating-panel-tab:hover {
